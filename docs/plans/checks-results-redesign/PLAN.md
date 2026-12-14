@@ -82,7 +82,7 @@
   Acceptance: VIEW-4 specs go green.
   depends-on: T15
 
-- [ ] **T17** - **wire: the redesigned view into the document workspace.** story: VIEW-1 (AC1), VIEW-5 (AC1). The existing `workspaceView` and `workspaceContext` manifests in `document-checks/manifests.ts` load the new elements; build the client (`npm run build`) so the package's static assets carry them.
+- [x] **T17** - **wire: the redesigned view into the document workspace.** story: VIEW-1 (AC1), VIEW-5 (AC1). The existing `workspaceView` and `workspaceContext` manifests in `document-checks/manifests.ts` load the new elements; build the client (`npm run build`) so the package's static assets carry them.
   Acceptance: on the demo site, a Browse-only editor opens Home, sees the badge count, opens the Checks tab, and sees the list from `mockups/checks-view.html`, including the expandable FAQ row.
   depends-on: T12, T14, T16
 
