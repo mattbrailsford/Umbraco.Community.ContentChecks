@@ -119,6 +119,9 @@ if (-not $devSettings['Umbraco']['AI'].ContainsKey('Experimental')) { $devSettin
 $devSettings['Umbraco']['AI']['Experimental']['Decision'] = $true
 $devSettings | ConvertTo-Json -Depth 20 | Set-Content -Path $devSettingsPath
 
+# Give the Administrators group the Content Checks section on first startup.
+Copy-Item "$ScriptDir/templates/ContentChecksAdminSectionSeed.cs" "$demoSiteDir/ContentChecksAdminSectionSeed.cs"
+
 $ccProjects = @(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj",
     "src/Umbraco.Community.ContentChecks.Web/Umbraco.Community.ContentChecks.Web.csproj",

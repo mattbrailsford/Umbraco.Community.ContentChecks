@@ -149,6 +149,9 @@ with open(path, 'w', encoding='utf-8') as f:
     f.write('\n')
 PY
 
+# Step 3.8: Give the Administrators group the Content Checks section on first startup.
+cp "$SCRIPT_DIR/templates/ContentChecksAdminSectionSeed.cs" "$DEMO_SITE_DIR/ContentChecksAdminSectionSeed.cs"
+
 # Step 4: Reference the local Content Checks projects
 CC_PROJECTS=(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj"
