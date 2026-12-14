@@ -15,6 +15,7 @@ using Umbraco.Community.ContentChecks.Core;
 using Umbraco.Community.ContentChecks.Web;
 using Umbraco.Community.ContentChecks.Web.Api.Common.Configuration;
 using Umbraco.Community.ContentChecks.Web.Api.Management.ApplicableChecks.Mapping;
+using Umbraco.Community.ContentChecks.Web.Api.Management.CheckSummary.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.CheckTypes.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Folders.Mapping;
@@ -115,7 +116,8 @@ public static class ContentChecksWebBuilderExtensions
             .Add<ApplicableChecksMapDefinition>()
             .Add<EvaluationMapDefinition>()
             .Add<CheckTypesMapDefinition>()
-            .Add<GuardMapDefinition>();
+            .Add<GuardMapDefinition>()
+            .Add<CheckSummaryMapDefinition>();
 
         return builder;
     }

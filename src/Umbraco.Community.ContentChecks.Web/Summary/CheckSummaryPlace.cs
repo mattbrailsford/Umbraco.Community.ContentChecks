@@ -3,7 +3,7 @@ namespace Umbraco.Community.ContentChecks.Web.Summary;
 /// <summary>
 /// One property a summary row points at, with its full path so a later "fix" action can open it.
 /// </summary>
-internal sealed class CheckSummaryPlace
+public sealed class CheckSummaryPlace
 {
     /// <summary>
     /// Gets the alias of the property, inside the last block of <see cref="Path"/> when there is one.
@@ -34,7 +34,7 @@ internal sealed class CheckSummaryPlace
 /// <summary>
 /// One block on the way to a property.
 /// </summary>
-internal sealed class CheckSummaryPathStep
+public sealed class CheckSummaryPathStep
 {
     /// <summary>
     /// Gets the alias of the block property.

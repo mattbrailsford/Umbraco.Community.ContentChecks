@@ -1,13 +1,18 @@
 // SUM-5 — Editors can see and run checks on pages they can browse
+using System.Linq.Expressions;
+using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
+using Umbraco.Cms.Api.Management.Controllers.Security;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Tests.Common.Builders;
+using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
-using Umbraco.Cms.Tests.Integration.TestServerTest;
+using Umbraco.Cms.Tests.Integration.ManagementApi;
+using Umbraco.Community.ContentChecks.Core;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Policies;
@@ -27,9 +32,14 @@ namespace Umbraco.Community.ContentChecks.Tests.Integration.Summary;
 /// </remarks>
 public class CheckSummaryAccessTests
 {
-    [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
-    public abstract class CheckSummaryTestServer : UmbracoTestServerTestBase
+    [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest, Boot = true)]
+    public abstract class CheckSummaryTestServer : ManagementApiTest<BackOfficeController>
     {
+        // ManagementApiTest<T> only uses T to build a URL it isn't asked for here; the package's
+        // own controllers aren't ManagementApiControllerBase, so a CMS one stands in.
+        protected override Expression<Func<BackOfficeController, object>> MethodSelector { get; set; } =
+            x => x.Authorize(CancellationToken.None);
+
         protected const string ManagementApiRoot = "/umbraco/content-checks/management/api/v1";
 
         protected IContent Document { get; private set; } = null!;
@@ -54,6 +64,23 @@ public class CheckSummaryAccessTests
             InMemoryConfiguration["Tests:Database:SchemaDatabaseCount"] = "1";
             InMemoryConfiguration["Tests:Database:EmptyDatabasesCount"] = "1";
             base.Setup();
+        }
+
+        /// <summary>
+        /// Signs <c>Client</c> in as a user whose only group grants the Content Checks section, the
+        /// section access the endpoint is on for now.
+        /// </summary>
+        protected async Task AuthenticateWithContentChecksSectionAsync()
+        {
+            var group = new UserGroupBuilder()
+                .WithAlias("contentChecksEditors")
+                .WithName("Content Checks editors")
+                .WithAllowedSections([ContentChecksConstants.Sections.ContentChecks])
+                .Build();
+            var created = await GetRequiredService<IUserGroupService>().CreateAsync(group, Constants.Security.SuperUserKey);
+            Assert.That(created.Success, Is.True, created.Status.ToString());
+
+            await AuthenticateClientAsync(Client, "checks@example.com", "1234567890", created.Result.Key);
         }
 
         /// <summary>
@@ -208,17 +235,117 @@ public class CheckSummaryAccessTests
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
             _unknownKey = Guid.NewGuid();
-
-            // T8: authenticate Client as an admin, so only the missing document can explain a 404.
+            await AuthenticateWithContentChecksSectionAsync();
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void TheResponseIs404()
+        public async Task TheResponseIs404()
         {
-            // var response = await Client.GetAsync(SummaryUrl(_unknownKey));
-            // Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-            Assert.Fail("Pending: GET check-summary/{unknown key} returns 404");
+            var response = await Client.GetAsync(SummaryUrl(_unknownKey));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+
+            // The route's own answer, not a missing route's empty 404.
+            Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Content not found"));
+        }
+    }
+
+    [TestFixture]
+    public class GivenACheckedDocumentThatWasNeverRun : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            await AuthenticateWithContentChecksSectionAsync();
+        }
+
+        [Test]
+        public async Task TheResponseIs200WithTheSummaryShape()
+        {
+            var response = await Client.GetAsync(SummaryUrl(Document.Key));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
+
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var root = body.RootElement;
+            Assert.Multiple(() =>
+            {
+                Assert.That(root.GetProperty("state").GetString(), Is.EqualTo("NeverChecked"));
+                Assert.That(root.GetProperty("mustFix").GetArrayLength(), Is.EqualTo(0));
+                Assert.That(root.GetProperty("suggestions").GetArrayLength(), Is.EqualTo(0));
+                Assert.That(root.GetProperty("blocksPublish").GetBoolean(), Is.False);
+                Assert.That(root.TryGetProperty("passedCount", out _), Is.True);
+                Assert.That(root.TryGetProperty("notEvaluatedCount", out _), Is.True);
+                Assert.That(root.TryGetProperty("totalCount", out _), Is.True);
+            });
+        }
+    }
+
+    [TestFixture]
+    public class GivenADocumentWithAStoredFailure : CheckSummaryTestServer
+    {
+        private JsonElement _root;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+
+            // Empty the required title, then store what a run of the checks produced for it.
+            var contentService = GetRequiredService<IContentService>();
+            Document.SetValue("title", string.Empty);
+            contentService.Save(Document);
+
+            var report = await GetRequiredService<IContentCheckEvaluationService>().EvaluateAsync(Document);
+            var ranAtUtc = DateTime.UtcNow;
+            var stored = report.Entries.Select(entry => new ContentCheckStoredResult
+            {
+                ContentKey = Document.Key,
+                ContentStamp = report.ContentStamp,
+                Path = entry.Path,
+                CheckTypeAlias = entry.Entry.CheckTypeAlias,
+                CheckKey = entry.Entry.CheckKey,
+                Result = entry.Entry.Result,
+                RanAtUtc = ranAtUtc,
+            }).ToList();
+            await GetRequiredService<IContentCheckResultService>()
+                .ReplaceForContentAsync(Document.Key, culture: null, segment: null, stored);
+
+            await AuthenticateWithContentChecksSectionAsync();
+
+            var response = await Client.GetAsync(SummaryUrl(Document.Key));
+            var json = await response.Content.ReadAsStringAsync();
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), json);
+            _root = JsonDocument.Parse(json).RootElement.Clone();
+        }
+
+        [Test]
+        public void TheStateIsCheckedWithOneMustFixRow()
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(_root.GetProperty("state").GetString(), Is.EqualTo("Checked"));
+                Assert.That(_root.GetProperty("mustFix").GetArrayLength(), Is.EqualTo(1));
+                Assert.That(_root.GetProperty("checkedAtUtc").GetString(), Does.EndWith("Z"));
+            });
+        }
+
+        [Test]
+        public void TheRowCarriesTheSpecKeys()
+        {
+            var row = _root.GetProperty("mustFix")[0];
+            var place = row.GetProperty("places")[0];
+            Assert.Multiple(() =>
+            {
+                Assert.That(row.GetProperty("key").GetString(), Is.EqualTo(row.GetProperty("checkKey").GetGuid().ToString()));
+                Assert.That(row.GetProperty("checkTypeAlias").GetString(), Is.EqualTo("required-property"));
+                Assert.That(row.GetProperty("instruction").GetString(), Is.Not.Empty);
+                Assert.That(row.TryGetProperty("guidance", out _), Is.True);
+                Assert.That(row.GetProperty("where").GetArrayLength(), Is.GreaterThan(0));
+                Assert.That(row.GetProperty("isWholePage").GetBoolean(), Is.False);
+                Assert.That(place.GetProperty("propertyAlias").GetString(), Is.EqualTo("title"));
+                Assert.That(place.GetProperty("path").GetArrayLength(), Is.EqualTo(0));
+                Assert.That(place.TryGetProperty("advice", out _), Is.True);
+            });
         }
     }
 

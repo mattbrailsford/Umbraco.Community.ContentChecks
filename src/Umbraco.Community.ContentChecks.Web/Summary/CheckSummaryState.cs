@@ -3,7 +3,7 @@ namespace Umbraco.Community.ContentChecks.Web.Summary;
 /// <summary>
 /// Which of the three states a page's check summary is in.
 /// </summary>
-internal enum CheckSummaryState
+public enum CheckSummaryState
 {
     /// <summary>
     /// No policy resolves any check for the document.

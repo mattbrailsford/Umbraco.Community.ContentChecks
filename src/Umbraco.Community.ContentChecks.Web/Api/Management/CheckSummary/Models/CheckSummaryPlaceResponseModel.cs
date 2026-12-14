@@ -1,0 +1,36 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Umbraco.Community.ContentChecks.Web.Api.Management.CheckSummary.Models;
+
+/// <summary>
+/// One property a summary row points at, with its full path so a later "fix" action can open it.
+/// </summary>
+public class CheckSummaryPlaceResponseModel
+{
+    /// <summary>
+    /// The alias of the property, inside the last block of <see cref="Path"/> when there is one.
+    /// </summary>
+    [Required]
+    public string PropertyAlias { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The culture the result was for, if any.
+    /// </summary>
+    public string? Culture { get; set; }
+
+    /// <summary>
+    /// The alias of the tab holding the top-level property, if it has one.
+    /// </summary>
+    public string? TabAlias { get; set; }
+
+    /// <summary>
+    /// The blocks to open to reach the property, outermost first. Empty for a top-level property.
+    /// </summary>
+    [Required]
+    public IReadOnlyList<CheckSummaryPathStepResponseModel> Path { get; set; } = [];
+
+    /// <summary>
+    /// A per-place line shown when the row is expanded.
+    /// </summary>
+    public string? Advice { get; set; }
+}

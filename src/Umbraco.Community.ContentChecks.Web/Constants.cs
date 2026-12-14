@@ -188,6 +188,23 @@ public static class Constants
                 /// </summary>
                 public const string GroupName = "Check Results";
             }
+
+            /// <summary>
+            /// Defines constants for the check summary feature — the editor-facing digest of a
+            /// content item's last run: what to fix, what to consider, and how many passed.
+            /// </summary>
+            public static class CheckSummary
+            {
+                /// <summary>
+                /// The route segment for check summary features.
+                /// </summary>
+                public const string RouteSegment = "check-summary";
+
+                /// <summary>
+                /// The Swagger group name for check summary features.
+                /// </summary>
+                public const string GroupName = "Check Summary";
+            }
         }
     }
 }

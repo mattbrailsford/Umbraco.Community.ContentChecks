@@ -3,7 +3,7 @@ namespace Umbraco.Community.ContentChecks.Web.Summary;
 /// <summary>
 /// One row in the summary's Must fix or Suggestions list.
 /// </summary>
-internal sealed class CheckSummaryRow
+public sealed class CheckSummaryRow
 {
     /// <summary>
     /// Gets the row's stable key. Today it is the check's key.

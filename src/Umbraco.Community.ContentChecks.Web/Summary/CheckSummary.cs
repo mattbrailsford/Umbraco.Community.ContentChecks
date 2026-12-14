@@ -3,7 +3,7 @@ namespace Umbraco.Community.ContentChecks.Web.Summary;
 /// <summary>
 /// A page's check results at a glance: what to fix, what to consider, and how many passed.
 /// </summary>
-internal sealed class CheckSummary
+public sealed class CheckSummary
 {
     /// <summary>
     /// Gets the state the summary is in.

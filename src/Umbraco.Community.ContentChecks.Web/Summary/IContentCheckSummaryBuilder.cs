@@ -5,7 +5,7 @@ namespace Umbraco.Community.ContentChecks.Web.Summary;
 /// <summary>
 /// Builds the <see cref="CheckSummary"/> of a document from its live checks and stored results.
 /// </summary>
-internal interface IContentCheckSummaryBuilder
+public interface IContentCheckSummaryBuilder
 {
     /// <summary>
     /// Builds the summary for a document.
