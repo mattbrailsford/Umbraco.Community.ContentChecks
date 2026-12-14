@@ -74,7 +74,7 @@
   Acceptance: VIEW-2 specs go green.
   depends-on: T13. parallel-group: D
 
-- [ ] **T15** - story: VIEW-3 (all). Add the other states to the workspace view: Never checked, Checking (run hub progress, last results kept), Changed since, Unsaved changes note, All passed and No checks as a plain card, Couldn't load, and run failure (today's toast, card back to its last state). Matches `mockups/checks-states.html`.
+- [x] **T15** - story: VIEW-3 (all). Add the other states to the workspace view: Never checked, Checking (run hub progress, last results kept), Changed since, Unsaved changes note, All passed and No checks as a plain card, Couldn't load, and run failure (today's toast, card back to its last state). Matches `mockups/checks-states.html`.
   Acceptance: VIEW-3 specs go green.
   depends-on: T13. parallel-group: D
 
