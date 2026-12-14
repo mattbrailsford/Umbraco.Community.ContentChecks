@@ -1,0 +1,597 @@
+import { expect, fixture, html, waitUntil } from "@open-wc/testing";
+import { customElement } from "@umbraco-cms/backoffice/external/lit";
+import { UmbContextBase } from "@umbraco-cms/backoffice/class-api";
+import type { UmbControllerHost } from "@umbraco-cms/backoffice/controller-api";
+import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
+import { UMB_ENTITY_CONTEXT } from "@umbraco-cms/backoffice/entity";
+import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
+import { UMB_NOTIFICATION_CONTEXT } from "@umbraco-cms/backoffice/notification";
+import { UmbBasicState } from "@umbraco-cms/backoffice/observable-api";
+import {
+    CcDocumentChecksBadgeWorkspaceContext,
+    type CheckSummaryStatus,
+} from "./document-checks-badge.workspace-context.js";
+import type { CcCheckSummaryServerDataSource } from "./document-checks-summary.server.data-source.js";
+import { CcCheckRun, type RunDeps, type RunHub } from "./document-checks-run.js";
+import type { CheckSummary, CheckSummaryItem } from "./document-checks-summary.types.js";
+import "./document-checks-workspace-view.element.js";
+import type { CcDocumentChecksWorkspaceViewElement } from "./document-checks-workspace-view.element.js";
+import type { CcChecksStatusCardElement } from "./components/checks-status-card.element.js";
+
+@customElement("cc-test-states-host")
+class TestHostElement extends UmbLitElement {}
+
+class FakeEntityContext extends UmbContextBase {
+    unique = new UmbBasicState<string | undefined>("doc-1").asObservable();
+    constructor(host: UmbControllerHost) {
+        super(host, UMB_ENTITY_CONTEXT);
+    }
+}
+
+class FakeDocumentContext extends UmbContextBase {
+    #data = new UmbBasicState<unknown>({});
+    data = this.#data.asObservable();
+    persistedData = this.#data.asObservable();
+    unique = new UmbBasicState<string | undefined>("doc-1").asObservable();
+    view = { hints: { removeOne: () => {}, addOne: () => {} } };
+    hasUnsavedChanges = false;
+    constructor(host: UmbControllerHost) {
+        super(host, UMB_DOCUMENT_WORKSPACE_CONTEXT);
+    }
+    getEntityType = () => "document";
+    getHasUnpersistedChanges = () => this.hasUnsavedChanges;
+    getPropertyValue = () => undefined;
+    /** An edit (or a save): the observables fire again and the view asks again. */
+    touch() {
+        this.#data.setValue({});
+    }
+}
+
+class FakeNotificationContext extends UmbContextBase {
+    toasts: Array<{ color: string; message: string }> = [];
+    constructor(host: UmbControllerHost) {
+        super(host, UMB_NOTIFICATION_CONTEXT);
+    }
+    peek(color: string, options: { data: { message: string } }) {
+        this.toasts.push({ color, message: options.data.message });
+    }
+}
+
+class FakeHub implements RunHub {
+    handlers = new Map<string, (...args: never[]) => void>();
+    invocations: unknown[][] = [];
+    stopCount = 0;
+    #onclose?: () => void;
+    #onreconnected?: () => void;
+    on(event: string, handler: (...args: never[]) => void) {
+        this.handlers.set(event, handler);
+    }
+    onclose(handler: () => void) {
+        this.#onclose = handler;
+    }
+    onreconnected(handler: () => void) {
+        this.#onreconnected = handler;
+    }
+    async start() {}
+    async invoke(...args: unknown[]) {
+        this.invocations.push(args);
+    }
+    async stop() {
+        this.stopCount++;
+    }
+    emit(event: string, payload: unknown) {
+        (this.handlers.get(event) as (payload: unknown) => void)(payload);
+    }
+    drop() {
+        this.#onclose?.();
+    }
+    reconnect() {
+        this.#onreconnected?.();
+    }
+}
+
+/** The context with its data source and run deps replaced, the way a test (not Umbraco) can. */
+function contextWith(host: UmbControllerHost, source: Pick<CcCheckSummaryServerDataSource, "read">, deps?: RunDeps) {
+    class TestContext extends CcDocumentChecksBadgeWorkspaceContext {
+        protected override _createDataSource() {
+            return source;
+        }
+        protected override _createRunDeps() {
+            return deps ?? super._createRunDeps();
+        }
+    }
+    return new TestContext(host);
+}
+
+const item = (key: string): CheckSummaryItem => ({
+    key,
+    instruction: `Fix ${key}`,
+    where: ["SEO"],
+    places: [{ propertyAlias: "x", path: [] }],
+    isWholePage: false,
+});
+
+const summaryOf = (overrides: Partial<CheckSummary> = {}): CheckSummary => ({
+    state: "Checked",
+    checkedAtUtc: new Date().toISOString(),
+    isStale: false,
+    mustFix: [],
+    suggestions: [],
+    passedCount: 0,
+    notEvaluatedCount: 0,
+    blocksPublish: false,
+    totalCount: 0,
+    ...overrides,
+});
+
+const withFailures = (overrides: Partial<CheckSummary> = {}) =>
+    summaryOf({ mustFix: [item("a")], suggestions: [item("b")], passedCount: 5, totalCount: 7, ...overrides });
+
+async function open(summary: CheckSummary | undefined, status: CheckSummaryStatus = "loaded") {
+    const host = await fixture<TestHostElement>(html`<cc-test-states-host></cc-test-states-host>`);
+    new FakeEntityContext(host);
+    const document = new FakeDocumentContext(host);
+    const notifications = new FakeNotificationContext(host);
+
+    let reads = 0;
+    let current = summary;
+    const source = {
+        read: async () => {
+            reads++;
+            return status === "failed" || !current ? { error: new Error("no") } : { data: current };
+        },
+    };
+    const hub = new FakeHub();
+    let startResult: string | undefined = "run-1";
+    const deps: RunDeps = { startRun: async () => startResult, createHub: async () => hub };
+    const badge = contextWith(host, source, deps);
+
+    const view = mountView(host);
+    await waitUntil(() => view.shadowRoot!.querySelector("cc-checks-status-card"));
+    await view.updateComplete;
+    return {
+        host,
+        view,
+        badge,
+        document,
+        notifications,
+        hub,
+        mountView: () => mountView(host),
+        /** What the next read of the summary returns. */
+        setSummary: (next: CheckSummary) => (current = next),
+        /** How many times the summary was read again after opening. */
+        reloads: () => reads - 1,
+        failStart: () => (startResult = undefined),
+    };
+}
+
+function mountView(host: HTMLElement) {
+    const view = window.document.createElement(
+        "cc-document-checks-workspace-view",
+    ) as CcDocumentChecksWorkspaceViewElement;
+    host.appendChild(view);
+    return view;
+}
+
+const cardOf = (view: CcDocumentChecksWorkspaceViewElement) =>
+    view.shadowRoot!.querySelector<CcChecksStatusCardElement>("cc-checks-status-card")!;
+const text = (el: Element, selector: string) =>
+    el.shadowRoot!.querySelector(selector)!.textContent!.replace(/\s+/g, " ").trim();
+const buttonOf = (view: CcDocumentChecksWorkspaceViewElement) => cardOf(view).shadowRoot!.querySelector("uui-button")!;
+const panelsOf = (view: CcDocumentChecksWorkspaceViewElement) => [
+    ...view.shadowRoot!.querySelectorAll("cc-checks-panel"),
+];
+const rowsShown = (view: CcDocumentChecksWorkspaceViewElement) =>
+    panelsOf(view).reduce((sum, panel) => sum + panel.shadowRoot!.querySelectorAll("cc-checks-row").length, 0);
+const cardAfterUpdate = async (view: CcDocumentChecksWorkspaceViewElement) => {
+    await waitUntil(() => cardOf(view).progress !== undefined);
+    await cardOf(view).updateComplete;
+    return cardOf(view);
+};
+const settle = async (view: CcDocumentChecksWorkspaceViewElement) => {
+    await view.updateComplete;
+    await cardOf(view)?.updateComplete;
+};
+
+describe("VIEW-3: every state looks like the same screen", () => {
+    describe("AC1: never checked", () => {
+        it("shows a card with Check now", async () => {
+            const { view } = await open(summaryOf({ state: "NeverChecked" }));
+            const card = cardOf(view);
+            await card.updateComplete;
+            expect(text(card, ".headline")).to.equal("Not checked yet");
+            expect(buttonOf(view).getAttribute("label")).to.equal("Check now");
+        });
+
+        it("shows no panels", async () => {
+            const { view } = await open(summaryOf({ state: "NeverChecked" }));
+            expect(panelsOf(view).length).to.equal(0);
+            expect(view.shadowRoot!.querySelector("cc-checks-foot")).to.equal(null);
+        });
+    });
+
+    describe("AC2: all passed", () => {
+        it("shows 'Ready to publish' with 'All 67 checks passed'", async () => {
+            const { view } = await open(summaryOf({ passedCount: 67, totalCount: 67 }));
+            const card = cardOf(view);
+            await card.updateComplete;
+            expect(text(card, ".headline")).to.equal("Ready to publish");
+            expect(text(card, ".meta")).to.contain("All 67 checks passed.");
+        });
+
+        it("shows no rows", async () => {
+            const { view } = await open(summaryOf({ passedCount: 67, totalCount: 67 }));
+            expect(rowsShown(view)).to.equal(0);
+        });
+
+        it("is the card alone, with no passed line under it", async () => {
+            const { view } = await open(summaryOf({ passedCount: 67, totalCount: 67 }));
+            expect(view.shadowRoot!.querySelector("cc-checks-foot")).to.equal(null);
+        });
+    });
+
+    describe("AC3: no checks apply", () => {
+        it("shows the plain 'No checks for this page' card", async () => {
+            const { view } = await open(summaryOf({ state: "NoChecks" }));
+            const card = cardOf(view);
+            await card.updateComplete;
+            expect(text(card, ".headline")).to.equal("No checks for this page");
+        });
+
+        it("has no button and no panels", async () => {
+            const { view } = await open(summaryOf({ state: "NoChecks" }));
+            await cardOf(view).updateComplete;
+            expect(buttonOf(view)).to.equal(null);
+            expect(panelsOf(view).length).to.equal(0);
+        });
+    });
+
+    describe("AC4: checking shows progress", () => {
+        it("reads '38 of 67 done'", async () => {
+            const { view, hub } = await open(withFailures());
+            buttonOf(view).click();
+            await waitUntil(() => hub.handlers.has("progress"));
+            hub.emit("progress", { contentKey: "doc-1", progress: { targetsCompleted: 38, targetsTotal: 67 } });
+            await settle(view);
+            expect(text(cardOf(view), ".meta")).to.contain("38 of 67 done");
+        });
+
+        it("shows the count when progress arrives before the card first paints", async () => {
+            const { view, hub } = await open(withFailures());
+            buttonOf(view).click();
+            await waitUntil(() => hub.handlers.has("progress"));
+            hub.emit("progress", { contentKey: "doc-1", progress: { targetsCompleted: 1, targetsTotal: 2 } });
+            expect(text(await cardAfterUpdate(view), ".meta")).to.contain("1 of 2 done");
+        });
+
+        it("disables Check again while it runs", async () => {
+            const { view, hub } = await open(withFailures());
+            buttonOf(view).click();
+            await waitUntil(() => hub.handlers.has("progress"));
+            await settle(view);
+            expect(buttonOf(view).hasAttribute("disabled")).to.equal(true);
+        });
+    });
+
+    describe("AC5: checking keeps the last results", () => {
+        it("keeps the rows under the card", async () => {
+            const { view, hub } = await open(withFailures());
+            buttonOf(view).click();
+            await waitUntil(() => hub.handlers.has("progress"));
+            await settle(view);
+            expect(rowsShown(view)).to.equal(2);
+        });
+    });
+
+    describe("AC6: changed since asks to check again", () => {
+        it("says the page changed and offers Check again", async () => {
+            const { view } = await open(withFailures({ isStale: true }));
+            const card = cardOf(view);
+            await card.updateComplete;
+            expect(text(card, ".headline")).to.equal("1 thing to fix last time");
+            expect(text(card, ".meta")).to.contain("Check again to see what's left.");
+            expect(buttonOf(view).getAttribute("look")).to.equal("primary");
+        });
+
+        it("says 'Passed last time' for a page that passed", async () => {
+            const { view } = await open(summaryOf({ isStale: true, passedCount: 3, totalCount: 3 }));
+            const card = cardOf(view);
+            await card.updateComplete;
+            expect(text(card, ".headline")).to.equal("Passed last time");
+        });
+    });
+
+    describe("AC7: changed since keeps the last results", () => {
+        it("shows the rows unchanged", async () => {
+            const { view } = await open(withFailures({ isStale: true }));
+            await settle(view);
+            expect(rowsShown(view)).to.equal(2);
+        });
+    });
+
+    describe("AC8: unsaved changes", () => {
+        it("notes that checks run on the last saved version", async () => {
+            const { view, document } = await open(withFailures());
+            document.hasUnsavedChanges = true;
+            document.touch();
+            await waitUntil(() => view.shadowRoot!.querySelector("cc-checks-status-card")?.hasUnsavedChanges);
+            const card = cardOf(view);
+            await card.updateComplete;
+            expect(text(card, ".meta")).to.contain("Checks run on the last saved version.");
+        });
+
+        it("has no note when everything is saved", async () => {
+            const { view } = await open(withFailures());
+            const card = cardOf(view);
+            await card.updateComplete;
+            expect(text(card, ".meta")).to.not.contain("last saved version");
+        });
+
+        it("drops the note again after a save", async () => {
+            const { view, document } = await open(withFailures());
+            document.hasUnsavedChanges = true;
+            document.touch();
+            await waitUntil(() => cardOf(view).hasUnsavedChanges);
+            document.hasUnsavedChanges = false;
+            document.touch();
+            await waitUntil(() => !cardOf(view).hasUnsavedChanges);
+        });
+    });
+
+    describe("AC9: run finishes", () => {
+        it("reads the summary again when the run completes", async () => {
+            const { view, reloads, hub } = await open(withFailures());
+            buttonOf(view).click();
+            await waitUntil(() => hub.handlers.has("complete"));
+            expect(reloads()).to.equal(0);
+            hub.emit("complete", { runId: "run-1", status: "Completed", items: [] });
+            await waitUntil(() => reloads() === 1);
+        });
+
+        it("gives the button back", async () => {
+            const { view, hub } = await open(withFailures());
+            buttonOf(view).click();
+            await waitUntil(() => hub.handlers.has("complete"));
+            hub.emit("complete", { runId: "run-1", status: "Completed", items: [] });
+            await waitUntil(() => !buttonOf(view).hasAttribute("disabled"));
+        });
+    });
+
+    describe("AC10: couldn't load", () => {
+        it("shows the card with Try again and no panels", async () => {
+            const { view } = await open(undefined, "failed");
+            const card = cardOf(view);
+            await card.updateComplete;
+            expect(text(card, ".headline")).to.equal("We couldn't load the checks");
+            expect(buttonOf(view).getAttribute("label")).to.equal("Try again");
+            expect(panelsOf(view).length).to.equal(0);
+        });
+
+        it("reads the summary again when Try again is clicked", async () => {
+            const { view, reloads } = await open(undefined, "failed");
+            await cardOf(view).updateComplete;
+            buttonOf(view).click();
+            await waitUntil(() => reloads() === 1);
+        });
+    });
+
+    describe("AC11: run fails with a toast", () => {
+        it("shows the error toast when the run can't start", async () => {
+            const { view, notifications, failStart } = await open(withFailures());
+            failStart();
+            buttonOf(view).click();
+            await waitUntil(() => notifications.toasts.length === 1);
+            expect(notifications.toasts[0]).to.deep.equal({ color: "danger", message: "Could not start the run." });
+        });
+
+        it("shows the item's error when a run reports one", async () => {
+            const { view, notifications, hub } = await open(withFailures());
+            buttonOf(view).click();
+            await waitUntil(() => hub.handlers.has("progress"));
+            hub.emit("progress", { contentKey: "doc-1", error: "The AI service is down." });
+            await waitUntil(() => notifications.toasts.length === 1);
+            expect(notifications.toasts[0].message).to.equal("The AI service is down.");
+        });
+    });
+
+    describe("AC12: run fails back to the last state", () => {
+        it("puts the card back on its last state", async () => {
+            const { view, notifications, failStart } = await open(withFailures());
+            failStart();
+            buttonOf(view).click();
+            await waitUntil(() => notifications.toasts.length === 1);
+            await waitUntil(() => cardOf(view).state === "checked");
+            await settle(view);
+            expect(text(cardOf(view), ".headline")).to.equal("Fix 1 thing before you publish");
+            expect(buttonOf(view).hasAttribute("disabled")).to.equal(false);
+        });
+
+        it("does not read the summary again", async () => {
+            const { view, reloads, notifications, failStart } = await open(withFailures());
+            failStart();
+            buttonOf(view).click();
+            await waitUntil(() => notifications.toasts.length === 1);
+            await settle(view);
+            expect(reloads()).to.equal(0);
+        });
+    });
+});
+
+describe("VIEW-3: a run that can't be watched", () => {
+    it("tells the card the run failed, with the toast message", async () => {
+        const hub = new FakeHub();
+        hub.start = async () => {
+            throw new Error("blocked");
+        };
+        const events: string[] = [];
+        const run = new CcCheckRun(
+            { startRun: async () => "run-1", createHub: async () => hub },
+            {
+                onProgress: () => events.push("progress"),
+                onError: (message) => events.push(`error:${message}`),
+                onSettled: (outcome) => events.push(`settled:${outcome}`),
+            },
+        );
+        await run.start("doc-1");
+        expect(events).to.deep.equal(["error:Could not watch the run.", "settled:failed"]);
+    });
+});
+
+describe("VIEW-3: 'Checked ... ago' stays true", () => {
+    it("moves the clock on when a new summary arrives, so a fresh check isn't dated in the future", async () => {
+        const { view, badge, setSummary } = await open(withFailures());
+        const realNow = Date.now;
+        const later = realNow() + 10 * 60_000;
+        Date.now = () => later;
+        try {
+            setSummary(withFailures({ checkedAtUtc: new Date(later).toISOString() }));
+            await badge.refresh();
+            await settle(view);
+            expect(cardOf(view).now).to.be.at.least(later);
+        } finally {
+            Date.now = realNow;
+        }
+    });
+});
+
+describe("VIEW-3: a run over a flaky connection", () => {
+    const startRun = async () => {
+        const harness = await open(withFailures());
+        buttonOf(harness.view).click();
+        await waitUntil(() => harness.hub.invocations.length === 1);
+        return harness;
+    };
+
+    it("joins the run's group by its id", async () => {
+        const { hub } = await startRun();
+        expect(hub.invocations[0]).to.deep.equal(["JoinRun", "run-1"]);
+    });
+
+    it("joins the group again after the connection comes back", async () => {
+        const { hub } = await startRun();
+        hub.reconnect();
+        await waitUntil(() => hub.invocations.length === 2);
+        expect(hub.invocations[1]).to.deep.equal(["JoinRun", "run-1"]);
+    });
+
+    it("stays on Checking after a reconnect", async () => {
+        const { view, hub } = await startRun();
+        hub.reconnect();
+        await settle(view);
+        expect(cardOf(view).state).to.equal("checking");
+    });
+
+    it("toasts when the connection is lost for good", async () => {
+        const { hub, notifications } = await startRun();
+        hub.drop();
+        await waitUntil(() => notifications.toasts.length === 1);
+        expect(notifications.toasts[0].message).to.equal("Lost the connection to the run.");
+    });
+
+    it("puts the card back on its last state when the connection is lost", async () => {
+        const { view, hub } = await startRun();
+        hub.drop();
+        await waitUntil(() => cardOf(view).state === "checked");
+        expect(buttonOf(view).hasAttribute("disabled")).to.equal(false);
+    });
+
+    it("closes the connection when the run settles", async () => {
+        const { hub } = await startRun();
+        hub.drop();
+        await waitUntil(() => hub.stopCount === 1);
+    });
+
+    it("toasts an item's error once even when the run replays it on completion", async () => {
+        const { hub, notifications } = await startRun();
+        const failed = { contentKey: "doc-1", error: "The AI service is down." };
+        hub.emit("progress", failed);
+        hub.emit("complete", { runId: "run-1", status: "Completed", items: [failed] });
+        await waitUntil(() => notifications.toasts.length === 1);
+        expect(notifications.toasts.length).to.equal(1);
+    });
+});
+
+describe("VIEW-3: a run outlives the tab", () => {
+    it("shows Checking, with Check again disabled, when the tab is opened mid-run", async () => {
+        const { host, view, hub, mountView } = await open(withFailures());
+        buttonOf(view).click();
+        await waitUntil(() => hub.invocations.length === 1);
+        view.remove();
+
+        const back = mountView();
+        await waitUntil(() => back.shadowRoot!.querySelector("cc-checks-status-card"));
+        await settle(back);
+        expect(cardOf(back).state).to.equal("checking");
+        expect(buttonOf(back).hasAttribute("disabled")).to.equal(true);
+        expect(host.contains(back)).to.equal(true);
+    });
+
+    it("carries the progress over to the reopened tab", async () => {
+        const { view, hub, mountView } = await open(withFailures());
+        buttonOf(view).click();
+        await waitUntil(() => hub.invocations.length === 1);
+        hub.emit("progress", { contentKey: "doc-1", progress: { targetsCompleted: 38, targetsTotal: 67 } });
+        view.remove();
+
+        const back = mountView();
+        await waitUntil(() => back.shadowRoot!.querySelector("cc-checks-status-card"));
+        await settle(back);
+        expect(text(cardOf(back), ".meta")).to.contain("38 of 67 done");
+    });
+
+    it("reads the summary again when the run ends with no tab open", async () => {
+        const { view, hub, reloads } = await open(withFailures());
+        buttonOf(view).click();
+        await waitUntil(() => hub.invocations.length === 1);
+        view.remove();
+        hub.emit("complete", { runId: "run-1", status: "Completed", items: [] });
+        await waitUntil(() => reloads() === 1);
+    });
+
+    it("stops watching the run when the workspace goes away", async () => {
+        const { view, hub, badge } = await open(withFailures());
+        buttonOf(view).click();
+        await waitUntil(() => hub.invocations.length === 1);
+        badge.destroy();
+        expect(hub.stopCount).to.equal(1);
+    });
+});
+
+describe("VIEW-3: a run stopped before its connection exists", () => {
+    it("closes the connection that arrives late and never joins the run", async () => {
+        const host = await fixture<TestHostElement>(html`<cc-test-states-host></cc-test-states-host>`);
+        new FakeEntityContext(host);
+        new FakeDocumentContext(host);
+        const hub = new FakeHub();
+        let opened = false;
+        let building = false;
+        let release!: () => void;
+        const arrives = new Promise<void>((resolve) => (release = resolve));
+        const badge = contextWith(
+            host,
+            {
+                read: async () => {
+                    opened = true;
+                    return { data: summaryOf() };
+                },
+            },
+            {
+                startRun: async () => "run-1",
+                createHub: async () => {
+                    building = true;
+                    await arrives;
+                    return hub;
+                },
+            },
+        );
+        await waitUntil(() => opened);
+        const started = badge.startRun();
+        await waitUntil(() => building);
+        badge.destroy();
+        release();
+        await started;
+
+        expect(hub.stopCount).to.equal(1);
+        expect(hub.invocations.length).to.equal(0);
+    });
+});

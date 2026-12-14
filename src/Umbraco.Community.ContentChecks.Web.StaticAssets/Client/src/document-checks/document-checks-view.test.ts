@@ -15,8 +15,6 @@ import { countPlaces } from "./summary-counts.js";
 
 const row = (overrides: Partial<CheckSummaryItem> = {}): CheckSummaryItem => ({
     key: "row",
-    checkKey: "check",
-    checkTypeAlias: "test",
     instruction: "Do something",
     where: [],
     places: [],
