@@ -4,3 +4,4 @@ Demo site: https://127.0.0.1:44300 — start: `dotnet run` from `demos/v18/Umbra
 PR: https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/pull/4
 
 - **T1** `8adb3c3` npx playwright test: 2 passed (setup + e2e Checks tab opens) against demo site 127.0.0.1:44300; reviewer PASS round 1; e2e run is the smoke, no screen changed
+- **T2** `8c4e3a0` dotnet test Unit: 100 passed, 46 skipped; CheckInstructionTests 9 passed (AC5 to AC7), 4 pending (AC1 to AC4); Integration 11 passed; build 0 errors; format clean; reviewer PASS round 1; no screen changed so no smoke

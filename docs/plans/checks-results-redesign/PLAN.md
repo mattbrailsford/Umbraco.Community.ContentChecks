@@ -16,7 +16,7 @@
 
 ## Core
 
-- [ ] **T2** - story: CORE-1 (AC5, AC6, AC7). Add `Instruction` (`string?`) to `ContentCheckResult` in `src/Umbraco.Community.ContentChecks.Core/Checks/ContentCheckResult.cs`, documented as the plain-words line for whoever fixes it (editors today), with `Message` kept as the technical line. Stored as part of the result JSON, no migration (ARCHITECTURE Decisions).
+- [x] **T2** - story: CORE-1 (AC5, AC6, AC7). Add `Instruction` (`string?`) to `ContentCheckResult` in `src/Umbraco.Community.ContentChecks.Core/Checks/ContentCheckResult.cs`, documented as the plain-words line for whoever fixes it (editors today), with `Message` kept as the technical line. Stored as part of the result JSON, no migration (ARCHITECTURE Decisions).
   Acceptance: CORE-1 AC5 to AC7 specs go green; a stored result without the field deserializes with `Instruction` null.
   depends-on: none. parallel-group: A
 
