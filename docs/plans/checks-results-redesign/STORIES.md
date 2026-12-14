@@ -75,10 +75,10 @@ AC3: H1 heading gives an instruction
   When the H1 heading check runs
   Then the result's `Instruction` reads "Add one main heading to the page"
 
-AC4: The AI rubric check passes on the model's advice
-  Given a rubric check whose model returns a failing score with advice text
-  When the check runs
-  Then the result's `Instruction` is the model's advice
+AC4: The AI rubric check shows the admin's instruction
+  Given a rubric check with "Instruction for editors" set to "Name the person who gave the quote."
+  When the check runs and the score is below the threshold
+  Then the result's `Instruction` is "Name the person who gave the quote."
 
 AC5: Message is unchanged
   Given any of the four checks above fails
@@ -96,6 +96,17 @@ AC7: Results stored before this feature still load
   Given a stored result saved without an `Instruction` field
   When it is read back
   Then it loads with `Instruction` null
+
+AC8: The AI rubric check has a fixed fallback line
+  Given a rubric check with no "Instruction for editors" set
+  When the check runs and the score is below the threshold
+  Then the result's `Instruction` reads "Rewrite this to meet the rubric below."
+
+AC9: The AI rubric check lets editors see the rubric
+  Given a rubric check with the rubric "Quotes must name a person."
+  When the check runs and the score is below the threshold
+  Then the result's `Guidance` is "Quotes must name a person."
+  And a passing rubric result has no `Guidance`
 
 ---
 

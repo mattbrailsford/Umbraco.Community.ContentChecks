@@ -43,6 +43,7 @@ CheckSummaryItem
   checkKey: guid
   checkTypeAlias: string
   instruction: string               # plain words, never empty (R5)
+  guidance: string | null           # reference text the editor can open, e.g. the rubric (R12)
   where: string[]                   # ["Pricing", "FAQ", "Pricing questions"]
   places: CheckSummaryPlace[]       # 1 = plain row, more = expandable row
   isWholePage: bool                 # no property: places is empty
@@ -69,6 +70,8 @@ CheckSummaryPlace
 - **R9** `isStale` is true when the saved document's stamp differs from the stored run's.
 - **R10** Users without Browse on the document get 403, even with section access.
 - **R11** `blocksPublish` is true when the check couldn't be checked (NotEvaluated, or no fresh result), its `NotEvaluatedPolicy` is FailClosed, and the Guard resolves Block for the current user at the check's requirement level. Reuse `IGuardResolutionService` (or the gate service); do not re-derive the rule. Level alone decides nothing: with no guard, or no BlockAt on the matching rule, it is false.
+
+- **R12** `guidance` is the result's `Guidance`. A merged row keeps it only when every place shares the same text, else null.
 
 ## Checks view: failing
 Opens from the "Checks" view tab on any document.

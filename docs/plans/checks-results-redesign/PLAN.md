@@ -24,8 +24,8 @@
   Acceptance: CORE-1 AC1 to AC3 specs go green.
   depends-on: T2. parallel-group: B
 
-- [ ] **T4** - story: CORE-1 (AC4). Fill `Instruction` from the model's advice in `src/Umbraco.Community.ContentChecks.AI/Checks/RubricContentCheck.cs`.
-  Acceptance: CORE-1 AC4 spec goes green.
+- [x] **T4** - story: CORE-1 (AC4). Add optional `Guidance` (string?, init, generic "reference text the editor can open, such as the rubric the content was judged against") to `ContentCheckResult`. In `src/Umbraco.Community.ContentChecks.AI/Checks/RubricContentCheck.cs` add an optional config field "Instruction for editors" (declared like the other config fields). On fail, `Instruction` is that field when set, else "Rewrite this to meet the rubric below."; `Guidance` is the rubric text. The Decision API (Umbraco.AI.Core 18.9) returns only a probability, so there is no model advice. Pass results carry neither.
+  Acceptance: CORE-1 AC4, AC8 and AC9 specs go green.
   depends-on: T2. parallel-group: B
 
 ## Server: the summary
@@ -34,7 +34,7 @@
   Acceptance: SUM-1 and SUM-2 specs go green.
   depends-on: T2
 
-- [ ] **T6** - story: SUM-3 (all). Add plain-words fields to the builder: `instruction` with fallback (R5, SPEC guess 5), read from one internal finding per result (one per result today), `where` from tab, property and element type names via `IContentTypeService` (R6), `fallbackLabel` (R7), `labelTemplate`, `isWholePage` and empty `places` for untargeted results.
+- [ ] **T6** - story: SUM-3 (all). Add plain-words fields to the builder: `instruction` with fallback (R5, SPEC guess 5) and `guidance` (R12; a merged row keeps it only when every place shares it), read from one internal finding per result (one per result today), `where` from tab, property and element type names via `IContentTypeService` (R6), `fallbackLabel` (R7), `labelTemplate`, `isWholePage` and empty `places` for untargeted results.
   Acceptance: SUM-3 specs go green (`CheckSummaryPlainWordsTests.cs`, activated from pending).
   depends-on: T5
 
@@ -44,7 +44,7 @@
 
 ## Management API
 
-- [ ] **T8** - story: SUM-1 (AC1 to AC3), SUM-5 (AC6). Add `GET /check-summary/{contentKey}?culture=&segment=` in `Api/Management/CheckSummary/`: `CheckSummaryControllerBase`, `ByContentKeyCheckSummaryController`, `CheckSummaryResponseModel` (with `blocksPublish`), `CheckSummaryItemResponseModel` (with `key`), `CheckSummaryPlaceResponseModel` (shapes in SPEC), route and group in `Constants.cs`. For now it uses the existing section-access policy; T9 changes that. Returns 404 for an unknown document.
+- [ ] **T8** - story: SUM-1 (AC1 to AC3), SUM-5 (AC6). Add `GET /check-summary/{contentKey}?culture=&segment=` in `Api/Management/CheckSummary/`: `CheckSummaryControllerBase`, `ByContentKeyCheckSummaryController`, `CheckSummaryResponseModel` (with `blocksPublish`), `CheckSummaryItemResponseModel` (with `key` and `guidance`), `CheckSummaryPlaceResponseModel` (shapes in SPEC), route and group in `Constants.cs`. For now it uses the existing section-access policy; T9 changes that. Returns 404 for an unknown document.
   Acceptance: SUM-5 AC6 spec goes green; an integration test on `UmbracoTestServerTestBase` gets 200 with the SPEC shape for a checked document.
   depends-on: T7
 
@@ -70,7 +70,7 @@
   Acceptance: VIEW-1 specs go green.
   depends-on: T11. parallel-group: C
 
-- [ ] **T14** - story: VIEW-2 (all). Make `checks-row.element.ts` expand in place when it has 2+ places: "N places" toggle, whole row clickable, Enter and Space, places with name and advice, open state kept across reloads by row `key`.
+- [ ] **T14** - story: VIEW-2 (all). Make `checks-row.element.ts` expand in place when it has 2+ places: "N places" toggle, whole row clickable, Enter and Space, places with name and advice, open state kept across reloads by row `key`. A row with `guidance` also has a collapsed "What's checked" toggle that shows the text inline (not a popup), keyboard-operable (Enter and Space).
   Acceptance: VIEW-2 specs go green.
   depends-on: T13. parallel-group: D
 
