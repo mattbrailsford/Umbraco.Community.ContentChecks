@@ -1,0 +1,41 @@
+/** One block on the way to a place: the block property it sits in and the block's name. */
+export interface CheckSummaryStep {
+    propertyAlias: string;
+    elementKey: string;
+    labelTemplate?: string;
+    fallbackLabel: string;
+}
+
+export interface CheckSummaryPlace {
+    propertyAlias: string;
+    tabAlias?: string;
+    path: CheckSummaryStep[];
+    advice?: string;
+}
+
+/**
+ * One to-do row. `where` is names, in this order: the tab (only when `places[0].tabAlias` is set),
+ * then for each block step the block property's name and the block's name, then the field's name
+ * (only for a field that isn't inside a block). A merged row's `where` is just the part its places
+ * share, so only a row with exactly one place can map entries back to its `path`.
+ */
+export interface CheckSummaryItem {
+    key: string;
+    instruction: string;
+    guidance?: string;
+    where: string[];
+    places: CheckSummaryPlace[];
+    isWholePage: boolean;
+}
+
+export interface CheckSummary {
+    state: "NoChecks" | "NeverChecked" | "Checked";
+    checkedAtUtc?: string;
+    isStale: boolean;
+    mustFix: CheckSummaryItem[];
+    suggestions: CheckSummaryItem[];
+    passedCount: number;
+    notEvaluatedCount: number;
+    blocksPublish: boolean;
+    totalCount: number;
+}

@@ -125,6 +125,9 @@ Copy-Item "$ScriptDir/templates/ContentChecksAdminSectionSeed.cs" "$demoSiteDir/
 # Seed a content check policy on the Home document type on first startup.
 Copy-Item "$ScriptDir/templates/ContentChecksPolicySeed.cs" "$demoSiteDir/ContentChecksPolicySeed.cs"
 
+# Fill the Home page with realistic blocks (testimonials, nested FAQs) and block checks.
+Copy-Item "$ScriptDir/templates/ContentChecksBlocksSeed.cs" "$demoSiteDir/ContentChecksBlocksSeed.cs"
+
 $ccProjects = @(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj",
     "src/Umbraco.Community.ContentChecks.Web/Umbraco.Community.ContentChecks.Web.csproj",

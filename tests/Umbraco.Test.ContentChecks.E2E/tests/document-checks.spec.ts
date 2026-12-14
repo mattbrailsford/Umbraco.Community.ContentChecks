@@ -35,15 +35,21 @@ test("shows the failure count on the Checks tab badge after a run, red when some
 
     // Start a run, so the result doesn't depend on what an earlier run left stored. The badge
     // reads the summary again when the run ends.
-    await page.locator("cc-document-checks-workspace-view").getByRole("button", { name: /Run/ }).click();
+    await page.locator("cc-document-checks-workspace-view").getByRole("button", { name: /Run|Check again/ }).click();
     const summaryAfterRun = await page.waitForResponse((r) => r.url().includes(SUMMARY_URL));
     expect(summaryAfterRun.status()).toBe(200);
+
+    // The redesigned list: a card that says how many things to fix, then the Must fix panel.
+    const view = page.locator("cc-document-checks-workspace-view");
+    await expect(view.locator("cc-checks-status-card")).toContainText(/Fix \d+ things? before you publish/);
+    await expect(view.locator("cc-checks-panel").first()).toContainText("Must fix");
 
     // The badge isn't drawn on the active tab, so go back to the Content tab.
     await page.getByTestId("workspace:view-link:Umb.WorkspaceView.Document.Edit").click();
 
     const badge = checksTab.locator("umb-badge");
-    await expect(badge).toHaveText("2");
+    const summary = await summaryAfterRun.json();
+    await expect(badge).toHaveText(String(summary.mustFix.length + summary.suggestions.length));
     // Umbraco only sets `attention` on the red "invalid" badge colour.
     await expect(badge).toHaveAttribute("attention", "");
 });

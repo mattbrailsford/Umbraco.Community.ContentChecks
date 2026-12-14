@@ -1,5 +1,3 @@
-import type { CheckSummaryResponseModel } from "../api/types.gen.js";
-
 export interface ChecksBadge {
     text: string;
     color: "invalid" | "warning";
@@ -10,7 +8,7 @@ export interface ChecksBadge {
  * Suggestions), red when anything must be fixed, orange when there are only suggestions, and
  * none at all when the list is empty.
  */
-export function badgeFromSummary(summary: Pick<CheckSummaryResponseModel, "mustFix" | "suggestions">) {
+export function badgeFromSummary(summary: { mustFix: readonly unknown[]; suggestions: readonly unknown[] }) {
     const count = summary.mustFix.length + summary.suggestions.length;
     if (count === 0) return undefined;
     const badge: ChecksBadge = { text: String(count), color: summary.mustFix.length > 0 ? "invalid" : "warning" };

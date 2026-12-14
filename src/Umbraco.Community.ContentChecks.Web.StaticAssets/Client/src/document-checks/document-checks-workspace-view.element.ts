@@ -3,6 +3,7 @@ import { HubConnectionBuilder, type HubConnection } from "@umbraco-cms/backoffic
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UmbTextStyles } from "@umbraco-cms/backoffice/style";
 import { UMB_AUTH_CONTEXT } from "@umbraco-cms/backoffice/auth";
+import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
 import { UMB_ENTITY_CONTEXT } from "@umbraco-cms/backoffice/entity";
 import { UMB_NOTIFICATION_CONTEXT } from "@umbraco-cms/backoffice/notification";
 import { UMB_SERVER_CONTEXT } from "@umbraco-cms/backoffice/server";
@@ -20,15 +21,22 @@ import type {
     RequirementLevel,
 } from "../api/types.gen.js";
 import { CC_DOCUMENT_CHECKS_BADGE_CONTEXT } from "./document-checks-badge.context-token.js";
-import type { CcDocumentChecksBadgeWorkspaceContext } from "./document-checks-badge.workspace-context.js";
+import type {
+    CcDocumentChecksBadgeWorkspaceContext,
+    CheckSummaryStatus,
+} from "./document-checks-badge.workspace-context.js";
+import type { CheckSummary } from "./document-checks-summary.types.js";
+import { formatRelativeTime } from "./format-relative-time.js";
+import { countPlaces } from "./summary-counts.js";
+import "./components/checks-foot.element.js";
+import "./components/checks-panel.element.js";
+import "./components/checks-status-card.element.js";
 
 /**
  * Must match `Constants.ManagementApi.RunHubPath` in `Umbraco.Community.ContentChecks.Web` --
  * where `ContentCheckRunHub` is mapped to.
  */
 const RUN_HUB_PATH = "/umbraco/content-checks/run-hub";
-
-const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 
 /**
  * How a check's outcome rolls up for the summary bar and its row's dot colour. A Fail or Warn
@@ -38,7 +46,7 @@ const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat(undefined, { numeric
  */
 type StatusBucket = "mandatoryFailed" | "recommendedFailed" | "passed" | "notEvaluated";
 
-type CheckSummary = {
+type LegacyCheckCounts = {
     mandatoryFailed: number;
     recommendedFailed: number;
     passed: number;
@@ -72,6 +80,10 @@ function extractPropertyAlias(config: unknown): string | undefined {
 }
 
 /**
+ * A page with a stored run (state Checked) shows the to-do list drawn from the check summary. Any
+ * other state, or a summary that couldn't be loaded, still shows the older per-check panel below.
+ *
+ * That older panel:
  * One panel, not two: renders resolution's own per-item Applicable Checks as pending rows, then
  * fills each row in place -- either from the last completed run's persisted results (loaded on
  * open, so a previous run's outcome shows without needing to re-run) or as a live run reports new
@@ -85,8 +97,16 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     @state()
     private _targets: ApplicableCheckTargetResponseModel[] = [];
 
+    /** The check summary the Checked state is drawn from. Owned by the badge context. */
     @state()
-    private _isLoading = false;
+    private _summary?: CheckSummary;
+
+    @state()
+    private _summaryStatus: CheckSummaryStatus = "loading";
+
+    /** True while the older per-check panel's own data loads. */
+    @state()
+    private _isLoadingLegacy = false;
 
     @state()
     private _isRunning = false;
@@ -110,6 +130,8 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     #connection?: HubConnection;
     #clockTimer?: ReturnType<typeof setInterval>;
     #badgeContext?: CcDocumentChecksBadgeWorkspaceContext;
+    #legacyKey?: string;
+    #documentContext?: typeof UMB_DOCUMENT_WORKSPACE_CONTEXT.TYPE;
 
     constructor() {
         super();
@@ -119,14 +141,34 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                 (unique) => {
                     if (unique && unique !== this._contentKey) {
                         this._contentKey = unique;
-                        this.#loadApplicableChecks();
+                        this.#legacyKey = undefined;
+                        void this.#loadLegacyIfNeeded();
                     }
                 },
                 "_observeUnique",
             );
         });
+        this.consumeContext(UMB_DOCUMENT_WORKSPACE_CONTEXT, (context) => {
+            this.#documentContext = context;
+        });
         this.consumeContext(CC_DOCUMENT_CHECKS_BADGE_CONTEXT, (context) => {
             this.#badgeContext = context;
+            this.observe(
+                context?.summary,
+                (summary) => {
+                    this._summary = summary;
+                    void this.#loadLegacyIfNeeded();
+                },
+                "_observeSummary",
+            );
+            this.observe(
+                context?.status,
+                (status) => {
+                    this._summaryStatus = status ?? "loading";
+                    void this.#loadLegacyIfNeeded();
+                },
+                "_observeSummaryStatus",
+            );
         });
     }
 
@@ -143,9 +185,22 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         clearInterval(this.#clockTimer);
     }
 
+    /**
+     * Any state but Checked (or a summary that couldn't load) draws the older per-check panel, so
+     * its data loads once per document, when the summary says it is needed.
+     */
+    async #loadLegacyIfNeeded() {
+        if (this._summaryStatus === "loading" || this._summary?.state === "Checked") return;
+        if (!this._contentKey || this.#legacyKey === this._contentKey) return;
+
+        this.#legacyKey = this._contentKey;
+        this._isLoadingLegacy = true;
+        await this.#loadApplicableChecks();
+        this._isLoadingLegacy = false;
+    }
+
     async #loadApplicableChecks() {
         if (!this._contentKey) return;
-        this._isLoading = true;
         this._resultsByKey = new Map();
         this._ranAtUtc = undefined;
 
@@ -166,8 +221,6 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         }
 
         await this.#loadPropertyAliases(this._targets);
-
-        this._isLoading = false;
     }
 
     async #loadPropertyAliases(targets: ApplicableCheckTargetResponseModel[]) {
@@ -280,7 +333,15 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         this.#connection?.stop();
         this.#connection = undefined;
         this._isRunning = false;
-        void this.#badgeContext?.refresh();
+        void this.#onRunEnded();
+    }
+
+    /** The run changed what's stored: the badge context reads the summary again (and redraws the badge). */
+    async #onRunEnded() {
+        const summary = await this.#badgeContext?.refresh();
+        if (summary?.state !== "Checked") {
+            await this.#refreshResults();
+        }
     }
 
     async #refreshResults() {
@@ -315,18 +376,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         }
     }
 
-    #formatLastRun(iso: string) {
-        const diffSeconds = Math.round((new Date(iso).getTime() - this._now) / 1000);
-        const diffMinutes = Math.round(diffSeconds / 60);
-        if (Math.abs(diffMinutes) < 1) return RELATIVE_TIME_FORMATTER.format(diffSeconds, "second");
-        const diffHours = Math.round(diffMinutes / 60);
-        if (Math.abs(diffHours) < 1) return RELATIVE_TIME_FORMATTER.format(diffMinutes, "minute");
-        const diffDays = Math.round(diffHours / 24);
-        if (Math.abs(diffDays) < 1) return RELATIVE_TIME_FORMATTER.format(diffHours, "hour");
-        return RELATIVE_TIME_FORMATTER.format(diffDays, "day");
-    }
-
-    #computeSummary(): CheckSummary {
+    #computeSummary(): LegacyCheckCounts {
         let mandatoryFailed = 0;
         let recommendedFailed = 0;
         let passed = 0;
@@ -353,7 +403,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         };
     }
 
-    #renderProgressBar(summary: CheckSummary) {
+    #renderProgressBar(summary: LegacyCheckCounts) {
         const pct = (count: number) => (summary.total === 0 ? 0 : (count / summary.total) * 100);
 
         return html`
@@ -419,7 +469,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                         <p class="summary-sub">${subtext}</p>
                     </div>
                     <div class="summary-actions">
-                        ${hasRun ? html`<span class="last-run">Last run ${this.#formatLastRun(this._ranAtUtc!)}</span>` : ""}
+                        ${hasRun ? html`<span class="last-run">Last run ${formatRelativeTime(this._ranAtUtc!, this._now)}</span>` : ""}
                         <uui-button
                             label=${hasRun ? "Run again" : "Run checks"}
                             look="primary"
@@ -531,10 +581,43 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         `;
     }
 
+    #getPropertyValue = (alias: string) => this.#documentContext?.getPropertyValue(alias);
+
+    #renderChecked(summary: CheckSummary) {
+        return html`
+            <div class="checked">
+                <cc-checks-status-card
+                    .mustFixCount=${countPlaces(summary.mustFix)}
+                    .suggestionCount=${summary.suggestions.length}
+                    .checkedAtUtc=${summary.checkedAtUtc}
+                    .now=${this._now}
+                    ?running=${this._isRunning}
+                    @check-again=${this.#onRun}></cc-checks-status-card>
+                <cc-checks-panel
+                    heading="Must fix"
+                    tone="danger"
+                    .items=${summary.mustFix}
+                    .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>
+                <cc-checks-panel
+                    heading="Suggestions"
+                    tone="warning"
+                    .items=${summary.suggestions}
+                    .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>
+                <cc-checks-foot
+                    .passedCount=${summary.passedCount}
+                    .notEvaluatedCount=${summary.notEvaluatedCount}
+                    ?blocksPublish=${summary.blocksPublish}></cc-checks-foot>
+            </div>
+        `;
+    }
+
     override render() {
+        const isLoading = this._summaryStatus === "loading" || this._isLoadingLegacy;
+        if (!isLoading && this._summary?.state === "Checked") return this.#renderChecked(this._summary);
+
         return html`
             ${
-                this._isLoading
+                isLoading
                     ? html`<uui-loader-bar></uui-loader-bar>`
                     : this._targets.length === 0
                       ? html`<p class="placeholder-text">No check policies apply to this content.</p>`
@@ -557,6 +640,12 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
             }
             uui-box {
                 margin-bottom: var(--uui-size-space-4);
+            }
+            .checked {
+                display: flex;
+                flex-direction: column;
+                gap: var(--uui-size-layout-1);
+                max-width: 1000px;
             }
             .summary-top {
                 display: flex;

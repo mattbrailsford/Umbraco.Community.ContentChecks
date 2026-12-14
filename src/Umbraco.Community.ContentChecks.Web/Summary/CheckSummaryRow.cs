@@ -31,7 +31,10 @@ public sealed class CheckSummaryRow
     public string? Guidance { get; init; }
 
     /// <summary>
-    /// Gets where the problem is, as names: tab, property, block labels. Never aliases unless a name is missing.
+    /// Gets where the problem is, as names, in this order: the tab (when the field is on one), then for each
+    /// block step the block property's name and the block's name, then the field's name (only for a field not
+    /// inside a block). Never aliases unless a name is missing. A merged row keeps only the part its places
+    /// share. The Checks view reads this layout to draw block names with the block label.
     /// </summary>
     public IReadOnlyList<string> Where { get; init; } = [];
 

@@ -36,7 +36,9 @@ public class CheckSummaryItemResponseModel
     public string? Guidance { get; set; }
 
     /// <summary>
-    /// Where the problem is, as names: tab, property, block labels.
+    /// Where the problem is, as names, in this order: the tab (when the field is on one), then for each block
+    /// step the block property's name and the block's name, then the field's name (only for a field not inside
+    /// a block). A merged row keeps only the part its places share.
     /// </summary>
     [Required]
     public IReadOnlyList<string> Where { get; set; } = [];

@@ -155,6 +155,9 @@ cp "$SCRIPT_DIR/templates/ContentChecksAdminSectionSeed.cs" "$DEMO_SITE_DIR/Cont
 # Step 3.9: Seed a content check policy on the Home document type on first startup.
 cp "$SCRIPT_DIR/templates/ContentChecksPolicySeed.cs" "$DEMO_SITE_DIR/ContentChecksPolicySeed.cs"
 
+# Step 3.9.1: Fill the Home page with realistic blocks (testimonials, nested FAQs) and block checks.
+cp "$SCRIPT_DIR/templates/ContentChecksBlocksSeed.cs" "$DEMO_SITE_DIR/ContentChecksBlocksSeed.cs"
+
 # Step 4: Reference the local Content Checks projects
 CC_PROJECTS=(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj"
