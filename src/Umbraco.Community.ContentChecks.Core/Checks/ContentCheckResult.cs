@@ -18,6 +18,14 @@ public sealed class ContentCheckResult
     public required string Message { get; init; }
 
     /// <summary>
+    /// A plain-words line telling whoever fixes the problem (editors today) what to do, e.g.
+    /// "Add a title". <see cref="Message"/> stays the technical line. <c>null</c> when the check
+    /// passed or has nothing to add. Stored as part of the result JSON; results saved before it
+    /// existed load with <c>null</c>.
+    /// </summary>
+    public string? Instruction { get; init; }
+
+    /// <summary>
     /// A continuous score, for checks that produce one (e.g. an AI-judged rubric). <c>null</c>
     /// for checks that only ever produce a discrete status.
     /// </summary>

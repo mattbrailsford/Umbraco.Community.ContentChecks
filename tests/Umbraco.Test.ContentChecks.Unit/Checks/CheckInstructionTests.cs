@@ -108,22 +108,18 @@ public class CheckInstructionTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRequiredPropertyMessageIsUnchanged()
             => Assert.That(_requiredProperty.Message, Is.EqualTo("'title' has no value."));
 
         [Test]
-        [Ignore("Pending")]
         public void TheImageAltTextMessageIsUnchanged()
             => Assert.That(_imageAltText.Message, Is.EqualTo("2 of 2 image(s) are missing alt text: a.jpg, b.jpg."));
 
         [Test]
-        [Ignore("Pending")]
         public void TheH1HeadingMessageIsUnchanged()
             => Assert.That(_h1Heading.Message, Is.EqualTo("The page has no H1 heading."));
 
         [Test]
-        [Ignore("Pending")]
         public void TheRubricMessageIsUnchanged()
             => Assert.That(_rubric.Message, Is.EqualTo($"Scored {0.2:0.00} against a threshold of {0.7:0.00}."));
     }
@@ -147,35 +143,27 @@ public class CheckInstructionTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRequiredPropertyResultHasNoInstruction()
         {
-            // Assert.That(_requiredProperty.Instruction, Is.Null);
-            Assert.Fail("Pending: _requiredProperty.Instruction is null");
+            Assert.That(_requiredProperty.Instruction, Is.Null);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheImageAltTextResultHasNoInstruction()
         {
-            // Assert.That(_imageAltText.Instruction, Is.Null);
-            Assert.Fail("Pending: _imageAltText.Instruction is null");
+            Assert.That(_imageAltText.Instruction, Is.Null);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheH1HeadingResultHasNoInstruction()
         {
-            // Assert.That(_h1Heading.Instruction, Is.Null);
-            Assert.Fail("Pending: _h1Heading.Instruction is null");
+            Assert.That(_h1Heading.Instruction, Is.Null);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRubricResultHasNoInstruction()
         {
-            // Assert.That(_rubric.Instruction, Is.Null);
-            Assert.Fail("Pending: _rubric.Instruction is null");
+            Assert.That(_rubric.Instruction, Is.Null);
         }
     }
 
@@ -193,11 +181,9 @@ public class CheckInstructionTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ItLoadsWithNoInstruction()
         {
-            // Assert.That(_result.Instruction, Is.Null);
-            Assert.Fail("Pending: _result.Instruction is null after deserializing");
+            Assert.That(_result.Instruction, Is.Null);
         }
     }
 
