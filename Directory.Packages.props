@@ -20,8 +20,9 @@
          pinned explicitly since Core's own ImageAltTextCheck now parses HTML directly with it. -->
     <PackageVersion Include="HtmlAgilityPack" Version="1.13.0" />
     <!-- Umbraco.AI — normal NuGet dependency of the .AI bridge project only, version range
-         matching the same v18 line, per docs/ai-integration-spec.md. Never referenced from Core. -->
-    <PackageVersion Include="Umbraco.AI.Core" Version="[18.8.0,18.999.999)" />
+         matching the same v18 line, per docs/ai-integration-spec.md. Never referenced from Core.
+         Floor 18.9.0: earlier versions pull in SixLabors.ImageSharp 3.1.x, which has known vulnerabilities. -->
+    <PackageVersion Include="Umbraco.AI.Core" Version="[18.9.0,18.999.999)" />
     <!-- Test -->
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />

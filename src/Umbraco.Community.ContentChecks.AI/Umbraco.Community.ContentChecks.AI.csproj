@@ -17,6 +17,9 @@
        docs/ai-integration-spec.md and docs/overview.md, sections 1 and 6. -->
   <ItemGroup>
     <PackageReference Include="Umbraco.AI.Core" />
+    <!-- Direct, so the CMS floor matches the other projects. Through Umbraco.AI.Core alone it
+         resolves 18.0.0, which pulls in a vulnerable Microsoft.OpenApi 2.0.0. -->
+    <PackageReference Include="Umbraco.Cms.Api.Management" />
   </ItemGroup>
 
   <ItemGroup>
