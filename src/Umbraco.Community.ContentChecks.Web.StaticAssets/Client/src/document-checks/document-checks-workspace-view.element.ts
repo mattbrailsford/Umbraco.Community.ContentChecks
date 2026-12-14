@@ -49,7 +49,8 @@ type CheckSummary = {
 };
 
 function bucketOf(status: ContentCheckStatus | undefined, requirementLevel: RequirementLevel): StatusBucket {
-    if (status === "Fail" || status === "Warn") return requirementLevel === "Mandatory" ? "mandatoryFailed" : "recommendedFailed";
+    if (status === "Fail" || status === "Warn")
+        return requirementLevel === "Mandatory" ? "mandatoryFailed" : "recommendedFailed";
     if (status === "Pass") return "passed";
     return "notEvaluated";
 }
@@ -155,8 +156,14 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         this.#hintContext?.removeOne(FAILURE_HINT_UNIQUE);
 
         const [{ data: targets }, { data: report }] = await Promise.all([
-            tryExecute(this, ApplicableChecksService.getApplicableChecksByContentKey({ path: { contentKey: this._contentKey } })),
-            tryExecute(this, CheckResultsService.getCheckResultsByContentKey({ path: { contentKey: this._contentKey } })),
+            tryExecute(
+                this,
+                ApplicableChecksService.getApplicableChecksByContentKey({ path: { contentKey: this._contentKey } }),
+            ),
+            tryExecute(
+                this,
+                CheckResultsService.getCheckResultsByContentKey({ path: { contentKey: this._contentKey } }),
+            ),
         ]);
 
         this._targets = targets ?? [];
@@ -170,7 +177,9 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     }
 
     async #loadPropertyAliases(targets: ApplicableCheckTargetResponseModel[]) {
-        const policyKeys = [...new Set(targets.flatMap((target) => target.policyMatches.map((match) => match.policyKey)))];
+        const policyKeys = [
+            ...new Set(targets.flatMap((target) => target.policyMatches.map((match) => match.policyKey))),
+        ];
 
         const policies = await Promise.all(
             policyKeys.map((key) => tryExecute(this, PoliciesService.getPoliciesByKey({ path: { key } }))),
@@ -196,7 +205,10 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         return `${JSON.stringify(path)}::${ruleKey}`;
     }
 
-    #statusOf(target: ApplicableCheckTargetResponseModel, rule: ApplicableRuleResponseModel): ContentCheckStatus | undefined {
+    #statusOf(
+        target: ApplicableCheckTargetResponseModel,
+        rule: ApplicableRuleResponseModel,
+    ): ContentCheckStatus | undefined {
         return this._resultsByKey.get(this.#resultKey(target.path, rule.ruleKey))?.result.status;
     }
 
@@ -361,7 +373,13 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
             }
         }
 
-        return { mandatoryFailed, recommendedFailed, passed, notEvaluated, total: mandatoryFailed + recommendedFailed + passed + notEvaluated };
+        return {
+            mandatoryFailed,
+            recommendedFailed,
+            passed,
+            notEvaluated,
+            total: mandatoryFailed + recommendedFailed + passed + notEvaluated,
+        };
     }
 
     #renderProgressBar(summary: CheckSummary) {
@@ -375,10 +393,16 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                 <div class="segment notEvaluated" style="width:${pct(summary.notEvaluated)}%"></div>
             </div>
             <div class="legend">
-                <span class="legend-item"><span class="dot mandatoryFailed"></span>${summary.mandatoryFailed} mandatory failed</span>
-                <span class="legend-item"><span class="dot recommendedFailed"></span>${summary.recommendedFailed} recommended failed</span>
+                <span class="legend-item"
+                    ><span class="dot mandatoryFailed"></span>${summary.mandatoryFailed} mandatory failed</span
+                >
+                <span class="legend-item"
+                    ><span class="dot recommendedFailed"></span>${summary.recommendedFailed} recommended failed</span
+                >
                 <span class="legend-item"><span class="dot passed"></span>${summary.passed} passed</span>
-                <span class="legend-item"><span class="dot notEvaluated"></span>${summary.notEvaluated} not evaluated</span>
+                <span class="legend-item"
+                    ><span class="dot notEvaluated"></span>${summary.notEvaluated} not evaluated</span
+                >
             </div>
         `;
     }
@@ -429,8 +453,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                             label=${hasRun ? "Run again" : "Run checks"}
                             look="primary"
                             ?disabled=${this._isRunning || totalRuleCount === 0}
-                            @click=${this.#onRun}
-                        >
+                            @click=${this.#onRun}>
                             ${this._isRunning ? html`<uui-loader-circle></uui-loader-circle>` : hasRun ? "Run again" : "Run checks"}
                         </uui-button>
                     </div>
@@ -452,7 +475,8 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                 ? html`<uui-loader-circle></uui-loader-circle>`
                 : html`<span class="status-text muted">Not evaluated</span>`;
         }
-        if (status === "Fail") return html`<uui-tag color=${requirementLevel === "Mandatory" ? "danger" : "warning"}>Failed</uui-tag>`;
+        if (status === "Fail")
+            return html`<uui-tag color=${requirementLevel === "Mandatory" ? "danger" : "warning"}>Failed</uui-tag>`;
         if (status === "Warn") return html`<uui-tag color="warning">Warning</uui-tag>`;
         if (status === "Pass") return html`<span class="status-text positive">Passed</span>`;
         return html`<span class="status-text muted">Not evaluated</span>`;
@@ -491,7 +515,9 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
 
     #renderPolicyCount(target: ApplicableCheckTargetResponseModel, match: ApplicablePolicyMatchResponseModel) {
         if (this._ranAtUtc === undefined) {
-            return html`<span class="policy-count muted">${match.rules.length} ${pluralize(match.rules.length, "check")}</span>`;
+            return html`<span class="policy-count muted"
+                >${match.rules.length} ${pluralize(match.rules.length, "check")}</span
+            >`;
         }
 
         const buckets = match.rules.map((rule) => bucketOf(this.#statusOf(target, rule), rule.requirementLevel));
@@ -499,12 +525,16 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         const recommendedFailed = buckets.filter((b) => b === "recommendedFailed").length;
         const failed = mandatoryFailed + recommendedFailed;
         if (failed > 0) {
-            return html`<span class="policy-count ${mandatoryFailed > 0 ? "danger" : "warning"}">${failed} failed</span>`;
+            return html`<span class="policy-count ${mandatoryFailed > 0 ? "danger" : "warning"}"
+                >${failed} failed</span
+            >`;
         }
 
         const notEvaluated = buckets.filter((b) => b === "notEvaluated").length;
         if (notEvaluated === match.rules.length) {
-            return html`<span class="policy-count muted">${match.rules.length} ${pluralize(match.rules.length, "check")}</span>`;
+            return html`<span class="policy-count muted"
+                >${match.rules.length} ${pluralize(match.rules.length, "check")}</span
+            >`;
         }
 
         return html`<span class="policy-count positive">All passed</span>`;
@@ -532,16 +562,18 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
 
     override render() {
         return html`
-            ${this._isLoading
-                ? html`<uui-loader-bar></uui-loader-bar>`
-                : this._targets.length === 0
-                  ? html`<p class="placeholder-text">No check policies apply to this content.</p>`
-                  : html`
-                        ${this.#renderSummary()}
-                        ${this._targets.flatMap((target) =>
-                            target.policyMatches.map((match) => this.#renderPolicyCard(target, match)),
-                        )}
-                    `}
+            ${
+                this._isLoading
+                    ? html`<uui-loader-bar></uui-loader-bar>`
+                    : this._targets.length === 0
+                      ? html`<p class="placeholder-text">No check policies apply to this content.</p>`
+                      : html`
+                            ${this.#renderSummary()}
+                            ${this._targets.flatMap((target) =>
+                                target.policyMatches.map((match) => this.#renderPolicyCard(target, match)),
+                            )}
+                        `
+            }
         `;
     }
 

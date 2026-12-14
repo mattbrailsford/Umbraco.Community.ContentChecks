@@ -36,7 +36,8 @@ export class ContentChecksGuardWorkspaceEditorElement extends UmbLitElement {
     #onRulesChange(e: CustomEvent) {
         e.stopPropagation();
         const dataset = e.target as UmbPropertyDatasetElement;
-        const rules = dataset.value.find((v) => v.alias === "rules")?.value as ContentChecksGuardRuleModel[] | undefined;
+        const rules = dataset.value.find((v) => v.alias === "rules")?.value as
+            ContentChecksGuardRuleModel[] | undefined;
         this.#workspaceContext?.updateProperty("rules", rules ?? []);
     }
 
@@ -62,8 +63,7 @@ export class ContentChecksGuardWorkspaceEditorElement extends UmbLitElement {
                         placeholder="Enter a name..."
                         .value=${this._model.name}
                         @input=${this.#onNameChange}
-                        required
-                    ></uui-input>
+                        required></uui-input>
                 </div>
 
                 <div id="main">
@@ -74,8 +74,7 @@ export class ContentChecksGuardWorkspaceEditorElement extends UmbLitElement {
                                 description="Restrict this guard to content underneath this node. Leave empty to apply to the whole site."
                                 alias="startNodeKey"
                                 property-editor-ui-alias="Umb.PropertyEditorUi.DocumentPicker"
-                                .config=${[{ alias: "validationLimit", value: { min: 0, max: 1 } }]}
-                            ></umb-property>
+                                .config=${[{ alias: "validationLimit", value: { min: 0, max: 1 } }]}></umb-property>
                         </umb-property-dataset>
                     </uui-box>
 
@@ -85,15 +84,15 @@ export class ContentChecksGuardWorkspaceEditorElement extends UmbLitElement {
                                 label="Rules"
                                 description="Who this guard applies to, and the lowest requirement level that blocks for each."
                                 alias="rules"
-                                property-editor-ui-alias="ContentChecks.PropertyEditorUi.GuardRules"
-                            ></umb-property>
+                                property-editor-ui-alias="ContentChecks.PropertyEditorUi.GuardRules"></umb-property>
                         </umb-property-dataset>
                     </uui-box>
                 </div>
 
                 ${when(
                     !this.#workspaceContext?.getIsNew(),
-                    () => html`<umb-workspace-entity-action-menu slot="action-menu"></umb-workspace-entity-action-menu>`,
+                    () =>
+                        html`<umb-workspace-entity-action-menu slot="action-menu"></umb-workspace-entity-action-menu>`,
                 )}
             </umb-workspace-editor>
         `;

@@ -3,7 +3,8 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591;SA0001</NoWarn>
+    <!-- Test code isn't public API: no XML docs required (SA1600/SA1611/SA1615). -->
+    <NoWarn>$(NoWarn);CS1591;SA0001;SA1600;SA1611;SA1615</NoWarn>
     <!-- See Umbraco.Test.ContentChecks.Unit.csproj: "Umbraco.Test..." as a default namespace
          collides with NUnit's [Test] attribute at the language level (CS0616). -->
     <RootNamespace>Umbraco.Community.ContentChecks.Tests.Integration</RootNamespace>

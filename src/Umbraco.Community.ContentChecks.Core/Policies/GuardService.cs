@@ -45,8 +45,10 @@ internal sealed class GuardService : IGuardService
 
         var saved = await _repository.SaveAsync(guard, cancellationToken);
 
-        var savedNotification = new GuardSavedNotification(saved, messages);
-        savedNotification.State = savingNotification.State;
+        var savedNotification = new GuardSavedNotification(saved, messages)
+        {
+            State = savingNotification.State,
+        };
         await _eventAggregator.PublishAsync(savedNotification, cancellationToken);
 
         return saved;
@@ -69,8 +71,10 @@ internal sealed class GuardService : IGuardService
             return false;
         }
 
-        var deletedNotification = new GuardDeletedNotification(key, messages);
-        deletedNotification.State = deletingNotification.State;
+        var deletedNotification = new GuardDeletedNotification(key, messages)
+        {
+            State = deletingNotification.State,
+        };
         await _eventAggregator.PublishAsync(deletedNotification, cancellationToken);
 
         return true;

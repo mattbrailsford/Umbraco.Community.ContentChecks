@@ -1,4 +1,7 @@
-import { CONTENT_CHECKS_FOLDER_MOVE_REPOSITORY_ALIAS, CONTENT_CHECKS_FOLDER_REPOSITORY_ALIAS } from "./repository/constants.js";
+import {
+    CONTENT_CHECKS_FOLDER_MOVE_REPOSITORY_ALIAS,
+    CONTENT_CHECKS_FOLDER_REPOSITORY_ALIAS,
+} from "./repository/constants.js";
 import { policyFolderRepositoryManifests } from "./repository/manifests.js";
 import { CONTENT_CHECKS_FOLDER_ENTITY_TYPE } from "../entity.js";
 import { CONTENT_CHECKS_TREE_ALIAS } from "../tree/constants.js";

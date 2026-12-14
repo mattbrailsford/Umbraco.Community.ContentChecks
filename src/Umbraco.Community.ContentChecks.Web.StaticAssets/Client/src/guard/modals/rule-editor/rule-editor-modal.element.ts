@@ -83,7 +83,8 @@ export class ContentChecksRuleEditorModalElement extends UmbModalBaseElement<
             notificationContext?.peek("danger", {
                 data: {
                     headline: "Can't load users",
-                    message: "You may not have permission to view users -- ask an administrator for Users section access.",
+                    message:
+                        "You may not have permission to view users -- ask an administrator for Users section access.",
                 },
             });
             return;
@@ -145,19 +146,25 @@ export class ContentChecksRuleEditorModalElement extends UmbModalBaseElement<
                     <uui-box headline="Target">
                         <umb-property-layout
                             label="Applies to"
-                            description="Who this rule applies to. A specific user beats a user group, which beats everyone else."
-                        >
+                            description="Who this rule applies to. A specific user beats a user group, which beats everyone else.">
                             <div slot="editor">
                                 <uui-select
                                     id="target-kind"
                                     .value=${this._targetKind}
                                     .options=${[
-                                        { value: "everyoneElse", name: "Everyone else", selected: this._targetKind === "everyoneElse" },
-                                        { value: "user", name: "A specific user", selected: this._targetKind === "user" },
+                                        {
+                                            value: "everyoneElse",
+                                            name: "Everyone else",
+                                            selected: this._targetKind === "everyoneElse",
+                                        },
+                                        {
+                                            value: "user",
+                                            name: "A specific user",
+                                            selected: this._targetKind === "user",
+                                        },
                                         { value: "role", name: "A user group", selected: this._targetKind === "role" },
                                     ]}
-                                    @change=${this.#onTargetKindChange}
-                                >
+                                    @change=${this.#onTargetKindChange}>
                                 </uui-select>
                             </div>
                         </umb-property-layout>
@@ -167,41 +174,42 @@ export class ContentChecksRuleEditorModalElement extends UmbModalBaseElement<
                             () => html`
                                 <umb-property-layout label="User" description="The specific user this rule applies to.">
                                     <div slot="editor">
-                                        ${this._userKey
-                                            ? html`
-                                                  <uui-ref-node name=${this._userLabel ?? this._userKey} readonly>
-                                                      <umb-icon slot="icon" name="icon-user"></umb-icon>
-                                                      <uui-action-bar slot="actions">
-                                                          <uui-button label="Change" @click=${this.#onPickUser}>
-                                                              <uui-icon name="icon-edit"></uui-icon>
-                                                          </uui-button>
-                                                          <uui-button label="Remove" @click=${this.#onRemoveUser}>
-                                                              <uui-icon name="icon-trash"></uui-icon>
-                                                          </uui-button>
-                                                      </uui-action-bar>
-                                                  </uui-ref-node>
-                                              `
-                                            : html`<uui-button
-                                                  id="btn-pick-user"
-                                                  label="Select user"
-                                                  look="placeholder"
-                                                  @click=${this.#onPickUser}
-                                              ></uui-button>`}
+                                        ${
+                                            this._userKey
+                                                ? html`
+                                                      <uui-ref-node name=${this._userLabel ?? this._userKey} readonly>
+                                                          <umb-icon slot="icon" name="icon-user"></umb-icon>
+                                                          <uui-action-bar slot="actions">
+                                                              <uui-button label="Change" @click=${this.#onPickUser}>
+                                                                  <uui-icon name="icon-edit"></uui-icon>
+                                                              </uui-button>
+                                                              <uui-button label="Remove" @click=${this.#onRemoveUser}>
+                                                                  <uui-icon name="icon-trash"></uui-icon>
+                                                              </uui-button>
+                                                          </uui-action-bar>
+                                                      </uui-ref-node>
+                                                  `
+                                                : html`<uui-button
+                                                      id="btn-pick-user"
+                                                      label="Select user"
+                                                      look="placeholder"
+                                                      @click=${this.#onPickUser}></uui-button>`
+                                        }
                                     </div>
                                 </umb-property-layout>
                             `,
                         )}
-
                         ${when(
                             this._targetKind === "role",
                             () => html`
-                                <umb-property-layout label="User group" description="The user group this rule applies to.">
+                                <umb-property-layout
+                                    label="User group"
+                                    description="The user group this rule applies to.">
                                     <div slot="editor">
                                         <umb-user-group-input
                                             .selection=${this._roleKey ? [this._roleKey] : []}
                                             max="1"
-                                            @change=${this.#onRoleChange}
-                                        ></umb-user-group-input>
+                                            @change=${this.#onRoleChange}></umb-user-group-input>
                                     </div>
                                 </umb-property-layout>
                             `,
@@ -211,20 +219,30 @@ export class ContentChecksRuleEditorModalElement extends UmbModalBaseElement<
                     <uui-box headline="Behaviour">
                         <umb-property-layout
                             label="Block at"
-                            description="The lowest requirement level that blocks. A failing check at this level or higher blocks; anything below it only warns. Pick None to never block."
-                        >
+                            description="The lowest requirement level that blocks. A failing check at this level or higher blocks; anything below it only warns. Pick None to never block.">
                             <div slot="editor">
                                 <uui-select
                                     id="block-at"
                                     .value=${this._blockAt}
                                     .options=${[
-                                        { value: "none", name: "None -- never block", selected: this._blockAt === "none" },
+                                        {
+                                            value: "none",
+                                            name: "None -- never block",
+                                            selected: this._blockAt === "none",
+                                        },
                                         { value: "Optional", name: "Optional", selected: this._blockAt === "Optional" },
-                                        { value: "Recommended", name: "Recommended", selected: this._blockAt === "Recommended" },
-                                        { value: "Mandatory", name: "Mandatory", selected: this._blockAt === "Mandatory" },
+                                        {
+                                            value: "Recommended",
+                                            name: "Recommended",
+                                            selected: this._blockAt === "Recommended",
+                                        },
+                                        {
+                                            value: "Mandatory",
+                                            name: "Mandatory",
+                                            selected: this._blockAt === "Mandatory",
+                                        },
                                     ]}
-                                    @change=${this.#onBlockAtChange}
-                                >
+                                    @change=${this.#onBlockAtChange}>
                                 </uui-select>
                             </div>
                         </umb-property-layout>
@@ -232,7 +250,11 @@ export class ContentChecksRuleEditorModalElement extends UmbModalBaseElement<
                 </div>
                 <div slot="actions">
                     <uui-button label="Cancel" @click=${this.#onCancel}>Cancel</uui-button>
-                    <uui-button look="primary" color="positive" label=${isEditing ? "Save" : "Add"} @click=${this.#onSubmit}>
+                    <uui-button
+                        look="primary"
+                        color="positive"
+                        label=${isEditing ? "Save" : "Add"}
+                        @click=${this.#onSubmit}>
                         ${isEditing ? "Save" : "Add"}
                     </uui-button>
                 </div>

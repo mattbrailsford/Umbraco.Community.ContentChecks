@@ -26,7 +26,10 @@ export class ContentChecksPolicyMoveServerDataSource implements UmbMoveDataSourc
             return { error: readError };
         }
 
-        const model = { ...ContentChecksPolicyTypeMapper.toDetailModel(existing), parentFolderKey: args.destination.unique };
+        const model = {
+            ...ContentChecksPolicyTypeMapper.toDetailModel(existing),
+            parentFolderKey: args.destination.unique,
+        };
 
         return tryExecute(
             this.#host,

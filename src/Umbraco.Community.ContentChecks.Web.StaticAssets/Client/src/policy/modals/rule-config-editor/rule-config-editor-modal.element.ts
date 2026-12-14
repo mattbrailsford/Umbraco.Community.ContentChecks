@@ -42,11 +42,13 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
     }
 
     #onRequirementLevelChange(e: Event) {
-        this._requirementLevel = (e.target as HTMLSelectElement).value as ContentChecksPolicyRuleModel["requirementLevel"];
+        this._requirementLevel = (e.target as HTMLSelectElement)
+            .value as ContentChecksPolicyRuleModel["requirementLevel"];
     }
 
     #onNotEvaluatedPolicyChange(e: Event) {
-        this._notEvaluatedPolicy = (e.target as HTMLSelectElement).value as ContentChecksPolicyRuleModel["notEvaluatedPolicy"];
+        this._notEvaluatedPolicy = (e.target as HTMLSelectElement)
+            .value as ContentChecksPolicyRuleModel["notEvaluatedPolicy"];
     }
 
     #onConfigChange(e: CustomEvent<{ model: Record<string, unknown> }>) {
@@ -84,38 +86,48 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
                     <uui-box headline="General">
                         <umb-property-layout
                             label="Name"
-                            description="An optional display title for this rule, e.g. &quot;Meta description required&quot;. Falls back to the check's own name when left blank."
-                        >
+                            description='An optional display title for this rule, e.g. "Meta description required". Falls back to the check&apos;s own name when left blank.'>
                             <div slot="editor">
                                 <uui-input
                                     id="name"
                                     placeholder=${checkType?.name ?? "Enter a name..."}
                                     .value=${this._name}
-                                    @input=${this.#onNameChange}
-                                ></uui-input>
+                                    @input=${this.#onNameChange}></uui-input>
                             </div>
                         </umb-property-layout>
 
-                        <umb-property-layout label="Requirement level" description="How important a failing check is. Whether it actually blocks anything is decided separately, by a Guard.">
+                        <umb-property-layout
+                            label="Requirement level"
+                            description="How important a failing check is. Whether it actually blocks anything is decided separately, by a Guard.">
                             <div slot="editor">
                                 <uui-select
                                     id="requirement-level"
                                     .value=${this._requirementLevel}
                                     .options=${[
-                                        { value: "Optional", name: "Optional", selected: this._requirementLevel === "Optional" },
-                                        { value: "Recommended", name: "Recommended", selected: this._requirementLevel === "Recommended" },
-                                        { value: "Mandatory", name: "Mandatory", selected: this._requirementLevel === "Mandatory" },
+                                        {
+                                            value: "Optional",
+                                            name: "Optional",
+                                            selected: this._requirementLevel === "Optional",
+                                        },
+                                        {
+                                            value: "Recommended",
+                                            name: "Recommended",
+                                            selected: this._requirementLevel === "Recommended",
+                                        },
+                                        {
+                                            value: "Mandatory",
+                                            name: "Mandatory",
+                                            selected: this._requirementLevel === "Mandatory",
+                                        },
                                     ]}
-                                    @change=${this.#onRequirementLevelChange}
-                                >
+                                    @change=${this.#onRequirementLevelChange}>
                                 </uui-select>
                             </div>
                         </umb-property-layout>
 
                         <umb-property-layout
                             label="If not evaluated"
-                            description="How to treat this rule if the check could not be evaluated."
-                        >
+                            description="How to treat this rule if the check could not be evaluated.">
                             <div slot="editor">
                                 <uui-select
                                     id="notEvaluatedPolicy"
@@ -132,8 +144,7 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
                                             selected: this._notEvaluatedPolicy === "FailClosed",
                                         },
                                     ]}
-                                    @change=${this.#onNotEvaluatedPolicyChange}
-                                >
+                                    @change=${this.#onNotEvaluatedPolicyChange}>
                                 </uui-select>
                             </div>
                         </umb-property-layout>
@@ -145,13 +156,16 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
                         @change=${this.#onConfigChange}
                         empty-message="This check takes no configuration."
                         default-group-label="Config"
-                        style="margin-top: var(--uui-size-layout-1);"
-                    >
+                        style="margin-top: var(--uui-size-layout-1);">
                     </cc-model-editor>
                 </div>
                 <div slot="actions">
                     <uui-button label="Cancel" @click=${this.#onCancel}>Cancel</uui-button>
-                    <uui-button look="primary" color="positive" label=${isEditing ? "Save" : "Add"} @click=${this.#onSubmit}>
+                    <uui-button
+                        look="primary"
+                        color="positive"
+                        label=${isEditing ? "Save" : "Add"}
+                        @click=${this.#onSubmit}>
                         ${isEditing ? "Save" : "Add"}
                     </uui-button>
                 </div>

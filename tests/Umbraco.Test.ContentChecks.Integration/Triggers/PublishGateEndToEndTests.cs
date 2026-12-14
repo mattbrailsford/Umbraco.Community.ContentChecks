@@ -161,6 +161,7 @@ public class PublishGateEndToEndTests : UmbracoIntegrationTest
                         Config = JsonSerializer.SerializeToElement(new { propertyAlias = PropertyAlias }),
                     },
                     RequirementLevel = RequirementLevel.Mandatory,
+
                     // Default -- most rules will be left at this. If a no-op save invalidates the
                     // stamp, a FailOpen rule's real Fail becomes invisible to the gate entirely.
                     NotEvaluatedPolicy = ContentCheckNotEvaluatedPolicy.FailOpen,

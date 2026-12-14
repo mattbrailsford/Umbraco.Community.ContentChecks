@@ -11,7 +11,7 @@ public class ContentCheckPublishGateServiceTests
 {
     private const string CurrentStamp = "1000";
     private const string CheckAlias = "myCheck";
-    private static readonly Guid RuleKey = Guid.NewGuid();
+    private static readonly Guid _ruleKey = Guid.NewGuid();
 
     [Test]
     public async Task EvaluateAsync_RealFailure_ResolvesGuardAndBlocks()
@@ -173,6 +173,7 @@ public class ContentCheckPublishGateServiceTests
         var content = Content();
         var resolutionService = ResolutionServiceReturning(Target(CheckAlias, RequirementLevel.Recommended));
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.Fail));
+
         // No Guard would ever block a Recommended-level failure here (Warn for everyone), but the
         // miss should still be reported -- it's a fact about the content, not an enforcement outcome.
         var guardService = GuardServiceAlwaysReturning(ContentCheckResponse.Warn);
@@ -212,15 +213,15 @@ public class ContentCheckPublishGateServiceTests
     private static ContentCheckStoredResult StoredResult(
         ContentCheckStatus status,
         string contentStamp = CurrentStamp) => new()
-    {
-        ContentKey = Guid.NewGuid(),
-        ContentStamp = contentStamp,
-        Path = [],
-        CheckAlias = CheckAlias,
-        RuleKey = RuleKey,
-        Result = new ContentCheckResult { Status = status, Message = "some message" },
-        RanAtUtc = new DateTime(2026, 8, 13, 0, 0, 0, DateTimeKind.Utc),
-    };
+        {
+            ContentKey = Guid.NewGuid(),
+            ContentStamp = contentStamp,
+            Path = [],
+            CheckAlias = CheckAlias,
+            RuleKey = _ruleKey,
+            Result = new ContentCheckResult { Status = status, Message = "some message" },
+            RanAtUtc = new DateTime(2026, 8, 13, 0, 0, 0, DateTimeKind.Utc),
+        };
 
     private static ContentCheckResolvedTarget Target(
         string checkAlias,
@@ -232,7 +233,7 @@ public class ContentCheckPublishGateServiceTests
 
         var rule = new ResolvedContentCheckRule
         {
-            RuleKey = RuleKey,
+            RuleKey = _ruleKey,
             Check = check.Object,
             Config = new ContentCheckConfig(),
             RequirementLevel = requirementLevel,

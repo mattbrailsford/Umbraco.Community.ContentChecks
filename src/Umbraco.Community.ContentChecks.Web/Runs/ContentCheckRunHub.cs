@@ -38,6 +38,7 @@ public sealed class ContentCheckRunHub : Hub
     /// the moment it joins.
     /// </summary>
     /// <param name="runId">The run's id.</param>
+    /// <returns>A task that completes once the caller is subscribed and caught up.</returns>
     public async Task JoinRun(Guid runId)
     {
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(runId));

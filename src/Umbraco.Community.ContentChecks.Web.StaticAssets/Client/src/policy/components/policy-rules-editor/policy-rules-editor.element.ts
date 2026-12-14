@@ -137,8 +137,7 @@ export class CcPolicyRulesEditorElement extends UmbLitElement {
                 id=${rule.key}
                 name=${rule.name || checkType?.name || rule.checkAlias}
                 detail=${this.#summaryFor(rule)}
-                @open=${() => this.#onEdit(rule, index)}
-            >
+                @open=${() => this.#onEdit(rule, index)}>
                 <umb-icon slot="icon" name="icon-checkbox"></umb-icon>
                 <uui-action-bar slot="actions">
                     <uui-button label="Edit" @click=${() => this.#onEdit(rule, index)}>
@@ -149,8 +148,7 @@ export class CcPolicyRulesEditorElement extends UmbLitElement {
                         @click=${(e: Event) => {
                             e.stopPropagation();
                             this.#onRemove(index);
-                        }}
-                    >
+                        }}>
                         <uui-icon name="icon-trash"></uui-icon>
                     </uui-button>
                 </uui-action-bar>

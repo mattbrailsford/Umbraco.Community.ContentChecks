@@ -38,7 +38,11 @@ export abstract class ContentChecksDeleteActionBase extends UmbEntityActionBase<
         const { error } = await repository.delete(this.args.unique);
 
         if (error) {
-            const apiError = error as { title?: string; detail?: string; problemDetails?: { title?: string; detail?: string } };
+            const apiError = error as {
+                title?: string;
+                detail?: string;
+                problemDetails?: { title?: string; detail?: string };
+            };
             const title = apiError.problemDetails?.title ?? apiError.title;
             const detail = apiError.problemDetails?.detail ?? apiError.detail;
             await umbPeekError(this, {

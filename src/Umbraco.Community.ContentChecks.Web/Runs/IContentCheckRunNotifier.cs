@@ -17,6 +17,7 @@ public interface IContentCheckRunNotifier
     /// <param name="runId">The run's id.</param>
     /// <param name="item">The item's current state.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes once watchers are notified.</returns>
     Task NotifyItemChangedAsync(Guid runId, EvaluationItemResponseModel item, CancellationToken cancellationToken);
 
     /// <summary>
@@ -24,5 +25,6 @@ public interface IContentCheckRunNotifier
     /// </summary>
     /// <param name="run">The run's final state.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes once watchers are notified.</returns>
     Task NotifyCompleteAsync(EvaluationRunResponseModel run, CancellationToken cancellationToken);
 }

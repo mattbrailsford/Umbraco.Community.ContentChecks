@@ -175,8 +175,7 @@ export class CcModelEditorElement extends UmbLitElement {
                 alias=${field.key}
                 property-editor-ui-alias=${field.editorUiAlias ?? "Umb.PropertyEditorUi.TextBox"}
                 .config=${this.#toPropertyConfig(field)}
-                .validation=${{ mandatory: field.isRequired }}
-            >
+                .validation=${{ mandatory: field.isRequired }}>
             </umb-property>
         `;
     }

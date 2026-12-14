@@ -25,7 +25,9 @@ export class ContentChecksPropertyEditorUiRulesElement extends UmbLitElement imp
     }
 
     override render() {
-        return html`<cc-policy-rules-editor .rules=${this.value ?? []} @change=${this.#onChange}></cc-policy-rules-editor>`;
+        return html`<cc-policy-rules-editor
+            .rules=${this.value ?? []}
+            @change=${this.#onChange}></cc-policy-rules-editor>`;
     }
 }
 

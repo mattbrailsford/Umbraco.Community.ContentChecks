@@ -30,6 +30,7 @@ public interface IContentCheckResultService
     /// <param name="segment">The segment the run was evaluated for.</param>
     /// <param name="results">The new results to store, replacing whatever was there before.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes once the results are stored.</returns>
     Task ReplaceForContentAsync(
         Guid contentKey,
         string? culture,

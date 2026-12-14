@@ -58,8 +58,10 @@ internal sealed class ContentCheckPolicyService : IContentCheckPolicyService
 
         var saved = await _repository.SaveAsync(policy, cancellationToken);
 
-        var savedNotification = new ContentCheckPolicySavedNotification(saved, messages);
-        savedNotification.State = savingNotification.State;
+        var savedNotification = new ContentCheckPolicySavedNotification(saved, messages)
+        {
+            State = savingNotification.State,
+        };
         await _eventAggregator.PublishAsync(savedNotification, cancellationToken);
 
         return saved;
@@ -82,8 +84,10 @@ internal sealed class ContentCheckPolicyService : IContentCheckPolicyService
             return false;
         }
 
-        var deletedNotification = new ContentCheckPolicyDeletedNotification(key, messages);
-        deletedNotification.State = deletingNotification.State;
+        var deletedNotification = new ContentCheckPolicyDeletedNotification(key, messages)
+        {
+            State = deletingNotification.State,
+        };
         await _eventAggregator.PublishAsync(deletedNotification, cancellationToken);
 
         return true;
@@ -110,8 +114,10 @@ internal sealed class ContentCheckPolicyService : IContentCheckPolicyService
 
         var saved = await _repository.SaveFolderAsync(folder, cancellationToken);
 
-        var savedNotification = new ContentCheckPolicyFolderSavedNotification(saved, messages);
-        savedNotification.State = savingNotification.State;
+        var savedNotification = new ContentCheckPolicyFolderSavedNotification(saved, messages)
+        {
+            State = savingNotification.State,
+        };
         await _eventAggregator.PublishAsync(savedNotification, cancellationToken);
 
         return saved;
@@ -144,8 +150,10 @@ internal sealed class ContentCheckPolicyService : IContentCheckPolicyService
             return false;
         }
 
-        var deletedNotification = new ContentCheckPolicyFolderDeletedNotification(key, messages);
-        deletedNotification.State = deletingNotification.State;
+        var deletedNotification = new ContentCheckPolicyFolderDeletedNotification(key, messages)
+        {
+            State = deletingNotification.State,
+        };
         await _eventAggregator.PublishAsync(deletedNotification, cancellationToken);
 
         return true;

@@ -99,6 +99,7 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
         foreach (var target in targets)
         {
             var pathKey = PathKey(target.Path);
+
             // Keyed by RuleKey, not CheckAlias -- two rules can run the same check at the same
             // location with different config (e.g. two "required property" rules checking
             // different properties), and CheckAlias alone can't tell them apart.
@@ -143,7 +144,7 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
     /// rather than the snapshot stored on the result, so a policy edit made after the check last ran
     /// takes effect immediately instead of only after the content is re-checked. See
     /// docs/guard-spec.md's "NotEvaluatedPolicy decides whether a missed check counts as failing
-    /// at all."
+    /// at all".
     /// </summary>
     private static bool IsCountedAsFailing(ContentCheckStoredResult result, ContentCheckNotEvaluatedPolicy currentNotEvaluatedPolicy) =>
         result.Result.Status == ContentCheckStatus.Fail

@@ -1,7 +1,4 @@
-import {
-    CONTENT_CHECKS_GUARD_DETAIL_REPOSITORY_ALIAS,
-    CONTENT_CHECKS_GUARD_DETAIL_STORE_ALIAS,
-} from "./constants.js";
+import { CONTENT_CHECKS_GUARD_DETAIL_REPOSITORY_ALIAS, CONTENT_CHECKS_GUARD_DETAIL_STORE_ALIAS } from "./constants.js";
 
 export const guardRepositoryManifests: Array<UmbExtensionManifest> = [
     {

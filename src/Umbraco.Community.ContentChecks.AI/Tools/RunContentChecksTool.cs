@@ -39,6 +39,9 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// <summary>
     /// Initializes a new instance of the <see cref="RunContentChecksTool"/> class.
     /// </summary>
+    /// <param name="contentService">Loads the content item to check.</param>
+    /// <param name="evaluationService">Runs the checks.</param>
+    /// <param name="roundTracker">Counts check rounds per content item, to stop endless retries.</param>
     public RunContentChecksTool(
         IContentService contentService,
         IContentCheckEvaluationService evaluationService,
@@ -80,6 +83,9 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         var round = _roundTracker.RecordRound(args.ContentKey, args.Culture, args.Segment);
         if (round.CapReached)
         {
+            var capMessage =
+                $"This content item has already been checked {round.MaxRounds} times in a row without converging. " +
+                "Stop iterating -- report the remaining issues to a human instead of running checks again.";
             return new RunContentChecksResult(
                 Success: false,
                 ContentKey: args.ContentKey,
@@ -88,8 +94,7 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
                 RoundCapReached: true,
                 OverallStatus: null,
                 Entries: [],
-                Message: $"This content item has already been checked {round.MaxRounds} times in a row without converging. " +
-                          "Stop iterating -- report the remaining issues to a human instead of running checks again.");
+                Message: capMessage);
         }
 
         var report = await _evaluationService.EvaluateAsync(

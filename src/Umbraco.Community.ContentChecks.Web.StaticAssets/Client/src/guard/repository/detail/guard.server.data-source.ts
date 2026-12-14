@@ -9,9 +9,7 @@ import { CONTENT_CHECKS_GUARD_ENTITY_TYPE } from "../../entity.js";
 /**
  * Server data source for guard CRUD.
  */
-export class ContentChecksGuardDetailServerDataSource
-    implements UmbDetailDataSource<ContentChecksGuardDetailModel>
-{
+export class ContentChecksGuardDetailServerDataSource implements UmbDetailDataSource<ContentChecksGuardDetailModel> {
     #host: UmbControllerHost;
 
     constructor(host: UmbControllerHost) {
@@ -32,10 +30,7 @@ export class ContentChecksGuardDetailServerDataSource
     }
 
     async read(unique: string) {
-        const { data, error } = await tryExecute(
-            this.#host,
-            GuardsService.getGuardsByKey({ path: { key: unique } }),
-        );
+        const { data, error } = await tryExecute(this.#host, GuardsService.getGuardsByKey({ path: { key: unique } }));
         if (error || !data) {
             return { error };
         }
@@ -46,10 +41,7 @@ export class ContentChecksGuardDetailServerDataSource
     async create(model: ContentChecksGuardDetailModel) {
         const requestBody = ContentChecksGuardTypeMapper.toRequest(model);
 
-        const { data, error } = await tryExecute(
-            this.#host,
-            GuardsService.postGuards({ body: requestBody }),
-        );
+        const { data, error } = await tryExecute(this.#host, GuardsService.postGuards({ body: requestBody }));
 
         if (error || !data) {
             return { error };
@@ -74,10 +66,7 @@ export class ContentChecksGuardDetailServerDataSource
     }
 
     async delete(unique: string) {
-        const { error } = await tryExecute(
-            this.#host,
-            GuardsService.deleteGuardsByKey({ path: { key: unique } }),
-        );
+        const { error } = await tryExecute(this.#host, GuardsService.deleteGuardsByKey({ path: { key: unique } }));
         if (error) {
             return { error };
         }
