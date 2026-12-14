@@ -52,7 +52,7 @@
   Acceptance: SUM-5 AC1, AC4 and AC7 specs go green as integration tests with a Browse-only user and a section-only user.
   depends-on: T8
 
-- [ ] **T10** - story: SUM-5 (AC2, AC3, AC5). Let `StartEvaluationController` and `ContentCheckRunHub` accept a Browse-only user when the run is for one document they can browse.
+- [x] **T10** - story: SUM-5 (AC2, AC3, AC5). Let `StartEvaluationController` and `ContentCheckRunHub` accept a Browse-only user when the run is for one document they can browse.
   Acceptance: SUM-5 AC2, AC3 and AC5 specs go green as integration tests.
   depends-on: T9
 

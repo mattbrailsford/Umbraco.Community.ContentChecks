@@ -35,3 +35,5 @@
 - **14-12-2026** Summary builder was already registered in AddContentChecksWeb, so no DI change here; T11 only needs the client regeneration (feature-build, task 8, agent)
 - **14-12-2026** Split the controller base in two so the summary controller drops the section policy; a derived controller cannot remove a base [Authorize] (feature-build, task 9, agent)
 - **14-12-2026** Handler reads the contentKey route value and fails closed (403) on a missing or non-GUID key; unknown key reaches the controller and 404s, as the CMS does (feature-build, task 9, agent)
+- **14-12-2026** Unknown key on start returns 201 for any backoffice user (CMS does not deny unknown keys); 404 left as follow-up, not in SUM-5 spec for start (feature-build, task T10, agent)
+- **14-12-2026** Section handler now reads user from principal via IAuthorizationHelper so it works inside the hub (feature-build, task T10, agent)
