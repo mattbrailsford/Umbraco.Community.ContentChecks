@@ -14,6 +14,10 @@ public class ApplicableChecksMapDefinition : IMapDefinition
 {
     private readonly IContentTypeService _contentTypeService;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ApplicableChecksMapDefinition"/> class.
+    /// </summary>
+    /// <param name="contentTypeService">Looks up content type names for the mapped targets.</param>
     public ApplicableChecksMapDefinition(IContentTypeService contentTypeService)
     {
         _contentTypeService = contentTypeService;

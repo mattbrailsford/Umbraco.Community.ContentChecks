@@ -83,6 +83,7 @@ public class ByContentKeyCheckResultsController : CheckResultsControllerBase
         {
             ContentKey = contentKey,
             ContentStamp = results.FirstOrDefault()?.ContentStamp,
+
             // EF Core round-trips DateTime columns with Kind = Unspecified, so without this the
             // serialized value would be missing its "Z" suffix and a browser would misread it as
             // local time rather than UTC.

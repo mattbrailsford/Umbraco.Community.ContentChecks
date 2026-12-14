@@ -50,7 +50,10 @@ export class CcDocumentChecksBadgeWorkspaceContext extends UmbContextBase {
     }
 
     async #load(contentKey: string, hints: UmbHintController) {
-        const { data: report } = await tryExecute(this, CheckResultsService.getCheckResultsByContentKey({ path: { contentKey } }));
+        const { data: report } = await tryExecute(
+            this,
+            CheckResultsService.getCheckResultsByContentKey({ path: { contentKey } }),
+        );
 
         hints.removeOne(FAILURE_HINT_UNIQUE);
         if (!report) return;

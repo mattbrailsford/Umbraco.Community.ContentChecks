@@ -81,14 +81,17 @@ dotnet new umbraco --force -n "Umbraco.Community.ContentChecks.DemoSite" \
     --development-database-type SQLite
 popd > /dev/null
 
-# Step 3.1: Fixed dev port
+# Step 3.1: Per-worktree dev port. Umbraco.Community.WorktreeDevPort gives each git worktree
+# its own stable port (main checkout: 44355), so demo sites in several worktrees can run at
+# once. `git wdp-port` prints the current worktree's port.
 mkdir -p "$DEMO_SITE_DIR/Properties"
 cp "$SCRIPT_DIR/templates/launchSettings.json" "$DEMO_SITE_DIR/Properties/launchSettings.json"
+dotnet add "$DEMO_SITE_DIR/Umbraco.Community.ContentChecks.DemoSite.csproj" package Umbraco.Community.WorktreeDevPort
 
-# Step 3.1.1: Explicit application URL, matching the fixed dev port above. Without this,
-# Umbraco's URL auto-detection leaves it unset outside of a real request, and markup checks
-# (which fetch the rendered page over HTTP) fail with "Connection refused (localhost:80)".
-cp "$SCRIPT_DIR/templates/appsettings.Local.json" "$DEMO_SITE_DIR/appsettings.Local.json"
+# Step 3.1.1: Application URL on that same port. Without an explicit one, Umbraco's URL
+# auto-detection leaves it unset outside of a real request, and markup checks (which fetch
+# the rendered page over HTTP) fail with "Connection refused (localhost:80)".
+cp "$SCRIPT_DIR/templates/WorktreeApplicationUrlComposer.cs" "$DEMO_SITE_DIR/WorktreeApplicationUrlComposer.cs"
 
 # Step 3.2: Clean starter kit
 pushd "$DEMO_SITE_DIR" > /dev/null

@@ -75,7 +75,8 @@ export class ContentChecksPolicyWorkspaceEditorElement extends UmbLitElement {
     #onChecksChange(e: CustomEvent) {
         e.stopPropagation();
         const dataset = e.target as UmbPropertyDatasetElement;
-        const checks = dataset.value.find((v) => v.alias === "checks")?.value as ContentChecksPolicyCheckModel[] | undefined;
+        const checks = dataset.value.find((v) => v.alias === "checks")?.value as
+            ContentChecksPolicyCheckModel[] | undefined;
         this.#workspaceContext?.updateProperty("checks", checks ?? []);
     }
 
@@ -104,8 +105,7 @@ export class ContentChecksPolicyWorkspaceEditorElement extends UmbLitElement {
                         placeholder="Enter a name..."
                         .value=${this._model.name}
                         @input=${this.#onNameChange}
-                        required
-                    >
+                        required>
                         <uui-input-lock
                             slot="append"
                             id="alias"
@@ -114,8 +114,7 @@ export class ContentChecksPolicyWorkspaceEditorElement extends UmbLitElement {
                             ?locked=${this._isAliasLocked}
                             @input=${this.#onAliasChange}
                             @lock-change=${this.#onAliasLockChange}
-                            required
-                        ></uui-input-lock>
+                            required></uui-input-lock>
                     </uui-input>
                 </div>
 
@@ -128,15 +127,13 @@ export class ContentChecksPolicyWorkspaceEditorElement extends UmbLitElement {
                                 alias="contentTypeKey"
                                 property-editor-ui-alias="Umb.PropertyEditorUi.DocumentTypePicker"
                                 .config=${[{ alias: "validationLimit", value: { min: 1, max: 1 } }]}
-                                .validation=${{ mandatory: true }}
-                            ></umb-property>
+                                .validation=${{ mandatory: true }}></umb-property>
                             <umb-property
                                 label="Start node"
                                 description="Restrict this policy to content underneath this node. Leave empty to apply everywhere the content type reaches."
                                 alias="startNodeKey"
                                 property-editor-ui-alias="Umb.PropertyEditorUi.DocumentPicker"
-                                .config=${[{ alias: "validationLimit", value: { min: 0, max: 1 } }]}
-                            ></umb-property>
+                                .config=${[{ alias: "validationLimit", value: { min: 0, max: 1 } }]}></umb-property>
                         </umb-property-dataset>
                     </uui-box>
 
@@ -146,15 +143,15 @@ export class ContentChecksPolicyWorkspaceEditorElement extends UmbLitElement {
                                 label="Checks"
                                 description="The checks this policy runs, and how strictly each is enforced."
                                 alias="checks"
-                                property-editor-ui-alias="ContentChecks.PropertyEditorUi.Checks"
-                            ></umb-property>
+                                property-editor-ui-alias="ContentChecks.PropertyEditorUi.Checks"></umb-property>
                         </umb-property-dataset>
                     </uui-box>
                 </div>
 
                 ${when(
                     !this.#workspaceContext?.getIsNew(),
-                    () => html`<umb-workspace-entity-action-menu slot="action-menu"></umb-workspace-entity-action-menu>`,
+                    () =>
+                        html`<umb-workspace-entity-action-menu slot="action-menu"></umb-workspace-entity-action-menu>`,
                 )}
             </umb-workspace-editor>
         `;

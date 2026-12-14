@@ -39,8 +39,8 @@ public class AncestorsTreeController : TreeControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetAncestors(Guid key, CancellationToken cancellationToken = default)
     {
-        var startingParentKey = await ResolveStartingParentKeyAsync(key, cancellationToken);
-        if (startingParentKey.HasResult is false)
+        var (hasResult, parentFolderKey) = await ResolveStartingParentKeyAsync(key, cancellationToken);
+        if (hasResult is false)
         {
             return NotFound(CreateProblemDetails(
                 "Item not found",
@@ -48,7 +48,7 @@ public class AncestorsTreeController : TreeControllerBase
         }
 
         var ancestors = new List<ContentCheckPolicyFolder>();
-        var currentParentKey = startingParentKey.ParentFolderKey;
+        var currentParentKey = parentFolderKey;
         while (currentParentKey is { } parentKey)
         {
             var folder = await _policyService.GetFolderAsync(parentKey, cancellationToken);

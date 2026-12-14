@@ -33,7 +33,10 @@ export class ContentChecksPolicyDetailServerDataSource implements UmbDetailDataS
     }
 
     async read(unique: string) {
-        const { data, error } = await tryExecute(this.#host, PoliciesService.getPoliciesByKey({ path: { key: unique } }));
+        const { data, error } = await tryExecute(
+            this.#host,
+            PoliciesService.getPoliciesByKey({ path: { key: unique } }),
+        );
         if (error || !data) {
             return { error };
         }

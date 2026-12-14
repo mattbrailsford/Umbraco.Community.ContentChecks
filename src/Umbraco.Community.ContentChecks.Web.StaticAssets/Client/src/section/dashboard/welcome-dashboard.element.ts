@@ -22,12 +22,12 @@ export class CcWelcomeDashboardElement extends UmbLitElement {
                 <div class="container">
                     <h1 class="uui-h2" style="margin-top: 0;">Welcome to Content Checks</h1>
                     <p class="intro">
-                        Turn "what good content looks like" into checks editors and AI agents can both run --
-                        a repeatable quality bar, not a one-off review.
+                        Turn "what good content looks like" into checks editors and AI agents can both run -- a
+                        repeatable quality bar, not a one-off review.
                     </p>
                     <p>
-                        Use the menu on the left to browse existing policies, or create your first one to attach
-                        a check to a content type.
+                        Use the menu on the left to browse existing policies, or create your first one to attach a check
+                        to a content type.
                     </p>
                     <uui-button look="primary" color="positive" label="Create a Policy" href=${createPolicyPath}>
                         Create a Policy

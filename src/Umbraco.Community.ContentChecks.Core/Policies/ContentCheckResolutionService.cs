@@ -77,8 +77,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
         }
 
         var rootProperties = content.Properties
-            .Select(p => (
-                Alias: p.Alias,
+            .Select(p => (p.Alias,
                 PropertyEditorAlias: (string?)p.PropertyType.PropertyEditorAlias,
                 RawValue: (object?)content.GetValue<string>(
                     p.Alias,
@@ -99,26 +98,26 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
         CancellationToken cancellationToken,
         IReadOnlyList<ContentCheckLocationStep> path)
     {
-        foreach (var property in properties)
+        foreach (var (alias, propertyEditorAlias, rawValue) in properties)
         {
-            if (property.PropertyEditorAlias is null)
+            if (propertyEditorAlias is null)
             {
                 continue;
             }
 
-            var source = _elementSources.FindByPropertyEditorAlias(property.PropertyEditorAlias);
+            var source = _elementSources.FindByPropertyEditorAlias(propertyEditorAlias);
             if (source is null)
             {
                 continue;
             }
 
             var index = 0;
-            foreach (var instance in source.GetElementInstances(property.RawValue))
+            foreach (var instance in source.GetElementInstances(rawValue))
             {
                 index++;
                 var stepPath = new List<ContentCheckLocationStep>(path)
                 {
-                    new() { PropertyAlias = property.Alias, ElementKey = instance.Key, Index = index },
+                    new() { PropertyAlias = alias, ElementKey = instance.Key, Index = index },
                 };
 
                 var elementType = await GetContentTypeAsync(instance.ContentTypeKey, cache);

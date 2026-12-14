@@ -14,7 +14,10 @@ const elementName = "content-checks-guard-property-editor-ui-rules";
  * labeling for free instead of a bespoke box. Mirrors the policy checks property editor UI.
  */
 @customElement(elementName)
-export class ContentChecksGuardPropertyEditorUiRulesElement extends UmbLitElement implements UmbPropertyEditorUiElement {
+export class ContentChecksGuardPropertyEditorUiRulesElement
+    extends UmbLitElement
+    implements UmbPropertyEditorUiElement
+{
     @property({ type: Array })
     value: ContentChecksGuardRuleModel[] = [];
 
@@ -25,7 +28,9 @@ export class ContentChecksGuardPropertyEditorUiRulesElement extends UmbLitElemen
     }
 
     override render() {
-        return html`<cc-guard-rules-editor .rules=${this.value ?? []} @change=${this.#onChange}></cc-guard-rules-editor>`;
+        return html`<cc-guard-rules-editor
+            .rules=${this.value ?? []}
+            @change=${this.#onChange}></cc-guard-rules-editor>`;
     }
 }
 

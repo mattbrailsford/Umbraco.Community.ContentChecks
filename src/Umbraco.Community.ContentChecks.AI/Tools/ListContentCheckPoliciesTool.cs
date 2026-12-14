@@ -16,6 +16,7 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
     /// <summary>
     /// Initializes a new instance of the <see cref="ListContentCheckPoliciesTool"/> class.
     /// </summary>
+    /// <param name="policyService">Reads the configured policies.</param>
     public ListContentCheckPoliciesTool(IContentCheckPolicyService policyService)
         => _policyService = policyService;
 

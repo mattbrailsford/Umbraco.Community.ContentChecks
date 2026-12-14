@@ -117,8 +117,7 @@ export class CcGuardRulesEditorElement extends UmbLitElement {
                 id=${rule.key}
                 name=${this.#nameFor(rule)}
                 detail=${this.#summaryFor(rule)}
-                @open=${() => this.#onEdit(rule, index)}
-            >
+                @open=${() => this.#onEdit(rule, index)}>
                 <umb-icon slot="icon" name="icon-user"></umb-icon>
                 <uui-action-bar slot="actions">
                     <uui-button label="Edit" @click=${() => this.#onEdit(rule, index)}>
@@ -129,8 +128,7 @@ export class CcGuardRulesEditorElement extends UmbLitElement {
                         @click=${(e: Event) => {
                             e.stopPropagation();
                             this.#onRemove(index);
-                        }}
-                    >
+                        }}>
                         <uui-icon name="icon-trash"></uui-icon>
                     </uui-button>
                 </uui-action-bar>

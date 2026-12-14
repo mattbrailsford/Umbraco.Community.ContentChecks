@@ -26,7 +26,7 @@ public class GuardRuleModel
     public Guid? RoleKey { get; set; }
 
     /// <summary>
-    /// The lowest <see cref="RequirementLevel"/> that blocks. <c>null</c> means "never block."
+    /// The lowest <see cref="RequirementLevel"/> that blocks. <c>null</c> means "never block".
     /// </summary>
     public RequirementLevel? BlockAt { get; set; }
 }

@@ -11,7 +11,7 @@ public class ContentCheckPublishGateServiceTests
 {
     private const string CurrentStamp = "1000";
     private const string CheckTypeAlias = "myCheck";
-    private static readonly Guid CheckKey = Guid.NewGuid();
+    private static readonly Guid _checkKey = Guid.NewGuid();
 
     [Test]
     public async Task EvaluateAsync_RealFailure_ResolvesGuardAndBlocks()
@@ -173,6 +173,7 @@ public class ContentCheckPublishGateServiceTests
         var content = Content();
         var resolutionService = ResolutionServiceReturning(Target(CheckTypeAlias, RequirementLevel.Recommended));
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.Fail));
+
         // No Guard would ever block a Recommended-level failure here (Warn for everyone), but the
         // miss should still be reported -- it's a fact about the content, not an enforcement outcome.
         var guardService = GuardServiceAlwaysReturning(ContentCheckResponse.Warn);
@@ -212,15 +213,15 @@ public class ContentCheckPublishGateServiceTests
     private static ContentCheckStoredResult StoredResult(
         ContentCheckStatus status,
         string contentStamp = CurrentStamp) => new()
-    {
-        ContentKey = Guid.NewGuid(),
-        ContentStamp = contentStamp,
-        Path = [],
-        CheckTypeAlias = CheckTypeAlias,
-        CheckKey = CheckKey,
-        Result = new ContentCheckResult { Status = status, Message = "some message" },
-        RanAtUtc = new DateTime(2026, 8, 13, 0, 0, 0, DateTimeKind.Utc),
-    };
+        {
+            ContentKey = Guid.NewGuid(),
+            ContentStamp = contentStamp,
+            Path = [],
+            CheckTypeAlias = CheckTypeAlias,
+            CheckKey = _checkKey,
+            Result = new ContentCheckResult { Status = status, Message = "some message" },
+            RanAtUtc = new DateTime(2026, 8, 13, 0, 0, 0, DateTimeKind.Utc),
+        };
 
     private static ContentCheckResolvedTarget Target(
         string checkTypeAlias,
@@ -232,7 +233,7 @@ public class ContentCheckPublishGateServiceTests
 
         var check = new ResolvedContentCheck
         {
-            CheckKey = CheckKey,
+            CheckKey = _checkKey,
             CheckType = checkType.Object,
             Config = new ContentCheckConfig(),
             RequirementLevel = requirementLevel,

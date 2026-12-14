@@ -51,13 +51,13 @@ public sealed class ContentCheckAggregateReport
     /// Pass &gt; NotApplicable</c> — since the five values aren't a simple good/bad scale.
     /// <see cref="ContentCheckStatus.NotApplicable"/> sits lowest deliberately: it means the check
     /// genuinely didn't apply, not that something's wrong, so a report that's entirely
-    /// <see cref="ContentCheckStatus.NotApplicable"/> reads as "nothing here to check," not "fine."
+    /// <see cref="ContentCheckStatus.NotApplicable"/> reads as "nothing here to check" rather than "fine".
     /// </summary>
     private sealed class StatusSeverityComparer : IComparer<ContentCheckStatus>
     {
         public static readonly StatusSeverityComparer Instance = new();
 
-        private static readonly ContentCheckStatus[] SeverityOrder =
+        private static readonly ContentCheckStatus[] _severityOrder =
         [
             ContentCheckStatus.Fail,
             ContentCheckStatus.Warn,
@@ -67,6 +67,6 @@ public sealed class ContentCheckAggregateReport
         ];
 
         public int Compare(ContentCheckStatus x, ContentCheckStatus y)
-            => Array.IndexOf(SeverityOrder, x).CompareTo(Array.IndexOf(SeverityOrder, y));
+            => Array.IndexOf(_severityOrder, x).CompareTo(Array.IndexOf(_severityOrder, y));
     }
 }

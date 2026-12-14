@@ -256,7 +256,9 @@ public class ContentCheckResolutionServiceTests
 
         var propertyCheck = PassingCheck("icon-required");
         var markupCheck = new FakeMarkupContentCheck(
-            "markup-check", ContentCheckCost.Metered, ContentCheckKind.Deterministic,
+            "markup-check",
+            ContentCheckCost.Metered,
+            ContentCheckKind.Deterministic,
             _ => new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "ok" });
 
         var policyService = new FakeContentCheckPolicyService();
@@ -295,7 +297,9 @@ public class ContentCheckResolutionServiceTests
         contentTypeService.Setup(s => s.GetAsync(contentTypeKey)).ReturnsAsync(contentType.Object);
 
         var markupCheck = new FakeMarkupContentCheck(
-            "markup-check", ContentCheckCost.Metered, ContentCheckKind.Deterministic,
+            "markup-check",
+            ContentCheckCost.Metered,
+            ContentCheckKind.Deterministic,
             _ => new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "ok" });
         var policyService = new FakeContentCheckPolicyService();
         policyService.AddPolicy(new ContentCheckPolicy

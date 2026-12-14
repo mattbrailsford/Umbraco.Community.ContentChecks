@@ -68,7 +68,7 @@ internal sealed class ContentPublishingGateHandler : INotificationAsyncHandler<C
         {
             notification.CancelOperation(new EventMessage(
                 "Content Checks",
-                $"{blockingEntries.Count} check{(blockingEntries.Count == 1 ? "" : "s")} {(blockingEntries.Count == 1 ? "is" : "are")} blocking this publish — see the Checks panel for details.",
+                $"{blockingEntries.Count} check{(blockingEntries.Count == 1 ? string.Empty : "s")} {(blockingEntries.Count == 1 ? "is" : "are")} blocking this publish — see the Checks panel for details.",
                 EventMessageType.Error));
         }
         else if (recommendedMissedEntries.Count > 0)
@@ -79,7 +79,7 @@ internal sealed class ContentPublishingGateHandler : INotificationAsyncHandler<C
             // AddDomainWarningsWhenPublishingNotificationHandler uses for its own publish warnings).
             notification.Messages.Add(new EventMessage(
                 "Content Checks",
-                $"{recommendedMissedEntries.Count} recommended check{(recommendedMissedEntries.Count == 1 ? "" : "s")} {(recommendedMissedEntries.Count == 1 ? "was" : "were")} missed — see the Checks panel for details.",
+                $"{recommendedMissedEntries.Count} recommended check{(recommendedMissedEntries.Count == 1 ? string.Empty : "s")} {(recommendedMissedEntries.Count == 1 ? "was" : "were")} missed — see the Checks panel for details.",
                 EventMessageType.Warning));
         }
     }

@@ -266,10 +266,14 @@ public class ContentCheckRunnerTests
             .ReturnsAsync(new ContentCheckMarkupResult { Success = true, Html = "<html></html>" });
 
         var firstMarkupCheck = new FakeMarkupContentCheck(
-            "markup-1", ContentCheckCost.Metered, ContentCheckKind.Deterministic,
+            "markup-1",
+            ContentCheckCost.Metered,
+            ContentCheckKind.Deterministic,
             _ => new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "ok" });
         var secondMarkupCheck = new FakeMarkupContentCheck(
-            "markup-2", ContentCheckCost.Metered, ContentCheckKind.Deterministic,
+            "markup-2",
+            ContentCheckCost.Metered,
+            ContentCheckKind.Deterministic,
             _ => new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "ok" });
 
         var request = new ContentCheckRunRequest
@@ -297,14 +301,18 @@ public class ContentCheckRunnerTests
         HtmlDocument? secondSeenDocument = null;
 
         var firstMarkupCheck = new FakeMarkupContentCheck(
-            "markup-1", ContentCheckCost.Metered, ContentCheckKind.Deterministic,
+            "markup-1",
+            ContentCheckCost.Metered,
+            ContentCheckKind.Deterministic,
             context =>
             {
                 firstSeenDocument = context.GetDocumentAsync().GetAwaiter().GetResult();
                 return new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "ok" };
             });
         var secondMarkupCheck = new FakeMarkupContentCheck(
-            "markup-2", ContentCheckCost.Metered, ContentCheckKind.Deterministic,
+            "markup-2",
+            ContentCheckCost.Metered,
+            ContentCheckKind.Deterministic,
             context =>
             {
                 secondSeenDocument = context.GetDocumentAsync().GetAwaiter().GetResult();
@@ -328,10 +336,14 @@ public class ContentCheckRunnerTests
     public async Task RunAsync_MandatoryFreeFailure_ShortCircuitsAMeteredMarkupCheck_WithoutFetching()
     {
         var freeCheck = new FakeContentCheck(
-            "free-blocking", ContentCheckCost.Free, ContentCheckKind.Deterministic,
+            "free-blocking",
+            ContentCheckCost.Free,
+            ContentCheckKind.Deterministic,
             _ => new ContentCheckResult { Status = ContentCheckStatus.Fail, Message = "failed" });
         var markupCheck = new FakeMarkupContentCheck(
-            "markup", ContentCheckCost.Metered, ContentCheckKind.Deterministic,
+            "markup",
+            ContentCheckCost.Metered,
+            ContentCheckKind.Deterministic,
             _ => new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "should not run" });
 
         var request = new ContentCheckRunRequest
