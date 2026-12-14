@@ -6,8 +6,7 @@ using static Umbraco.Community.ContentChecks.Tests.Unit.Summary.SummaryTestData;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Summary;
 
-// As in CheckSummaryPlainWordsTests, content type names and tab order are named in a comment per
-// scenario; T6/T7 add that stub to the scenario's SetUp.
+// As in CheckSummaryPlainWordsTests, content type names and tab order are stubbed per scenario.
 public class CheckSummaryMergeAndOrderTests
 {
     // ---------------------------------------------------------------- Happy path
@@ -28,27 +27,21 @@ public class CheckSummaryMergeAndOrderTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void SuggestionsHasOneRow()
         {
-            // Assert.That(Summary.Suggestions, Has.Count.EqualTo(1));
-            Assert.Fail("Pending: summary.Suggestions has 1 row");
+            Assert.That(Summary.Suggestions, Has.Count.EqualTo(1));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRowHasThreePlaces()
         {
-            // Assert.That(Summary.Suggestions.Single().Places, Has.Count.EqualTo(3));
-            Assert.Fail("Pending: the row has 3 places");
+            Assert.That(Summary.Suggestions.Single().Places, Has.Count.EqualTo(3));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRowsKeyEqualsTheCheckKey()
         {
-            // Assert.That(Summary.Suggestions.Single().Key, Is.EqualTo(_check.CheckKey.ToString()));
-            Assert.Fail("Pending: the row's Key equals the check key");
+            Assert.That(Summary.Suggestions.Single().Key, Is.EqualTo(_check.CheckKey.ToString()));
         }
     }
 
@@ -67,19 +60,15 @@ public class CheckSummaryMergeAndOrderTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void MustFixHasOneRow()
         {
-            // Assert.That(Summary.MustFix, Has.Count.EqualTo(1));
-            Assert.Fail("Pending: summary.MustFix has 1 row");
+            Assert.That(Summary.MustFix, Has.Count.EqualTo(1));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRowHasTwoPlaces()
         {
-            // Assert.That(Summary.MustFix.Single().Places, Has.Count.EqualTo(2));
-            Assert.Fail("Pending: the row has 2 places");
+            Assert.That(Summary.MustFix.Single().Places, Has.Count.EqualTo(2));
         }
     }
 
@@ -89,8 +78,11 @@ public class CheckSummaryMergeAndOrderTests
         [SetUp]
         public void SetUp()
         {
-            // Content type: property "testimonials" named "Testimonials" on tab "Content".
             NewDocument();
+            RootType(NamedContentType(
+                "Page",
+                [NamedPropertyType("testimonials", "Testimonials", "Umbraco.BlockList")],
+                ("content", "Content", ["testimonials"])));
             var check = Check(RequirementLevel.Recommended);
             var first = FailingBlock(check, "testimonials", "testimonial", 1, label: "Quote 1");
             var second = FailingBlock(check, "testimonials", "testimonial", 2, label: "Quote 2");
@@ -98,11 +90,9 @@ public class CheckSummaryMergeAndOrderTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void WhereIsTheSharedPart()
         {
-            // Assert.That(Summary.Suggestions.Single().Where, Is.EqualTo(new[] { "Content", "Testimonials" }));
-            Assert.Fail("Pending: the merged row's where is [\"Content\", \"Testimonials\"]");
+            Assert.That(Summary.Suggestions.Single().Where, Is.EqualTo(new[] { "Content", "Testimonials" }));
         }
     }
 
@@ -120,19 +110,15 @@ public class CheckSummaryMergeAndOrderTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheFirstPlacesAdviceIsItsOwnText()
         {
-            // Assert.That(Summary.Suggestions.Single().Places[0].Advice, Is.EqualTo("Say who gave this quote."));
-            Assert.Fail("Pending: place 1's advice is \"Say who gave this quote.\"");
+            Assert.That(Summary.Suggestions.Single().Places[0].Advice, Is.EqualTo("Say who gave this quote."));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheSecondPlacesAdviceIsItsOwnText()
         {
-            // Assert.That(Summary.Suggestions.Single().Places[1].Advice, Is.EqualTo("Add the customer's job title."));
-            Assert.Fail("Pending: place 2's advice is \"Add the customer's job title.\"");
+            Assert.That(Summary.Suggestions.Single().Places[1].Advice, Is.EqualTo("Add the customer's job title."));
         }
     }
 
@@ -144,8 +130,12 @@ public class CheckSummaryMergeAndOrderTests
         [SetUp]
         public void SetUp()
         {
-            // Content type: tab "Content" (first) holds "title"; tab "SEO" (second) holds "metaDescription".
             NewDocument();
+            RootType(NamedContentType(
+                "Page",
+                [NamedPropertyType("title", "Title"), NamedPropertyType("metaDescription", "Search description")],
+                ("content", "Content", ["title"]),
+                ("seo", "SEO", ["metaDescription"])));
             _firstTabCheck = Check(RequirementLevel.Recommended);
             var secondTabCheck = Check(RequirementLevel.Recommended);
 
@@ -157,11 +147,38 @@ public class CheckSummaryMergeAndOrderTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheFirstTabsRowComesFirst()
         {
-            // Assert.That(Summary.Suggestions[0].CheckKey, Is.EqualTo(_firstTabCheck.CheckKey));
-            Assert.Fail("Pending: summary.Suggestions[0] is the first tab's row");
+            Assert.That(Summary.Suggestions[0].CheckKey, Is.EqualTo(_firstTabCheck.CheckKey));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAnOptionalFailureOnAnEarlierTabAndARecommendedFailureOnALaterTab : SummaryScenario
+    {
+        private ResolvedContentCheck _recommended = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            RootType(NamedContentType(
+                "Page",
+                [NamedPropertyType("title", "Title"), NamedPropertyType("metaDescription", "Search description")],
+                ("content", "Content", ["title"]),
+                ("seo", "SEO", ["metaDescription"])));
+            var optional = Check(RequirementLevel.Optional);
+            _recommended = Check(RequirementLevel.Recommended);
+            Arrange(
+                [Target(Root, [], optional, _recommended)],
+                StoredFor(optional, ContentCheckStatus.Fail, propertyAlias: "title"),
+                StoredFor(_recommended, ContentCheckStatus.Fail, propertyAlias: "metaDescription"));
+        }
+
+        [Test]
+        public void TheRecommendedRowComesFirstDespiteBeingOnALaterTab()
+        {
+            Assert.That(Summary.Suggestions[0].CheckKey, Is.EqualTo(_recommended.CheckKey));
         }
     }
 
@@ -186,11 +203,9 @@ public class CheckSummaryMergeAndOrderTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheWholePageRowIsLast()
         {
-            // Assert.That(Summary.Suggestions[^1].CheckKey, Is.EqualTo(_wholePageCheck.CheckKey));
-            Assert.Fail("Pending: the last row in summary.Suggestions is the whole-page row");
+            Assert.That(Summary.Suggestions[^1].CheckKey, Is.EqualTo(_wholePageCheck.CheckKey));
         }
     }
 
@@ -209,11 +224,9 @@ public class CheckSummaryMergeAndOrderTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ThePlacesAreInPageOrder()
         {
-            // Assert.That(Summary.Suggestions.Single().Places.Select(p => p.Path.Single().Index), Is.EqualTo(new[] { 2, 5, 9 }));
-            Assert.Fail("Pending: the row's places are in block order 2, 5, 9");
+            Assert.That(Summary.Suggestions.Single().Places.Select(p => p.Path.Single().FallbackLabel), Is.EqualTo(new[] { "Block 2", "Block 5", "Block 9" }));
         }
     }
 }

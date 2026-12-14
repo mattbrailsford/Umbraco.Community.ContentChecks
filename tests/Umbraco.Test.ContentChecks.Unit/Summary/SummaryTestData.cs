@@ -144,12 +144,13 @@ internal static class SummaryTestData
         var contentType = ContentTestFactory.ContentType(Guid.NewGuid(), propertyTypes: types.Select(t => t.Object));
         contentType.SetupGet(t => t.Name).Returns(name);
         contentType.SetupGet(t => t.CompositionPropertyGroups).Returns(tabs
-            .Select(tab => new PropertyGroup(new PropertyTypeCollection(
+            .Select((tab, position) => new PropertyGroup(new PropertyTypeCollection(
                 true, types.Where(t => tab.PropertyAliases.Contains(t.Object.Alias)).Select(t => t.Object)))
             {
                 Alias = tab.Alias,
                 Type = PropertyGroupType.Tab,
                 Name = tab.Name,
+                SortOrder = position,
             })
             .ToList());
         return contentType;

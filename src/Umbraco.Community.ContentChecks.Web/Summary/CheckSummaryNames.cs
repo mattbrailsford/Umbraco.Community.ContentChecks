@@ -64,9 +64,10 @@ internal sealed class CheckSummaryNames
     /// </summary>
     /// <param name="path">The blocks the result sits in, outermost first. Empty for the document itself.</param>
     /// <param name="target">The property the result is about; it must have a property alias.</param>
+    /// <param name="advice">The result's own advice for this place, if any.</param>
     /// <returns>The place, and the names for its row's where.</returns>
-    public async Task<(CheckSummaryPlace Place, IReadOnlyList<string> Where)> DescribeAsync(
-        IReadOnlyList<ContentCheckLocationStep> path, ContentCheckTarget target)
+    public async Task<(CheckSummaryPlace Place, IReadOnlyList<string> Where, IReadOnlyList<int> Order)> DescribeAsync(
+        IReadOnlyList<ContentCheckLocationStep> path, ContentCheckTarget target, string? advice)
     {
         var where = new List<string>();
         var steps = new List<CheckSummaryPathStep>();
@@ -80,6 +81,11 @@ internal sealed class CheckSummaryNames
             where.Add(tab.Value.Name);
         }
 
+        // Where the place sits on the page, compared step by step: tab, group in the tab, then each
+        // block property's order and the block's index, ending at the target's own property order.
+        // A property on no tab sorts after the tabs.
+        var order = new List<int> { tab?.TabSortOrder ?? int.MaxValue, tab?.GroupSortOrder ?? int.MaxValue };
+
         for (var i = 0; i < path.Count; i++)
         {
             var step = path[i];
@@ -87,6 +93,8 @@ internal sealed class CheckSummaryNames
             var instance = FindInstance(path.Take(i + 1), parent, step, target);
             var elementType = instance is null ? null : await ElementTypeAsync(instance.ContentTypeKey);
             var label = FallbackLabel(instance, elementType, step.Index, target.Culture);
+            order.Add(blockProperty?.SortOrder ?? int.MaxValue);
+            order.Add(step.Index);
 
             where.Add(PropertyName(blockProperty, step.PropertyAlias));
             where.Add(label);
@@ -101,11 +109,15 @@ internal sealed class CheckSummaryNames
             parent = instance;
         }
 
+        var targetProperty = FindPropertyType(ownerType, target.PropertyAlias!);
+
         // A block's label already says which block; the property inside it is the place's own alias.
         if (path.Count == 0)
         {
-            where.Add(PropertyName(FindPropertyType(ownerType, target.PropertyAlias!), target.PropertyAlias!));
+            where.Add(PropertyName(targetProperty, target.PropertyAlias!));
         }
+
+        order.Add(targetProperty?.SortOrder ?? int.MaxValue);
 
         var place = new CheckSummaryPlace
         {
@@ -113,8 +125,9 @@ internal sealed class CheckSummaryNames
             Culture = target.Culture,
             TabAlias = tab?.Alias,
             Path = steps,
+            Advice = advice,
         };
-        return (place, where);
+        return (place, where, order);
     }
 
     private async Task<IContentType?> ElementTypeAsync(Guid key)
@@ -138,7 +151,7 @@ internal sealed class CheckSummaryNames
         ContentCheckLocationStep step,
         ContentCheckTarget target)
     {
-        var cacheKey = $"{ContentCheckSummaryBuilder.PathKey(prefix)}|{target.Culture}|{target.Segment}";
+        var cacheKey = $"{CheckSummaryPaths.Key(prefix)}|{target.Culture}|{target.Segment}";
         if (_instances.TryGetValue(cacheKey, out var cached))
         {
             return cached;
@@ -247,7 +260,7 @@ internal sealed class CheckSummaryNames
     /// The tab holding a top-level property. Null when the property is on no tab, so a group that
     /// is not inside a tab names none.
     /// </summary>
-    private (string Alias, string Name)? TabOf(string propertyAlias)
+    private (string Alias, string Name, int TabSortOrder, int GroupSortOrder)? TabOf(string propertyAlias)
     {
         var groups = _rootType?.CompositionPropertyGroups.ToList();
         var group = groups?.FirstOrDefault(g => g.PropertyTypes?.Any(p => string.Equals(p.Alias, propertyAlias, StringComparison.OrdinalIgnoreCase)) == true);
@@ -260,7 +273,11 @@ internal sealed class CheckSummaryNames
         var tab = group.Type == PropertyGroupType.Tab
             ? group
             : groups!.FirstOrDefault(g => g.Type == PropertyGroupType.Tab && g.Alias == group.Alias.Split('/')[0]);
-        return tab is null ? null : (tab.Alias, string.IsNullOrWhiteSpace(tab.Name) ? tab.Alias : tab.Name);
+
+        // A property directly on a tab has no group inside it, so it sorts first (0) in its tab; a
+        // group's own sort order is only compared with other groups'.
+        var groupSortOrder = group == tab ? 0 : group.SortOrder;
+        return tab is null ? null : (tab.Alias, string.IsNullOrWhiteSpace(tab.Name) ? tab.Alias : tab.Name, tab.SortOrder, groupSortOrder);
     }
 
     /// <summary>

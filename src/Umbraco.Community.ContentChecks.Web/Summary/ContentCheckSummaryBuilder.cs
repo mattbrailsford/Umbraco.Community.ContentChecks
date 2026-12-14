@@ -54,7 +54,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         var liveChecks = targets
             .SelectMany(target => target.PolicyMatches
                 .SelectMany(m => m.Checks)
-                .Select(check => (PathKey: PathKey(target.Path), Check: check)))
+                .Select(check => (PathKey: CheckSummaryPaths.Key(target.Path), Check: check)))
             .GroupBy(x => (x.PathKey, x.Check.CheckKey))
             .ToDictionary(g => g.Key, g => g.Select(x => x.Check).MinBy(c => LevelRank(c.RequirementLevel))!);
 
@@ -69,7 +69,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
         // A stored result whose (path, check) is no longer live is dropped.
         var matched = storedResults
-            .Where(r => liveChecks.ContainsKey((PathKey(r.Path), r.CheckKey)))
+            .Where(r => liveChecks.ContainsKey((CheckSummaryPaths.Key(r.Path), r.CheckKey)))
             .ToList();
 
         if (matched.Count == 0)
@@ -86,7 +86,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         var rows = matched
             .Select(r =>
             {
-                var check = liveChecks[(PathKey(r.Path), r.CheckKey)];
+                var check = liveChecks[(CheckSummaryPaths.Key(r.Path), r.CheckKey)];
                 return (Result: r, Check: check, Level: check.RequirementLevel);
             })
             .ToList();
@@ -133,16 +133,25 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         CheckSummaryNames names,
         IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check, RequirementLevel Level)> rows)
     {
-        var result = new List<CheckSummaryRow>();
-        foreach (var (stored, check, _) in rows)
+        var drafts = new List<RowDraft>();
+        foreach (var (stored, check, level) in rows)
         {
             foreach (var finding in FindingsOf(stored, check))
             {
-                result.Add(await RowForAsync(names, stored, finding));
+                drafts.Add(await DraftForAsync(names, stored, finding, LevelRank(level)));
             }
         }
 
-        return result;
+        // One row per key; then the row's best level, then page order, whole-page rows last within a
+        // level. Rows are merged by key, never by field path: two places in one field stay two places.
+        return drafts
+            .GroupBy(d => d.Key)
+            .Select(Merge)
+            .OrderBy(r => r.LevelRank)
+            .ThenBy(r => r.Order is null ? 1 : 0)
+            .ThenBy(r => r.Order, PageOrder.Instance)
+            .Select(r => r.Row)
+            .ToList();
     }
 
     /// <summary>
@@ -151,33 +160,95 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     /// </summary>
     private static IEnumerable<Finding> FindingsOf(ContentCheckStoredResult stored, ResolvedContentCheck check)
     {
-        yield return new Finding(
-            Instruction: FirstNonBlank(stored.Result.Instruction, check.Name, check.CheckType.Name, check.CheckType.Alias)!,
-            Guidance: stored.Result.Guidance,
-            Targets: stored.Result.Targets ?? []);
+        var instruction = FirstNonBlank(stored.Result.Instruction, check.Name, check.CheckType.Name, check.CheckType.Alias)!;
+
+        // The result's own message, kept per place so a merged row can show what differs. It is not
+        // advice when it only repeats the instruction.
+        var advice = string.IsNullOrWhiteSpace(stored.Result.Message) || stored.Result.Message == instruction
+            ? null
+            : stored.Result.Message;
+        yield return new Finding(instruction, stored.Result.Guidance, advice, stored.Result.Targets ?? []);
     }
 
-    private static async Task<CheckSummaryRow> RowForAsync(CheckSummaryNames names, ContentCheckStoredResult stored, Finding finding)
+    private static async Task<RowDraft> DraftForAsync(
+        CheckSummaryNames names, ContentCheckStoredResult stored, Finding finding, int levelRank)
     {
         // A target with no property says nothing about where; a result with none is about the page.
-        var places = new List<(CheckSummaryPlace Place, IReadOnlyList<string> Where)>();
+        var places = new List<PlaceDraft>();
         foreach (var target in finding.Targets.Where(t => !string.IsNullOrEmpty(t.PropertyAlias)))
         {
-            places.Add(await names.DescribeAsync(stored.Path, target));
+            var (place, where, order) = await names.DescribeAsync(stored.Path, target, finding.Advice);
+            places.Add(new PlaceDraft(place, where, order));
         }
 
-        return new CheckSummaryRow
+        return new RowDraft(
+            stored.CheckKey.ToString(),
+            stored.CheckKey,
+            stored.CheckTypeAlias,
+            finding.Instruction,
+            string.IsNullOrWhiteSpace(finding.Guidance) ? null : finding.Guidance,
+            levelRank,
+            places);
+    }
+
+    private static (CheckSummaryRow Row, int LevelRank, IReadOnlyList<int>? Order) Merge(IGrouping<string, RowDraft> group)
+    {
+        var first = group.First();
+
+        // Places keep their order within a result; sorting is stable, so places on equal footing stay as stored.
+        var places = group
+            .SelectMany(d => d.Places)
+            .OrderBy(p => p.Order, PageOrder.Instance)
+            .ToList();
+
+        // Guidance is the check's reference text: kept only when every result in the row says the same.
+        var guidance = group.Select(d => d.Guidance).Distinct().Count() == 1 ? first.Guidance : null;
+
+        var row = new CheckSummaryRow
         {
-            Key = stored.CheckKey.ToString(),
-            CheckKey = stored.CheckKey,
-            CheckTypeAlias = stored.CheckTypeAlias,
-            Instruction = finding.Instruction,
-            Guidance = string.IsNullOrWhiteSpace(finding.Guidance) ? null : finding.Guidance,
+            Key = first.Key,
+            CheckKey = first.CheckKey,
+            CheckTypeAlias = first.CheckTypeAlias,
+            Instruction = first.Instruction,
+            Guidance = guidance,
             Where = CommonPrefix(places.Select(p => p.Where).ToList()),
             Places = places.Select(p => p.Place).ToList(),
             IsWholePage = places.Count == 0,
         };
+        return (row, group.Min(d => d.LevelRank), places.Count == 0 ? null : places[0].Order);
     }
+
+    /// <summary>
+    /// Compares two places' positions on the page, step by step.
+    /// </summary>
+    private sealed class PageOrder : IComparer<IReadOnlyList<int>?>
+    {
+        public static readonly PageOrder Instance = new();
+
+        public int Compare(IReadOnlyList<int>? x, IReadOnlyList<int>? y)
+        {
+            if (x is null || y is null)
+            {
+                return (x is null ? 1 : 0) - (y is null ? 1 : 0);
+            }
+
+            for (var i = 0; i < Math.Min(x.Count, y.Count); i++)
+            {
+                if (x[i] != y[i])
+                {
+                    return x[i].CompareTo(y[i]);
+                }
+            }
+
+            return x.Count.CompareTo(y.Count);
+        }
+    }
+
+    private sealed record PlaceDraft(CheckSummaryPlace Place, IReadOnlyList<string> Where, IReadOnlyList<int> Order);
+
+    private sealed record RowDraft(
+        string Key, Guid CheckKey, string CheckTypeAlias, string Instruction, string? Guidance, int LevelRank,
+        IReadOnlyList<PlaceDraft> Places);
 
     private static IReadOnlyList<string> CommonPrefix(IReadOnlyList<IReadOnlyList<string>> lists)
     {
@@ -198,7 +269,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
     private static string? FirstNonBlank(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 
-    private sealed record Finding(string Instruction, string? Guidance, IReadOnlyList<ContentCheckTarget> Targets);
+    private sealed record Finding(string Instruction, string? Guidance, string? Advice, IReadOnlyList<ContentCheckTarget> Targets);
 
     /// <summary>
     /// True when a fail-closed live check is not evaluated, or has no fresh result, and the guard
@@ -213,11 +284,11 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         Guid? currentUserKey,
         CancellationToken cancellationToken)
     {
-        var byLocation = matched.ToLookup(r => (PathKey(r.Path), r.CheckKey));
+        var byLocation = matched.ToLookup(r => (CheckSummaryPaths.Key(r.Path), r.CheckKey));
 
         foreach (var target in targets)
         {
-            var pathKey = PathKey(target.Path);
+            var pathKey = CheckSummaryPaths.Key(target.Path);
             foreach (var check in target.PolicyMatches.SelectMany(m => m.Checks))
             {
                 if (check.NotEvaluatedPolicy != ContentCheckNotEvaluatedPolicy.FailClosed)
@@ -244,12 +315,4 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
         return false;
     }
-
-    /// <summary>
-    /// Identifies a location by its steps, so results, live checks and snapshots can be matched.
-    /// </summary>
-    /// <param name="path">The location's steps.</param>
-    /// <returns>A key for the path.</returns>
-    internal static string PathKey(IEnumerable<ContentCheckLocationStep> path) =>
-        string.Join('/', path.Select(step => $"{step.PropertyAlias}:{step.ElementKey}"));
 }
