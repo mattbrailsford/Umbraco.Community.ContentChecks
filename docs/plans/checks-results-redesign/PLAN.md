@@ -44,7 +44,7 @@
 
 ## Management API
 
-- [ ] **T8** - story: SUM-1 (AC1 to AC3), SUM-5 (AC6). Add `GET /check-summary/{contentKey}?culture=&segment=` in `Api/Management/CheckSummary/`: `CheckSummaryControllerBase`, `ByContentKeyCheckSummaryController`, `CheckSummaryResponseModel` (with `blocksPublish`), `CheckSummaryItemResponseModel` (with `key` and `guidance`), `CheckSummaryPlaceResponseModel` (shapes in SPEC), route and group in `Constants.cs`. For now it uses the existing section-access policy; T9 changes that. Returns 404 for an unknown document.
+- [x] **T8** - story: SUM-1 (AC1 to AC3), SUM-5 (AC6). Add `GET /check-summary/{contentKey}?culture=&segment=` in `Api/Management/CheckSummary/`: `CheckSummaryControllerBase`, `ByContentKeyCheckSummaryController`, `CheckSummaryResponseModel` (with `blocksPublish`), `CheckSummaryItemResponseModel` (with `key` and `guidance`), `CheckSummaryPlaceResponseModel` (shapes in SPEC), route and group in `Constants.cs`. For now it uses the existing section-access policy; T9 changes that. Returns 404 for an unknown document.
   Acceptance: SUM-5 AC6 spec goes green; an integration test on `UmbracoTestServerTestBase` gets 200 with the SPEC shape for a checked document.
   depends-on: T7
 

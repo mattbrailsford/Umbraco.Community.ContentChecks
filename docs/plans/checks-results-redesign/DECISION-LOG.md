@@ -30,3 +30,6 @@
 - **14-12-2026** Merged row's guidance is kept only when every merged result has the same text; place advice is the result message, null when blank or equal to the instruction (feature-build, task 7, agent)
 - **14-12-2026** Row order is best level first, then whole-page last, then page order (tab, group, property, block index), so SUM-2 AC3 Recommended-first holds over page order (feature-build, task 7, agent)
 - **14-12-2026** Open edge: a whole-page result of a check that also has property results merges into that row and adds no place; SPEC is silent (feature-build, task 7, agent)
+- **14-12-2026** Made Summary types (IContentCheckSummaryBuilder, CheckSummary, Row, Place, PathStep, State) public so a public controller can use them; builder stays internal (feature-build, task 8, agent)
+- **14-12-2026** Reworked integration test global setup, appsettings.Tests.json and a deps.json copy target so UmbracoTestServerTestBase boots; ManagementApiTest<BackOfficeController> used as base (feature-build, task 8, agent)
+- **14-12-2026** Summary builder was already registered in AddContentChecksWeb, so no DI change here; T11 only needs the client regeneration (feature-build, task 8, agent)
