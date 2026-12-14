@@ -1,0 +1,93 @@
+# Plan: Checks results redesign
+
+**18 tasks in 5 areas.** Core and the server summary come first, then the API and its permissions, then the backoffice. The first tasks that can run side by side are T1 (browser test setup) and T2 (the `Instruction` field).
+
+> [!IMPORTANT]
+> **1 guess needs your OK.**
+>
+> 1. T1 finishes the Playwright setup (browser tests on Umbraco's helpers) so the backoffice stories get executable specs, per STORIES guess 1. The project is in place; it has no test yet.\
+>    *If not:* T1 goes, and T13 to T17 are accepted by a smoke test on the demo site instead.
+
+## Setup
+
+- [ ] **T1** - story: VIEW-1 to VIEW-5 (all). The Playwright project exists in `tests/Umbraco.Test.ContentChecks.E2E` (config, `@umbraco-cms/acceptance-test-helpers`, login in `tests/auth.setup.ts`). Still missing: one passing test that opens a document's Checks tab on the demo site (a `*.spec.ts` on the `e2e` project).
+  Acceptance: `npx playwright test` passes the one test against the running demo site.
+  depends-on: none. parallel-group: A
+
+## Core
+
+- [ ] **T2** - story: CORE-1 (AC5, AC6, AC7). Add `Instruction` (`string?`) to `ContentCheckResult` in `src/Umbraco.Community.ContentChecks.Core/Checks/ContentCheckResult.cs`, documented as the plain-words line for editors, with `Message` kept as the technical line. Stored as part of the result JSON, no migration (ARCHITECTURE Decisions).
+  Acceptance: CORE-1 AC5 to AC7 specs go green; a stored result without the field deserializes with `Instruction` null.
+  depends-on: none. parallel-group: A
+
+- [ ] **T3** - story: CORE-1 (AC1, AC2, AC3). Fill `Instruction` on failure in `Checks/Examples/RequiredPropertyCheck.cs`, `Markup/Checks/ImageAltTextCheck.cs` and `Markup/Checks/H1HeadingCheck.cs`, in the wording the criteria give.
+  Acceptance: CORE-1 AC1 to AC3 specs go green.
+  depends-on: T2. parallel-group: B
+
+- [ ] **T4** - story: CORE-1 (AC4). Fill `Instruction` from the model's advice in `src/Umbraco.Community.ContentChecks.AI/Checks/RubricContentCheck.cs`.
+  Acceptance: CORE-1 AC4 spec goes green.
+  depends-on: T2. parallel-group: B
+
+## Server: the summary
+
+- [ ] **T5** - story: SUM-1 (all), SUM-2 (all). Add internal `IContentCheckSummaryBuilder` and `ContentCheckSummaryBuilder` in `src/Umbraco.Community.ContentChecks.Web/Summary/`: state (R1), dropped results (R2), Must fix and Suggestions by live level (R3, SPEC guess 1), Warn as failure, `passedCount`, `notEvaluatedCount` (SPEC guess 6), `totalCount`, `checkedAtUtc` and `isStale` (R9, SPEC guess 4). Rows are unmerged for now, one per result. Specs in `tests/Umbraco.Test.ContentChecks.Unit/Summary/` (`CheckSummaryStateTests.cs` for SUM-1, `CheckSummaryListsTests.cs` for SUM-2), activated from pending.
+  Acceptance: SUM-1 and SUM-2 specs go green.
+  depends-on: T2
+
+- [ ] **T6** - story: SUM-3 (all). Add plain-words fields to the builder: `instruction` with fallback (R5, SPEC guess 5), `where` from tab, property and element type names via `IContentTypeService` (R6), `fallbackLabel` (R7), `labelTemplate`, `isWholePage` and empty `places` for untargeted results.
+  Acceptance: SUM-3 specs go green (`CheckSummaryPlainWordsTests.cs`, activated from pending).
+  depends-on: T5
+
+- [ ] **T7** - story: SUM-4 (all). Merge rows by check at 2+ places in both lists (R4, SPEC guess 2), `where` as the shared path, per-place `advice`, and page order for rows and places with whole-page rows last (R8, SPEC guess 3).
+  Acceptance: SUM-4 specs go green (`CheckSummaryMergeAndOrderTests.cs`, activated from pending).
+  depends-on: T6
+
+## Management API
+
+- [ ] **T8** - story: SUM-1 (AC1 to AC3), SUM-5 (AC6). Add `GET /check-summary/{contentKey}?culture=&segment=` in `Api/Management/CheckSummary/`: `CheckSummaryControllerBase`, `ByContentKeyCheckSummaryController`, `CheckSummaryResponseModel`, `CheckSummaryItemResponseModel`, `CheckSummaryPlaceResponseModel` (shapes in SPEC), route and group in `Constants.cs`. For now it uses the existing section-access policy; T9 changes that. Returns 404 for an unknown document.
+  Acceptance: SUM-5 AC6 spec goes green; an integration test on `UmbracoTestServerTestBase` gets 200 with the SPEC shape for a checked document.
+  depends-on: T7
+
+- [ ] **T9** - story: SUM-5 (AC1, AC4, AC7). Add a document Browse requirement and handler in `Authorization/`, and put the summary endpoint on it instead of section access (ARCHITECTURE guess 1, R10). Everything else stays on section access.
+  Acceptance: SUM-5 AC1, AC4 and AC7 specs go green as integration tests with a Browse-only user and a section-only user.
+  depends-on: T8
+
+- [ ] **T10** - story: SUM-5 (AC2, AC3, AC5). Let `StartEvaluationController` and `ContentCheckRunHub` accept a Browse-only user when the run is for one document they can browse.
+  Acceptance: SUM-5 AC2, AC3 and AC5 specs go green as integration tests.
+  depends-on: T9
+
+- [ ] **T11** - **wire: the summary into the running site.** story: SUM-1 (AC3), SUM-5 (AC1). Register `ContentCheckSummaryBuilder` in the package's Composer, confirm the endpoint is in the `content-checks-management` OpenAPI document, and regenerate the backoffice client (`npm run generate-client`) into `Client/src/api/`.
+  Acceptance: on the demo site, a Browse-only editor's `GET /umbraco/content-checks/management/api/v1/check-summary/{Home key}` returns 200 with the Home page's rows; the generated client has a `getCheckSummaryByContentKey` call.
+  depends-on: T10
+
+## Backoffice
+
+- [ ] **T12** - story: VIEW-5 (all). Change `document-checks/document-checks-badge.workspace-context.ts` to read counts from the summary: Must fix rows plus Suggestion rows, red if any Must fix, else orange, hidden at 0.
+  Acceptance: VIEW-5 specs go green.
+  depends-on: T11. parallel-group: C
+
+- [ ] **T13** - story: VIEW-1 (all). Rewrite `document-checks/document-checks-workspace-view.element.ts` to load the summary and draw the Checked state, with new `components/checks-status-card.element.ts`, `checks-panel.element.ts`, `checks-row.element.ts` (text and where, no buttons) and `block-label.element.ts` (`umb-ufm-render` with the fallback, ARCHITECTURE guess 2). Plain strings, since the package has no localization file. Matches `mockups/checks-view.html`.
+  Acceptance: VIEW-1 specs go green.
+  depends-on: T11. parallel-group: C
+
+- [ ] **T14** - story: VIEW-2 (all). Make `checks-row.element.ts` expand in place when it has 2+ places: "N places" toggle, whole row clickable, Enter and Space, places with name and advice, open state kept across reloads by check key.
+  Acceptance: VIEW-2 specs go green.
+  depends-on: T13. parallel-group: D
+
+- [ ] **T15** - story: VIEW-3 (all). Add the other states to the workspace view: Never checked, Checking (run hub progress, last results kept), Changed since, Unsaved changes note, All passed and No checks as a plain card, Couldn't load, and run failure (today's toast, card back to its last state). Matches `mockups/checks-states.html`.
+  Acceptance: VIEW-3 specs go green.
+  depends-on: T13. parallel-group: D
+
+- [ ] **T16** - story: VIEW-4 (all). Add `components/checks-details.element.ts`: the admin table from the existing results endpoint, with no box round it. Show details on the "other checks look good" line, only for users with the Content Checks section; Try again right-aligned on the "couldn't be checked" line. Matches `mockups/checks-all-pass-details.html`.
+  Acceptance: VIEW-4 specs go green.
+  depends-on: T15
+
+- [ ] **T17** - **wire: the redesigned view into the document workspace.** story: VIEW-1 (AC1), VIEW-5 (AC1). The existing `workspaceView` and `workspaceContext` manifests in `document-checks/manifests.ts` load the new elements; build the client (`npm run build`) so the package's static assets carry them.
+  Acceptance: on the demo site, a Browse-only editor opens Home, sees the badge count, opens the Checks tab, and sees the list from `mockups/checks-view.html`, including the expandable FAQ row.
+  depends-on: T12, T14, T16
+
+## Docs
+
+- [ ] **T18** - story: SUM-5 (AC1). Add the summary endpoint and the Browse permission change to `docs/management-api-ui-spec.md`.
+  Acceptance: the doc names the endpoint, its responses, and who can call it.
+  depends-on: T11

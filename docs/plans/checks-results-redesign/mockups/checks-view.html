@@ -1,0 +1,122 @@
+<!doctype html>
+<!--
+  Checks view, failing: Must fix, Suggestions, then a summary line. No Fix buttons: a row is text and where; a row merged from 2+ places expands to list them. Seen by an admin (Show details).
+  Built from the editor.html starter: a document workspace with the Checks view active.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Mockup: Checks view</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@umbraco-ui/uui@2/dist/themes/light.css">
+	<link rel="stylesheet" href="_mockup.css">
+	<link rel="stylesheet" href="checks-results-redesign.css">
+	<script type="module" src="_mockup.js"></script>
+</head>
+<body class="uui-font uui-text">
+	<header class="app-header">
+		<span class="logo">Umbraco</span>
+		<uui-tab-group class="sections">
+			<uui-tab label="Content" active>Content</uui-tab>
+			<uui-tab label="Media">Media</uui-tab>
+			<uui-tab label="Settings">Settings</uui-tab>
+			<uui-tab label="Content Checks">Content Checks</uui-tab>
+		</uui-tab-group>
+		<div class="apps">
+			<uui-button look="primary" compact label="Search"><uui-icon name="icon-search"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="Help"><uui-icon name="icon-help-alt"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="User"><uui-avatar name="Sofie Jensen"></uui-avatar></uui-button>
+		</div>
+	</header>
+
+	<div class="section">
+		<nav class="section-sidebar">
+			<h3>Content</h3> <!-- mockup-ok: the starter tree heading, section renamed -->
+			<uui-menu-item label="Home" has-children show-children active>
+				<uui-icon slot="icon" name="icon-home"></uui-icon>
+				<uui-menu-item label="Pricing"><uui-icon slot="icon" name="icon-document"></uui-icon></uui-menu-item>
+				<uui-menu-item label="Blog" has-children><uui-icon slot="icon" name="icon-folder"></uui-icon></uui-menu-item>
+				<uui-menu-item label="Contact"><uui-icon slot="icon" name="icon-document"></uui-icon></uui-menu-item>
+			</uui-menu-item>
+		</nav>
+
+		<main class="section-main">
+			<div class="body-layout">
+				<div class="header">
+					<div class="header-content workspace-header">
+						<uui-icon class="entity-icon" name="icon-home"></uui-icon>
+						<uui-input class="name" label="Name" value="Home"></uui-input>
+					</div>
+					<div class="navigation">
+						<uui-tab-group class="view-tabs">
+							<uui-tab label="Content"><uui-icon slot="icon" name="icon-document"></uui-icon>Content</uui-tab>
+							<uui-tab label="Info"><uui-icon slot="icon" name="icon-info"></uui-icon>Info</uui-tab>
+							<uui-tab label="Checks" active><uui-icon slot="icon" name="icon-checkbox"></uui-icon>Checks</uui-tab>
+						</uui-tab-group>
+					</div>
+				</div>
+
+				<div class="main">
+					<!-- Replace from here: the Checks view. -->
+					<div class="cc-view">
+						<uui-box>
+							<div class="cc-status">
+								<div class="cc-mark danger">4</div>
+								<div class="cc-status-text">
+									<div class="cc-headline">Fix 4 things before you publish</div>
+									<div class="cc-meta">There are also 4 suggestions. Everything else looks good. Checked 2 minutes ago.</div>
+								</div>
+								<uui-button look="secondary" label="Check again">Check again</uui-button>
+							</div>
+						</uui-box>
+						<uui-box class="cc-list">
+							<div slot="headline"><span class="cc-dot danger"></span>Must fix</div>
+							
+							<div>
+								<details class="cc-row cc-group">
+									<summary><div>Add an icon to 2 cards<div class="cc-meta">Content › Feature grid</div></div><span class="cc-toggle">2 places <uui-symbol-expand></uui-symbol-expand></span></summary>
+								</details>
+								<div class="cc-row"><div>Add an answer to <strong>"Can I cancel any time?"</strong><div class="cc-meta">Pricing › FAQ › Pricing questions</div></div></div>
+								<div class="cc-row"><div>Add who said the quote <strong>"We cut our launch time in half and our support tickets by a third"</strong><div class="cc-meta">Content › Testimonials</div></div></div>
+							</div>
+						</uui-box>
+						<uui-box class="cc-list">
+							<div slot="headline"><span class="cc-dot warning"></span>Suggestions</div>
+							
+							<div>
+								<div class="cc-row"><div>Make the subtitle say what the product does and who it's for<div class="cc-meta">Content › Hero</div></div></div>
+								<div class="cc-row"><div>Shorten the search description to 160 characters<div class="cc-meta">SEO › Search description</div></div></div>
+								<details class="cc-row cc-group" open>
+									<summary><div>Make 3 testimonial quotes more specific<div class="cc-meta">Content › Testimonials</div></div><span class="cc-toggle">3 places <uui-symbol-expand open></uui-symbol-expand></span></summary>
+									<div class="cc-places">
+										<div><strong>"Great product"</strong><div class="cc-meta">Say what changed for you, with a number if you can.</div></div>
+										<div><strong>"Easy to use and the team is lovely"</strong><div class="cc-meta">Name the task that got easier.</div></div>
+										<div><strong>Testimonial 5</strong><div class="cc-meta">The quote is one word. Add what the product helped with.</div></div>
+									</div>
+								</details>
+								<div class="cc-row"><div>Give 2 images a description for people who can't see them<div class="cc-meta">Whole page</div></div></div>
+							</div>
+						</uui-box>
+						<uui-box class="cc-list">
+							<div class="cc-line"><span class="cc-dot positive"></span><span>61 other checks look good</span><span class="cc-grow"></span><uui-button compact label="Show details">Show details</uui-button></div>
+							<div class="cc-line"><span class="cc-dot none"></span><span>1 couldn't be checked right now.</span><span class="cc-grow"></span><uui-button compact label="Try again">Try again</uui-button></div>
+						</uui-box>
+					</div>
+					<!-- Replace to here. -->
+				</div>
+
+				<div class="footer">
+					<uui-breadcrumbs>
+						<uui-breadcrumb-item last-item>Home</uui-breadcrumb-item>
+					</uui-breadcrumbs>
+					<div class="actions">
+						<uui-button look="secondary" label="Preview">Preview</uui-button>
+						<uui-button look="secondary" color="positive" label="Save">Save</uui-button>
+						<uui-button look="primary" color="positive" label="Save and publish">Save and publish</uui-button>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+
+</body>
+</html>
