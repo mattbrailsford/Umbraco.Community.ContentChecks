@@ -8,13 +8,13 @@
 
 ## 1. The short version
 
-- **Ship about 20 checks, grouped by topic.** Each check is one topic (Headings, Links, Images…) and holds several small rules, each with its own on/off setting. This matches how Siteimprove, Silktide and Acquia group their suites, and keeps policy setup a pick-from-a-list job.
-- **Every rule carries a "who fixes it" tag**: editor, template or both. Siteimprove does the same (its "responsibility" filter). This is how we stop blaming editors for template problems.
-- **Fail only on clear rules.** WCAG A/AA failures and unambiguous errors fail. axe-core "best practice" rules and every SEO length or word-count threshold only warn. Google says most popular SEO thresholds are not ranking rules (§7).
+- **Ship about 20 checks, grouped by topic.** Each check is one topic (Headings, Links, Images…) and holds several small criteria, each with its own on/off setting. This matches how Siteimprove, Silktide and Acquia group their suites, and keeps policy setup a pick-from-a-list job.
+- **Every criterion carries a "who fixes it" tag**: editor, template or both. Siteimprove does the same (its "responsibility" filter). This is how we stop blaming editors for template problems.
+- **Fail only on clear criteria.** WCAG A/AA failures and unambiguous errors fail. axe-core "best practice" rules and every SEO length or word-count threshold only warn. Google says most popular SEO thresholds are not ranking rules (§7).
 - **Prefer field data over HTML where we can.** Link targets, media file size, image dimensions, published cultures and redirects are all cheaper and more exact from Umbraco data than from fetching pages. Property checks are also `Free`, so they can block publish.
 - **Markup checks see the whole page, then sort failures** into editor or template using the content area and field matching (§3.2).
-- **Content, not templates (decided 14-12-2026).** We assume developers checked their templates before launch. Template-only rules are not shipped, and template failures are hidden from editors. Browser-only checks (contrast, focus, Core Web Vitals) are out too; Accessibility Reporter and uAccessible already run axe-core for Umbraco.
-- **Ship default AI rubrics** for the judgement calls rules can't make (alt text meaning, link purpose, plain language). This closes finding K.
+- **Content, not templates (decided 14-12-2026).** We assume developers checked their templates before launch. Template-only criteria are not shipped, and template failures are hidden from editors. Browser-only checks (contrast, focus, Core Web Vitals) are out too; Accessibility Reporter and uAccessible already run axe-core for Umbraco.
+- **Ship default AI rubrics** for the judgement calls criteria can't make (alt text meaning, link purpose, plain language). This closes finding K.
 
 ---
 
@@ -47,22 +47,22 @@ These map almost one-to-one onto features we have or plan:
 
 These apply to every check, so they get settled once here.
 
-### 3.1 Rules inside checks, tagged by who fixes them
+### 3.1 Criteria inside checks, tagged by who fixes them
 
-- A check is a topic. A rule is one thing inside it ("no skipped heading levels").
-- Each rule has: an on/off setting, a default severity, and a **fixer tag** (`Editor`, `Template`, `Both`).
-- Each result names the rule that produced it, so the message stays specific even though the check is broad.
+- A check is a topic. A criterion is one thing inside it ("no skipped heading levels").
+- Each criterion has: an on/off setting, a default status, and a **fixer tag** (`Editor`, `Template`, `Both`).
+- Each result names the criterion that produced it, so the message stays specific even though the check is broad.
 - The fixer tag lets the UI show editors only what they can act on.
-- **Decided 14-12-2026: the suite is for content, not templates.** We assume developers ran their own template accessibility and SEO checks before launch. So we don't ship rules whose only fixer is the template, and template failures found by content rules are hidden from editors (§3.2). Rules tagged `E/T` stay, because editors can cause them too.
+- **Decided 14-12-2026: the suite is for content, not templates.** We assume developers ran their own template accessibility and SEO checks before launch. So we don't ship criteria whose only fixer is the template, and template failures found by content criteria are hidden from editors (§3.2). Criteria tagged `E/T` stay, because editors can cause them too.
 
-> Open: does the fixer tag belong on the result (so one rule can return `Editor` for one element and `Template` for another, see §3.2), or only on the rule? Results look like the right place.
+> Open: does the fixer tag belong on the result (so one criterion can return `Editor` for one element and `Template` for another, see §3.2), or only on the criterion? Results look like the right place.
 
 ### 3.2 Scope and attribution for markup checks
 
 From the earlier discussion, now backed by research:
 
-- **Page-wide rules always look at the whole page**: one H1, heading order, page language, title, canonical, hreflang, structured data.
-- **Content rules check the whole page, then sort each failure:**
+- **Page-wide criteria always look at the whole page**: one H1, heading order, page language, title, canonical, hreflang, structured data.
+- **Content criteria check the whole page, then sort each failure:**
   1. Inside the content area → editor.
   2. Outside the content area, but matches a value on this content item (a picked image, link or node) → editor.
   3. Anything else → template.
@@ -73,9 +73,9 @@ From the earlier discussion, now backed by research:
 
 Siteimprove and Silktide skip header, footer and navigation automatically for readability. Acquia makes admins add CSS selector exclusions by hand. Ours sits between the two: automatic by default, overridable.
 
-### 3.3 Severity defaults
+### 3.3 Status defaults
 
-| Kind of rule | Default |
+| Kind of criterion | Default |
 |---|---|
 | WCAG A/AA failure that's unambiguous (missing alt, empty link, invalid `lang`) | `Fail` |
 | axe-core "best practice" (one H1, heading order, empty heading, redundant alt) | `Warn` |
@@ -87,7 +87,7 @@ Siteimprove and Silktide skip header, footer and navigation automatically for re
 
 ### 3.4 Language-aware word lists
 
-Several rules use phrase lists: generic link text, alt-text prefixes ("image of", "billede af"), placeholder text, banned terms. Lists are **per culture**, and we ship **English and Danish**. Admins can add to them. The check picks the list from the content's culture.
+Several criteria use phrase lists: generic link text, alt-text prefixes ("image of", "billede af"), placeholder text, banned terms. Lists are **per culture**, and we ship **English and Danish**. Admins can add to them. The check picks the list from the content's culture.
 
 ### 3.5 Where each check gets its data
 
@@ -98,25 +98,25 @@ Several rules use phrase lists: generic link text, alt-text prefixes ("image of"
 | Outside HTTP | `Metered`, slow | External link status only. Run in the background, never on publish |
 | AI | `Metered`, not repeatable | Judgement calls only, via the rubric check |
 
-Only `Free` checks block publish synchronously ([Triggers](triggers-spec.md)), so moving a rule to field data where possible matters.
+Only `Free` checks block publish synchronously ([Triggers](triggers-spec.md)), so moving a criterion to field data where possible matters.
 
-### 3.6 Site-wide rules are out of scope for now
+### 3.6 Site-wide checks are out of scope for now
 
 Duplicate titles, duplicate descriptions, near-duplicate pages and orphan pages all need an index across the whole site. Our model checks one content item at a time. Park these until we decide whether a site index belongs in this package (§8).
 
-### 3.7 Topics collect items, rules judge them — **Decided 14-12-2026**
+### 3.7 Topics collect items, criteria judge them — **Decided 14-12-2026**
 
-Customers will have their own rules for a topic ("every PDF link must point to our document library", "hero images must come from the Brand folder"). Writing a whole new check for that would mean redoing the hard parts and splitting the topic in two ("Links" and "Acme Links"). So every topic check is built in two layers:
+Customers will have their own criteria for a topic ("every PDF link must point to our document library", "hero images must come from the Brand folder"). Writing a whole new check for that would mean redoing the hard parts and splitting the topic in two ("Links" and "Acme Links"). So every topic check is built in two layers:
 
 - **The topic collects items once.** It fetches and parses the page (or reads the fields), applies scope (§3.2), works out attribution, picks the word list for the culture (§3.4), and builds a list of items. For Links, an item carries its text, URL, accessible name, whether it's in the content area, and the field it came from, if any.
-- **Rules judge items.** A rule is a small class: "given these links, here is what's wrong." It declares its alias, name, settings, fixer tag and default severity.
-- **Rules register into a topic** the same way checks register today (a collection builder). A customer's rule appears in that topic's settings next to the built-in ones, with its own on/off switch.
-- **The built-in rules use the same mechanism.** Every rule in §4 is one of these classes. That keeps them small and the extension point honest.
+- **Criteria judge items.** A criterion is a small class: "given these links, here is what's wrong." It declares its alias, name, settings, fixer tag and default status.
+- **Criteria register into a topic** the same way checks register today (a collection builder). A customer's criterion appears in that topic's settings next to the built-in ones, with its own on/off switch.
+- **The built-in criteria use the same mechanism.** Every criterion in §4 is one of these classes. That keeps them small and the extension point honest.
 
 Sketch, not final:
 
 ```csharp
-// The topic defines the item shape its rules receive.
+// The topic defines the item shape its criteria receive.
 public sealed class ContentCheckLinkItem
 {
     public required string Text { get; init; }
@@ -126,36 +126,36 @@ public sealed class ContentCheckLinkItem
     public required HtmlNode Node { get; init; }
 }
 
-public interface IContentCheckRule<TItem, TConfig>
+public interface IContentCheckCriterion<TItem, TConfig>
 {
     string Alias { get; }                       // unique within the topic; namespaced for third parties
     string Name { get; }
     ContentCheckFixer Fixer { get; }            // Editor / Template / Both
-    ContentCheckStatus DefaultSeverity { get; }
-    IEnumerable<ContentCheckRuleFinding> Evaluate(IReadOnlyList<TItem> items, TConfig config, ContentCheckRuleContext context);
+    ContentCheckStatus DefaultStatus { get; }
+    IEnumerable<ContentCheckCriterionResult> Evaluate(IReadOnlyList<TItem> items, TConfig config, ContentCheckCriterionContext context);
 }
 ```
 
 **What this costs:**
-- **Settings merge.** A topic's settings screen becomes its own settings plus every rule's. Rule aliases must be unique per topic, or saved settings clash. Third-party aliases need a prefix.
+- **Settings merge.** A topic's settings screen becomes its own settings plus every criterion's. Criterion aliases must be unique per topic, or saved settings clash. Third-party aliases need a prefix.
 - **Item shapes become public API.** Once released, changing what a "link" or "image" carries is a breaking change under semver. Add properties freely; never remove or rename them within a major.
-- **Cross-topic rules don't fit.** A rule about images inside links belongs to one topic and reads that topic's items only. If that becomes common, a topic could expose related items, but not in v1.
-- **Severity is the rule's default, the admin's choice.** The topic rolls up its rules' findings into one result, using the worst status, and lists each finding with its rule.
+- **Cross-topic criteria don't fit.** A criterion about images inside links belongs to one topic and reads that topic's items only. If that becomes common, a topic could expose related items, but not in v1.
+- **Status is the criterion's default, the admin's choice.** The topic rolls up its criterion results into one result, using the worst status, and lists each criterion result with its criterion.
 
 **Rollout:**
 - Build Wave 1 topics this way from the start (§6).
-- Keep `IContentCheckRule` and the item types **internal** until two or three topics have shipped and the item shapes have settled. Then make them public.
-- The Pattern rule (§4.20) stays the no-code option for admins. Rule classes are the developer option. They don't overlap: Pattern is configured data, rules are compiled code.
+- Keep `IContentCheckCriterion` and the item types **internal** until two or three topics have shipped and the item shapes have settled. Then make them public.
+- The Pattern check (§4.20) stays the no-code option for admins. Criterion classes are the developer option. They don't overlap: Pattern is configured data, criteria are compiled code.
 
 ---
 
 ## 4. The proposed suite
 
-Legend: **F** field data, **H** page HTML, **X** outside HTTP, **AI** rubric. Fixer: **E** editor, **T** template, **E/T** both. `Fail`/`Warn` are defaults; every rule can be switched off.
+Legend: **F** field data, **H** page HTML, **X** outside HTTP, **AI** rubric. Fixer: **E** editor, **T** template, **E/T** both. `Fail`/`Warn` are defaults; every criterion can be switched off.
 
 ### 4.1 Images (markup; replaces and extends `ImageAltTextCheck`)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Alt present | `<img>` without `alt` and without `role="presentation"`/`none` | E/T | Fail |
 | Linked image has alt | Image is the only content of a link and has empty alt | E | Fail |
@@ -169,7 +169,7 @@ Legend: **F** field data, **H** page HTML, **X** outside HTTP, **AI** rubric. Fi
 
 ### 4.2 Media (property)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Picked media has alt | Media item's alt field is empty | E | Fail |
 | Required media fields | Admin-chosen fields (credit, caption) are empty | E | Warn |
@@ -182,7 +182,7 @@ All from media data, no HTTP. Check the size Umbraco actually serves where cropp
 
 ### 4.3 Headings (markup; replaces `H1HeadingCheck`)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | One H1 | Zero H1s; more than one (setting) | E/T | Fail on none, Warn on many |
 | No skipped levels | e.g. H2 followed by H4 | E/T | Warn |
@@ -194,7 +194,7 @@ Frame all of these as accessibility and structure, not SEO. Google says heading 
 
 ### 4.4 Links (markup)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Link has text | Empty `<a href>`; icon-only link with no label | E/T | Fail |
 | Not generic | "click here", "read more", "læs mere", "klik her", bare URLs | E | Warn |
@@ -209,7 +209,7 @@ Frame all of these as accessibility and structure, not SEO. Google says heading 
 
 ### 4.5 Link targets (property)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Target exists | Picker or rich-text link to content or media that no longer exists | E | Fail |
 | Target not trashed | Target is in the recycle bin | E | Fail |
@@ -220,7 +220,7 @@ This is the internal half of "broken links", done exactly and for free from Umbr
 
 ### 4.6 External links (outside HTTP, background only)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | External link works | 4xx, 5xx or timeout | E | Warn |
 
@@ -228,15 +228,15 @@ Settings: timeout, cache time, ignored domains. Treat 403 and 429 as "unknown", 
 
 ### 4.7 Language (markup)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Valid language of parts | `lang` on an element in content is not a valid code | E | Fail |
 
-WCAG 3.1.2. Missing `lang` on a foreign-language passage is an AI rule (§5). Page-level `<html lang>` (WCAG 3.1.1) is a template rule, so it's dropped (§3.1). Small enough that it may fold into another check.
+WCAG 3.1.2. Missing `lang` on a foreign-language passage is an AI rubric (§5). Page-level `<html lang>` (WCAG 3.1.1) is a template criterion, so it's dropped (§3.1). Small enough that it may fold into another check.
 
 ### 4.8 Readability (property, optionally markup)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Readability score | LIX above a limit (default 40) or Flesch below a limit (default 60), formula picked by culture | E | Warn |
 | Long sentences | Share of sentences over N words (default 25) | E | Warn |
@@ -248,7 +248,7 @@ Skip texts under about 100 words; the formulas are unreliable on short text. Rea
 
 ### 4.9 Placeholder text (property)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | No placeholder text | `lorem ipsum`, `TODO`, `TBD`, `XXX`, `[insert …]` | E | Fail |
 
@@ -256,7 +256,7 @@ Pattern list is editable. Acquia ships the same rule.
 
 ### 4.10 Personal data and secrets (property)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | CPR numbers | `DDMMYY-NNNN` with a valid date | E | Fail |
 | Payment card numbers | 13–19 digits passing the Luhn check | E | Fail |
@@ -268,7 +268,7 @@ GDPR makes this worth shipping in a Danish/EU context. Don't use the CPR modulus
 
 ### 4.11 Terms (property)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Banned terms | Words or phrases from a list, with suggested replacements | E | Warn |
 | Required terms | A phrase that must appear | E | Warn |
@@ -278,7 +278,7 @@ Lists per culture, with case-sensitive and whole-word settings. Ships empty. Sam
 
 ### 4.12 Tables, lists and formatting (markup)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Tables have headers | Table with more than one row and no `<th>` | E | Fail |
 | No empty header cells | `<th>` with no text | E | Fail |
@@ -291,7 +291,7 @@ Mostly caused by pasting from Word into the rich text editor. Sources: WCAG 1.3.
 
 ### 4.13 Media and embeds (markup)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Embeds have a title | `<iframe>` with no `title` | E/T | Fail |
 | Video has captions | `<video>` with no captions track | E | Fail |
@@ -303,7 +303,7 @@ Sources: WCAG 1.2.2, 1.4.2, 4.1.2; axe `frame-title`, `video-caption`. We could 
 
 ### 4.14 Search appearance (markup)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Title present | No `<title>` or an empty one | E/T | Fail |
 | Title not boilerplate | Only the site name, "Home", "Untitled" | E/T | Warn |
@@ -318,7 +318,7 @@ Count decoded text, not HTML-encoded text (an old SEO Checker bug). The "expect 
 
 ### 4.15 Social sharing (markup)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Open Graph basics | Missing `og:title`, `og:type`, `og:image`, `og:url` (choose which) | E/T | Warn |
 | Share image has alt | `og:image` without `og:image:alt` | E/T | Warn |
@@ -327,7 +327,7 @@ Image size lives in §4.2.
 
 ### 4.16 Structured data (markup)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | JSON-LD parses | Invalid JSON in `application/ld+json` | E/T | Fail |
 | Required properties | Missing required properties for the declared type | E/T | Fail |
@@ -337,7 +337,7 @@ Ship a small table of types only: Article, Organization, BreadcrumbList, Event, 
 
 ### 4.17 Multilingual (markup + property)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | hreflang complete | Set doesn't match the item's published cultures | E/T | Warn |
 
@@ -345,18 +345,18 @@ Compares against Umbraco's culture data, so no extra page fetches. Unpublishing 
 
 ### 4.18 Freshness (property)
 
-| Rule | Detects | Fixer | Default |
+| Criterion | Detects | Fixer | Default |
 |---|---|---|---|
 | Review date | A chosen review-date field is in the past | E | Warn |
 | Last updated | Not updated in N months (default 12) | E | Warn (off by default) |
 
 ### 4.19 Developer and template — **not shipped (decided 14-12-2026)**
 
-We assume developers check their templates before launch (§3.1). Template-only rules researched and left out: ARIA validity, form field labels, image and iframe sizes, lazy-loaded first image, `srcset`, meta keywords, viewport, page `<html lang>`, canonical shape, hreflang code validity. Sites that want these can use an axe-based package (Accessibility Reporter, uAccessible), which covers them better with a real browser.
+We assume developers check their templates before launch (§3.1). Template-only criteria researched and left out: ARIA validity, form field labels, image and iframe sizes, lazy-loaded first image, `srcset`, meta keywords, viewport, page `<html lang>`, canonical shape, hreflang code validity. Sites that want these can use an axe-based package (Accessibility Reporter, uAccessible), which covers them better with a real browser.
 
-One editor-caused rule from this group moves to §4.12: inline text colour pasted into the rich text editor.
+One editor-caused criterion from this group moves to §4.12: inline text colour pasted into the rich text editor.
 
-### 4.20 Pattern rule (markup + property; the "custom rule" escape hatch)
+### 4.20 Pattern check (markup + property; the "custom check" escape hatch)
 
 The answer to the earlier "raw selector check" question. One check, configured by an admin:
 
@@ -371,7 +371,7 @@ Acquia's policy engine is built this way, and most of its ready-made library (lo
 
 ## 5. Default AI rubrics (closes finding K)
 
-Shipped as ready-made rubric templates for `RubricContentCheck`. These cover what rules can't judge.
+Shipped as ready-made rubric templates for `RubricContentCheck`. These cover what criteria can't judge.
 
 | Rubric | Judges | Source |
 |---|---|---|
@@ -392,14 +392,14 @@ Shipped as ready-made rubric templates for `RubricContentCheck`. These cover wha
 
 | Wave | Checks | Why first |
 |---|---|---|
-| 1 | Topic and rule layers (§3.7), scope and attribution (§3.2), fixer tags (§3.1), Images, Headings, Links, Link targets, Placeholder text, Search appearance | Highest real-world failure rates (WebAIM), editor-fixable, cheap. Proves the cross-cutting pieces |
+| 1 | Topic and criterion layers (§3.7), scope and attribution (§3.2), fixer tags (§3.1), Images, Headings, Links, Link targets, Placeholder text, Search appearance | Highest real-world failure rates (WebAIM), editor-fixable, cheap. Proves the cross-cutting pieces |
 | 2 | Media, Language, Tables and lists, Media and embeds, Personal data, Readability, default AI rubrics | Fills out accessibility; adds GDPR and plain-language value |
 | 3 | Terms, Social sharing, Structured data, Multilingual, Freshness | Useful, narrower audiences |
-| 4 | External links, Pattern rule, site-wide rules | Needs background work, a site index, or a decision from §8 |
+| 4 | External links, Pattern check, site-wide checks | Needs background work, a site index, or a decision from §8 |
 
 ---
 
-## 7. Myths we won't ship as rules
+## 7. Myths we won't ship as criteria
 
 From Google's own guidance. Where a plugin uses one of these, we either warn with an honest message or leave it out.
 
@@ -420,7 +420,7 @@ From Google's own guidance. Where a plugin uses one of these, we either warn wit
 
 1. ~~**Developer policy (§4.19)**~~ **Decided 14-12-2026:** not shipped. The suite targets content; developers are assumed to have checked their templates. Follow-up: do hidden template failures go anywhere (a log, a developer view), or are they dropped?
 2. **Readability (§4.8): fields or page?**
-3. **Fixer tag on the result or the rule (§3.1)?** With §3.7, the rule declares a default and each finding can override it (e.g. a link rule finding a template link). Likely settled; confirm when building.
+3. **Fixer tag on the result or the criterion (§3.1)?** With §3.7, the criterion declares a default and each criterion result can override it (e.g. a link criterion finding a template link). Likely settled; confirm when building.
 4. **Multiple H1s: change `H1HeadingCheck`'s default to `Warn` (§3.3)?**
 5. **Site index (§3.6):** do duplicate titles, duplicates and orphan pages belong in this package?
 6. **Word lists (§3.4):** English and Danish only to start?
