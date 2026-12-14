@@ -217,6 +217,12 @@ public class CheckInstructionTests
         {
             Assert.That(_result.Instruction, Is.Null);
         }
+
+        [Test]
+        public void ItLoadsWithNoGuidance()
+        {
+            Assert.That(_result.Guidance, Is.Null);
+        }
     }
 
     /// <summary>

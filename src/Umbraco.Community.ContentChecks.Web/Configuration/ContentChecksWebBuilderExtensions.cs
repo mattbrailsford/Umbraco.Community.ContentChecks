@@ -22,6 +22,7 @@ using Umbraco.Community.ContentChecks.Web.Api.Management.Guards.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Policies.Mapping;
 using Umbraco.Community.ContentChecks.Web.Authorization;
 using Umbraco.Community.ContentChecks.Web.Runs;
+using Umbraco.Community.ContentChecks.Web.Summary;
 using Umbraco.Community.ContentChecks.Web.Triggers;
 
 namespace Umbraco.Community.ContentChecks.Extensions;
@@ -103,6 +104,10 @@ public static class ContentChecksWebBuilderExtensions
         // from a scheduled/background one (never blocked) -- see docs/triggers-spec.md.
         builder.Services.AddHttpContextAccessor();
         builder.AddNotificationAsyncHandler<ContentPublishingNotification, ContentPublishingGateHandler>();
+
+        // The check summary a page's results screen reads: one place that turns live checks and stored
+        // results into Must fix / Suggestions / counts.
+        builder.Services.AddSingleton<IContentCheckSummaryBuilder, ContentCheckSummaryBuilder>();
 
         builder.WithCollectionBuilder<MapDefinitionCollectionBuilder>()
             .Add<PolicyMapDefinition>()

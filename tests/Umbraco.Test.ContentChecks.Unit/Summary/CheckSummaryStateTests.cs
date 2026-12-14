@@ -2,6 +2,7 @@
 using NUnit.Framework;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Web.Summary;
 using static Umbraco.Community.ContentChecks.Tests.Unit.Summary.SummaryTestData;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Summary;
@@ -20,11 +21,9 @@ public class CheckSummaryStateTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheStateIsNoChecks()
         {
-            // Assert.That(Summary.State, Is.EqualTo(CheckSummaryState.NoChecks));
-            Assert.Fail("Pending: summary.State is NoChecks");
+            Assert.That(Summary.State, Is.EqualTo(CheckSummaryState.NoChecks));
         }
     }
 
@@ -39,11 +38,9 @@ public class CheckSummaryStateTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheStateIsNeverChecked()
         {
-            // Assert.That(Summary.State, Is.EqualTo(CheckSummaryState.NeverChecked));
-            Assert.Fail("Pending: summary.State is NeverChecked");
+            Assert.That(Summary.State, Is.EqualTo(CheckSummaryState.NeverChecked));
         }
     }
 
@@ -59,11 +56,9 @@ public class CheckSummaryStateTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheStateIsChecked()
         {
-            // Assert.That(Summary.State, Is.EqualTo(CheckSummaryState.Checked));
-            Assert.Fail("Pending: summary.State is Checked");
+            Assert.That(Summary.State, Is.EqualTo(CheckSummaryState.Checked));
         }
     }
 
@@ -77,15 +72,13 @@ public class CheckSummaryStateTests
             var check = Check(RequirementLevel.Mandatory);
             Arrange(
                 [Target(Root, [], check)],
-                Stored(ContentKey, check, ContentCheckStatus.Pass, contentStamp: Root.ContentStamp, ranAtUtc: new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc)));
+                Stored(ContentKey, check, ContentCheckStatus.Pass, contentStamp: CurrentStamp, ranAtUtc: new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc)));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void CheckedAtUtcIsTheTimeOfTheRun()
         {
-            // Assert.That(Summary.CheckedAtUtc, Is.EqualTo(new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc)));
-            Assert.Fail("Pending: summary.CheckedAtUtc is 14-12-2026 10:00 UTC");
+            Assert.That(Summary.CheckedAtUtc, Is.EqualTo(new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc)));
         }
     }
 
@@ -95,20 +88,17 @@ public class CheckSummaryStateTests
         [SetUp]
         public void SetUp()
         {
-            NewDocument(title: "Home, edited");
-            var asChecked = RootSnapshot(ContentKey, title: "Home");
+            NewDocument();
             var check = Check(RequirementLevel.Mandatory);
             Arrange(
                 [Target(Root, [], check)],
-                Stored(ContentKey, check, ContentCheckStatus.Pass, contentStamp: asChecked.ContentStamp));
+                Stored(ContentKey, check, ContentCheckStatus.Pass, contentStamp: "a stamp from before the last save"));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void IsStaleIsTrue()
         {
-            // Assert.That(Summary.IsStale, Is.True);
-            Assert.Fail("Pending: summary.IsStale is true");
+            Assert.That(Summary.IsStale, Is.True);
         }
     }
 
@@ -125,11 +115,9 @@ public class CheckSummaryStateTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void IsStaleIsFalse()
         {
-            // Assert.That(Summary.IsStale, Is.False);
-            Assert.Fail("Pending: summary.IsStale is false");
+            Assert.That(Summary.IsStale, Is.False);
         }
     }
 
@@ -153,43 +141,33 @@ public class CheckSummaryStateTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void MustFixIsEmpty()
         {
-            // Assert.That(Summary.MustFix, Is.Empty);
-            Assert.Fail("Pending: summary.MustFix is empty");
+            Assert.That(Summary.MustFix, Is.Empty);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void SuggestionsIsEmpty()
         {
-            // Assert.That(Summary.Suggestions, Is.Empty);
-            Assert.Fail("Pending: summary.Suggestions is empty");
+            Assert.That(Summary.Suggestions, Is.Empty);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void PassedCountCountsOnlyTheLiveCheck()
         {
-            // Assert.That(Summary.PassedCount, Is.EqualTo(1));
-            Assert.Fail("Pending: summary.PassedCount is 1");
+            Assert.That(Summary.PassedCount, Is.EqualTo(1));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void NotEvaluatedCountIsZero()
         {
-            // Assert.That(Summary.NotEvaluatedCount, Is.EqualTo(0));
-            Assert.Fail("Pending: summary.NotEvaluatedCount is 0");
+            Assert.That(Summary.NotEvaluatedCount, Is.EqualTo(0));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TotalCountCountsOnlyTheLiveCheck()
         {
-            // Assert.That(Summary.TotalCount, Is.EqualTo(1));
-            Assert.Fail("Pending: summary.TotalCount is 1");
+            Assert.That(Summary.TotalCount, Is.EqualTo(1));
         }
     }
 
@@ -199,18 +177,17 @@ public class CheckSummaryStateTests
         [SetUp]
         public void SetUp()
         {
-            // The guard resolves Block for the current user at the check's level (stub IGuardResolutionService in T5).
+            // The guard resolves Block for the current user at the check's level.
             NewDocument();
+            GuardResolves(ContentCheckResponse.Block);
             var check = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
             Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.NotEvaluated));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void BlocksPublishIsTrue()
         {
-            // Assert.That(Summary.BlocksPublish, Is.True);
-            Assert.Fail("Pending: summary.BlocksPublish is true");
+            Assert.That(Summary.BlocksPublish, Is.True);
         }
     }
 
@@ -220,18 +197,81 @@ public class CheckSummaryStateTests
         [SetUp]
         public void SetUp()
         {
-            // No guard, or no BlockAt on the matching rule: IGuardResolutionService does not resolve Block.
+            // No guard, or no BlockAt on the matching rule: IGuardResolutionService resolves Warn, the default stub.
             NewDocument();
             var check = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
             Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.NotEvaluated));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void BlocksPublishIsFalse()
         {
-            // Assert.That(Summary.BlocksPublish, Is.False);
-            Assert.Fail("Pending: summary.BlocksPublish is false");
+            Assert.That(Summary.BlocksPublish, Is.False);
+        }
+    }
+
+    [TestFixture]
+    public class GivenAFailClosedCheckThatNeverRanAndTheGuardBlocksForThisUser : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            GuardResolves(ContentCheckResponse.Block);
+            var check = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
+            Arrange([Target(Root, [], check)]);
+        }
+
+        [Test]
+        public void BlocksPublishIsTrue()
+        {
+            Assert.That(Summary.BlocksPublish, Is.True);
+        }
+    }
+
+    [TestFixture]
+    public class GivenAFailedFailClosedCheckAndTheGuardBlocksForThisUser : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            GuardResolves(ContentCheckResponse.Block);
+            var check = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
+            Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.Fail));
+        }
+
+        [Test]
+        public void BlocksPublishIsFalseBecauseARealFailureIsNotAMissedCheck()
+        {
+            Assert.That(Summary.BlocksPublish, Is.False);
+        }
+    }
+
+    [TestFixture]
+    public class GivenOnlyBlockChecksResolveAndTheirResultIsFresh : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            // No policy sits on the document itself, so no target has an empty Path.
+            NewDocument();
+            var check = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
+            var (target, stored) = FailingBlock(check, "blocks", "quote", 1);
+            GuardResolves(ContentCheckResponse.Block);
+            Arrange([target], stored);
+        }
+
+        [Test]
+        public void IsStaleIsFalse()
+        {
+            Assert.That(Summary.IsStale, Is.False);
+        }
+
+        [Test]
+        public void BlocksPublishIsFalse()
+        {
+            Assert.That(Summary.BlocksPublish, Is.False);
         }
     }
 }

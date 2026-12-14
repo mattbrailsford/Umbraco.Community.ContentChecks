@@ -18,8 +18,14 @@ internal static class SummaryTestData
 {
     public static readonly DateTime RanAtUtc = new(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc);
 
+    public static readonly DateTime SavedAtUtc = new(2026, 12, 14, 9, 0, 0, DateTimeKind.Utc);
+
     public static Mock<IContent> Content(Guid contentKey)
-        => ContentTestFactory.Content(Guid.NewGuid(), key: contentKey);
+    {
+        var content = ContentTestFactory.Content(Guid.NewGuid(), key: contentKey);
+        content.SetupGet(c => c.UpdateDate).Returns(SavedAtUtc);
+        return content;
+    }
 
     public static InMemoryContentCheckSnapshot RootSnapshot(Guid contentKey, string? title = "Home")
         => new InMemoryContentCheckSnapshot(contentKey, "page").SetValue("title", title);

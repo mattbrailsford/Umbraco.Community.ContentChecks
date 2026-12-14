@@ -2,6 +2,7 @@
 using NUnit.Framework;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Web.Summary;
 using static Umbraco.Community.ContentChecks.Tests.Unit.Summary.SummaryTestData;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Summary;
@@ -23,11 +24,9 @@ public class CheckSummaryListsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ItIsInMustFix()
         {
-            // Assert.That(Summary.MustFix.Select(i => i.CheckKey), Is.EqualTo(new[] { _check.CheckKey }));
-            Assert.Fail("Pending: summary.MustFix holds exactly the Mandatory check's row");
+            Assert.That(Summary.MustFix.Select(i => i.CheckKey), Is.EqualTo(new[] { _check.CheckKey }));
         }
     }
 
@@ -45,11 +44,9 @@ public class CheckSummaryListsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ItIsInSuggestions()
         {
-            // Assert.That(Summary.Suggestions.Select(i => i.CheckKey), Is.EqualTo(new[] { _check.CheckKey }));
-            Assert.Fail("Pending: summary.Suggestions holds exactly the Recommended check's row");
+            Assert.That(Summary.Suggestions.Select(i => i.CheckKey), Is.EqualTo(new[] { _check.CheckKey }));
         }
     }
 
@@ -74,11 +71,9 @@ public class CheckSummaryListsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void SuggestionsListsTheRecommendedOneFirst()
         {
-            // Assert.That(Summary.Suggestions.Select(i => i.CheckKey), Is.EqualTo(new[] { _recommended.CheckKey, _optional.CheckKey }));
-            Assert.Fail("Pending: summary.Suggestions is [recommended row, optional row]");
+            Assert.That(Summary.Suggestions.Select(i => i.CheckKey), Is.EqualTo(new[] { _recommended.CheckKey, _optional.CheckKey }));
         }
     }
 
@@ -96,11 +91,9 @@ public class CheckSummaryListsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ItIsInSuggestionsNotMustFix()
         {
-            // Assert.That(Summary.Suggestions.Select(i => i.CheckKey), Is.EqualTo(new[] { _check.CheckKey }));
-            Assert.Fail("Pending: summary.Suggestions holds exactly the Warn result's row");
+            Assert.That(Summary.Suggestions.Select(i => i.CheckKey), Is.EqualTo(new[] { _check.CheckKey }));
         }
     }
 
@@ -121,11 +114,9 @@ public class CheckSummaryListsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void PassedCountIsFour()
         {
-            // Assert.That(Summary.PassedCount, Is.EqualTo(4));
-            Assert.Fail("Pending: summary.PassedCount is 4");
+            Assert.That(Summary.PassedCount, Is.EqualTo(4));
         }
     }
 
@@ -142,27 +133,21 @@ public class CheckSummaryListsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void NotEvaluatedCountIsOne()
         {
-            // Assert.That(Summary.NotEvaluatedCount, Is.EqualTo(1));
-            Assert.Fail("Pending: summary.NotEvaluatedCount is 1");
+            Assert.That(Summary.NotEvaluatedCount, Is.EqualTo(1));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ItIsNotInMustFix()
         {
-            // Assert.That(Summary.MustFix, Is.Empty);
-            Assert.Fail("Pending: summary.MustFix is empty");
+            Assert.That(Summary.MustFix, Is.Empty);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ItIsNotInSuggestions()
         {
-            // Assert.That(Summary.Suggestions, Is.Empty);
-            Assert.Fail("Pending: summary.Suggestions is empty");
+            Assert.That(Summary.Suggestions, Is.Empty);
         }
     }
 
@@ -189,11 +174,36 @@ public class CheckSummaryListsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ItIsInMustFix()
         {
-            // Assert.That(Summary.MustFix.Select(i => i.CheckKey), Is.EqualTo(new[] { _liveCheck.CheckKey }));
-            Assert.Fail("Pending: summary.MustFix holds the check's row at its live Mandatory level");
+            Assert.That(Summary.MustFix.Select(i => i.CheckKey), Is.EqualTo(new[] { _liveCheck.CheckKey }));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAFailedCheckThatResolvesAsRecommendedAndAsMandatoryThroughTwoPolicies : SummaryScenario
+    {
+        private ResolvedContentCheck _check = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            _check = Check(RequirementLevel.Recommended);
+            var asMandatory = new ResolvedContentCheck
+            {
+                CheckKey = _check.CheckKey,
+                CheckType = _check.CheckType,
+                Config = _check.Config,
+                RequirementLevel = RequirementLevel.Mandatory,
+            };
+            Arrange([Target(Root, [], _check, asMandatory)], StoredFor(_check, ContentCheckStatus.Fail));
+        }
+
+        [Test]
+        public void ItIsInMustFix()
+        {
+            Assert.That(Summary.MustFix.Select(i => i.CheckKey), Is.EqualTo(new[] { _check.CheckKey }));
         }
     }
 }

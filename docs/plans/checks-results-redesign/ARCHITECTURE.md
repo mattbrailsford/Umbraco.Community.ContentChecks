@@ -39,7 +39,7 @@ Markup/Checks/
 **AI** (`src/Umbraco.Community.ContentChecks.AI`)
 
 ```text
-Checks/RubricContentCheck.cs     # fill Instruction from the model's advice
+Checks/RubricContentCheck.cs     # fill Instruction from the admin instruction (else a fallback), and Guidance from the rubric
 ```
 
 **Server** (`src/Umbraco.Community.ContentChecks.Web`)

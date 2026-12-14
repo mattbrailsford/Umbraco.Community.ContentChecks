@@ -1,0 +1,53 @@
+namespace Umbraco.Community.ContentChecks.Web.Summary;
+
+/// <summary>
+/// A page's check results at a glance: what to fix, what to consider, and how many passed.
+/// </summary>
+internal sealed class CheckSummary
+{
+    /// <summary>
+    /// Gets the state the summary is in.
+    /// </summary>
+    public required CheckSummaryState State { get; init; }
+
+    /// <summary>
+    /// Gets when the latest live-matched result ran (UTC), or <c>null</c> when there is none.
+    /// </summary>
+    public DateTime? CheckedAtUtc { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the document changed since the latest live-matched result ran.
+    /// </summary>
+    public bool IsStale { get; init; }
+
+    /// <summary>
+    /// Gets the failures of Mandatory checks.
+    /// </summary>
+    public IReadOnlyList<CheckSummaryRow> MustFix { get; init; } = [];
+
+    /// <summary>
+    /// Gets the failures of Recommended and Optional checks, and every warning, most important first.
+    /// </summary>
+    public IReadOnlyList<CheckSummaryRow> Suggestions { get; init; } = [];
+
+    /// <summary>
+    /// Gets the number of passed and not-applicable results.
+    /// </summary>
+    public int PassedCount { get; init; }
+
+    /// <summary>
+    /// Gets the number of results that could not be evaluated. These never appear in a list.
+    /// </summary>
+    public int NotEvaluatedCount { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether publishing is blocked for the current user because a
+    /// fail-closed check has no usable result.
+    /// </summary>
+    public bool BlocksPublish { get; init; }
+
+    /// <summary>
+    /// Gets the number of live-matched stored results (not rows).
+    /// </summary>
+    public int TotalCount { get; init; }
+}
