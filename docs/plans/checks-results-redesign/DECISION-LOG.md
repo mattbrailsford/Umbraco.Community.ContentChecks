@@ -47,3 +47,7 @@
 - **14-12-2026** Summary owned by the badge workspace context via a data source and domain types; view observes it and run end calls badgeContext.refresh() once (feature-build, task 13, agent)
 - **14-12-2026** Added a fifth component checks-foot for VIEW-1 AC5 and AC9 (feature-build, task 13, agent)
 - **14-12-2026** Rows with one place draw block names by position in where, documented on CheckSummaryRow.Where and pinned by server tests (feature-build, task 13, agent)
+- **14-12-2026** RequiredPropertyCheck Instruction is 'Add {display name}', each word lower-cased unless it has a capital after its first letter (SEO stays); falls back to the alias when no display name is known (feature-build, task 14, agent)
+- **14-12-2026** A required property inside a block falls back to the raw alias in its Instruction, because element snapshots have no display names (feature-build, task 14, agent)
+- **14-12-2026** Open merged-row state is a module-level Set keyed by document unique plus row key; stale keys are not pruned (feature-build, task 14, agent)
+- **14-12-2026** Raw label template text near block labels is inside umb-ufm-render's own shadow DOM (CMS component), not ours; left unchanged (feature-build, task 14, agent)

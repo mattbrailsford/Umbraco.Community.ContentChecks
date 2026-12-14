@@ -70,7 +70,7 @@
   Acceptance: VIEW-1 specs go green.
   depends-on: T11. parallel-group: C
 
-- [ ] **T14** - story: VIEW-2 (all). Make `checks-row.element.ts` expand in place when it has 2+ places: "N places" toggle, whole row clickable, Enter and Space, places with name and advice, open state kept across reloads by row `key`. A row with `guidance` also has a collapsed "What's checked" toggle that shows the text inline (not a popup), keyboard-operable (Enter and Space).
+- [x] **T14** - story: VIEW-2 (all). Make `checks-row.element.ts` expand in place when it has 2+ places: "N places" toggle, whole row clickable, Enter and Space, places with name and advice, open state kept across reloads by row `key`. A row with `guidance` also has a collapsed "What's checked" toggle that shows the text inline (not a popup), keyboard-operable (Enter and Space).
   Acceptance: VIEW-2 specs go green.
   depends-on: T13. parallel-group: D
 
