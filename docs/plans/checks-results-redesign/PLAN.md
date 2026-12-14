@@ -20,7 +20,7 @@
   Acceptance: CORE-1 AC5 to AC7 specs go green; a stored result without the field deserializes with `Instruction` null.
   depends-on: none. parallel-group: A
 
-- [ ] **T3** - story: CORE-1 (AC1, AC2, AC3). Fill `Instruction` on failure in `Checks/Examples/RequiredPropertyCheck.cs`, `Markup/Checks/ImageAltTextCheck.cs` and `Markup/Checks/H1HeadingCheck.cs`, in the wording CORE-1's AC give.
+- [x] **T3** - story: CORE-1 (AC1, AC2, AC3). Fill `Instruction` on failure in `Checks/Examples/RequiredPropertyCheck.cs`, `Markup/Checks/ImageAltTextCheck.cs` and `Markup/Checks/H1HeadingCheck.cs`, in the wording CORE-1's AC give.
   Acceptance: CORE-1 AC1 to AC3 specs go green.
   depends-on: T2. parallel-group: B
 
