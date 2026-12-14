@@ -56,7 +56,7 @@
   Acceptance: SUM-5 AC2, AC3 and AC5 specs go green as integration tests.
   depends-on: T9
 
-- [ ] **T11** - **wire: the summary into the running site.** story: SUM-1 (AC3), SUM-5 (AC1). Register `ContentCheckSummaryBuilder` in the package's Composer, confirm the endpoint is in the `content-checks-management` OpenAPI document, and regenerate the backoffice client (`npm run generate-client`) into `Client/src/api/`.
+- [x] **T11** - **wire: the summary into the running site.** story: SUM-1 (AC3), SUM-5 (AC1). Register `ContentCheckSummaryBuilder` in the package's Composer, confirm the endpoint is in the `content-checks-management` OpenAPI document, and regenerate the backoffice client (`npm run generate-client`) into `Client/src/api/`.
   Acceptance: on the demo site, a Browse-only editor's `GET /umbraco/content-checks/management/api/v1/check-summary/{Home key}` returns 200 with the Home page's rows; the generated client has a `getCheckSummaryByContentKey` call.
   depends-on: T10
 

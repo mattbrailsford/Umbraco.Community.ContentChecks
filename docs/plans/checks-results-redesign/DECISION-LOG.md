@@ -37,3 +37,5 @@
 - **14-12-2026** Handler reads the contentKey route value and fails closed (403) on a missing or non-GUID key; unknown key reaches the controller and 404s, as the CMS does (feature-build, task 9, agent)
 - **14-12-2026** Unknown key on start returns 201 for any backoffice user (CMS does not deny unknown keys); 404 left as follow-up, not in SUM-5 spec for start (feature-build, task T10, agent)
 - **14-12-2026** Section handler now reads user from principal via IAuthorizationHelper so it works inside the hub (feature-build, task T10, agent)
+- **14-12-2026** Fixed T10's duplicate 403 ProducesResponseType on StartEvaluationController as part of T11, since it made the OpenAPI document return 500 and blocked client generation; added an OpenAPI document integration test (feature-build, task 11, agent)
+- **14-12-2026** PLAN.md name getCheckSummaryByContentKey was already correct, no rename needed (feature-build, task 11, agent)
