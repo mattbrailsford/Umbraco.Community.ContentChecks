@@ -42,3 +42,8 @@
 - **14-12-2026** Badge refreshes on open, document change and run end, not on save, since save only changes isStale (feature-build, task 12, agent)
 - **14-12-2026** Added demo seed ContentChecksPolicySeed.cs (Home policy: failing Mandatory and Recommended required-property checks) so screen tasks have real results (feature-build, task 12, user)
 - **14-12-2026** Checks view must keep calling badgeContext.refresh() when a run ends; T13 rewrite has to preserve it (feature-build, task 12, agent)
+- **14-12-2026** Added a sibling demo seed ContentChecksBlocksSeed.cs (Home gets 19 blocks, testimonial/FAQ/image/richtext element types, required-property policies) at the user's request; edits the shared Home block list data type, demo only (feature-build, task 13, user)
+- **14-12-2026** Card headline counts Must fix places (VIEW-1 AC1); the suggestions line and tab badge count rows, matching the mockup and VIEW-5 (feature-build, task 13, agent)
+- **14-12-2026** Summary owned by the badge workspace context via a data source and domain types; view observes it and run end calls badgeContext.refresh() once (feature-build, task 13, agent)
+- **14-12-2026** Added a fifth component checks-foot for VIEW-1 AC5 and AC9 (feature-build, task 13, agent)
+- **14-12-2026** Rows with one place draw block names by position in where, documented on CheckSummaryRow.Where and pinned by server tests (feature-build, task 13, agent)

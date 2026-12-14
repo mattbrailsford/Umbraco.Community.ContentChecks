@@ -66,7 +66,7 @@
   Acceptance: VIEW-5 specs go green.
   depends-on: T11. parallel-group: C
 
-- [ ] **T13** - story: VIEW-1 (all). Rewrite `document-checks/document-checks-workspace-view.element.ts` to load the summary and draw the Checked state, with new `components/checks-status-card.element.ts`, `checks-panel.element.ts`, `checks-row.element.ts` (text and where, no buttons) and `block-label.element.ts` (`umb-ufm-render` with the fallback, ARCHITECTURE guess 2). Plain strings, since the package has no localization file. Matches `mockups/checks-view.html`.
+- [x] **T13** - story: VIEW-1 (all). Rewrite `document-checks/document-checks-workspace-view.element.ts` to load the summary and draw the Checked state, with new `components/checks-status-card.element.ts`, `checks-panel.element.ts`, `checks-row.element.ts` (text and where, no buttons) and `block-label.element.ts` (`umb-ufm-render` with the fallback, ARCHITECTURE guess 2). Plain strings, since the package has no localization file. Matches `mockups/checks-view.html`.
   Acceptance: VIEW-1 specs go green.
   depends-on: T11. parallel-group: C
 
