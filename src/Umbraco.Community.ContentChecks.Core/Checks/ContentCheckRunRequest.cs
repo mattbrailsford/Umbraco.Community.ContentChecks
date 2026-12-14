@@ -1,7 +1,7 @@
 namespace Umbraco.Community.ContentChecks.Core.Checks;
 
 /// <summary>
-/// A request to run a set of resolved rules against one content snapshot.
+/// A request to run a set of resolved checks against one content snapshot.
 /// </summary>
 public sealed class ContentCheckRunRequest
 {
@@ -21,7 +21,7 @@ public sealed class ContentCheckRunRequest
     public string? Segment { get; init; }
 
     /// <summary>
-    /// The rules to run.
+    /// The checks to run.
     /// </summary>
-    public required IReadOnlyList<ResolvedContentCheckRule> Rules { get; init; }
+    public required IReadOnlyList<ResolvedContentCheck> Checks { get; init; }
 }

@@ -13,14 +13,14 @@ public class GuardMapDefinition : IMapDefinition
     public void DefineMaps(IUmbracoMapper mapper)
     {
         mapper.Define<Guard, GuardResponseModel>((_, _) => new GuardResponseModel(), MapToResponse);
-        mapper.Define<GuardRule, GuardRuleModel>((_, _) => new GuardRuleModel(), MapRuleToResponse);
+        mapper.Define<GuardRule, GuardRuleModel>((_, _) => new GuardRuleModel(), MapCheckToResponse);
 
         mapper.Define<GuardRequestModel, Guard>(
             (_, _) => new Guard { Name = string.Empty },
             MapFromRequest);
         mapper.Define<GuardRuleModel, GuardRule>(
             (_, _) => new GuardRule(),
-            MapRuleFromRequest);
+            MapCheckFromRequest);
     }
 
     // Umbraco.Code.MapAll
@@ -33,7 +33,7 @@ public class GuardMapDefinition : IMapDefinition
     }
 
     // Umbraco.Code.MapAll
-    private static void MapRuleToResponse(GuardRule source, GuardRuleModel target, MapperContext context)
+    private static void MapCheckToResponse(GuardRule source, GuardRuleModel target, MapperContext context)
     {
         target.Key = source.Key;
         target.UserKey = source.UserKey;
@@ -50,7 +50,7 @@ public class GuardMapDefinition : IMapDefinition
     }
 
     // Umbraco.Code.MapAll
-    private static void MapRuleFromRequest(GuardRuleModel source, GuardRule target, MapperContext context)
+    private static void MapCheckFromRequest(GuardRuleModel source, GuardRule target, MapperContext context)
     {
         // An empty key means the client is submitting a brand new rule -- generate its durable
         // identity here rather than trusting a client-supplied one, but preserve whatever key an

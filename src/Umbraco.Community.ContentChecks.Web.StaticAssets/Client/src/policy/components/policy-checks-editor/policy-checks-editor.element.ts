@@ -6,50 +6,50 @@ import { tryExecute } from "@umbraco-cms/backoffice/resources";
 import { UmbSorterController } from "@umbraco-cms/backoffice/sorter";
 import { CheckTypesService } from "../../../api/sdk.gen.js";
 import type { CheckTypeResponseModel } from "../../../api/types.gen.js";
-import type { ContentChecksPolicyRuleModel } from "../../types.js";
-import { CONTENT_CHECKS_RULE_TYPE_PICKER_MODAL } from "../../modals/rule-type-picker/rule-type-picker-modal.token.js";
-import { CONTENT_CHECKS_RULE_CONFIG_EDITOR_MODAL } from "../../modals/rule-config-editor/rule-config-editor-modal.token.js";
+import type { ContentChecksPolicyCheckModel } from "../../types.js";
+import { CONTENT_CHECKS_CHECK_TYPE_PICKER_MODAL } from "../../modals/check-type-picker/check-type-picker-modal.token.js";
+import { CONTENT_CHECKS_CHECK_CONFIG_EDITOR_MODAL } from "../../modals/check-config-editor/check-config-editor-modal.token.js";
 
-const elementName = "cc-policy-rules-editor";
+const elementName = "cc-policy-checks-editor";
 
 /**
- * Editable list of a policy's rules -- a ref-node list where adding opens a type-picker modal
- * (which check to run) followed by a config modal (requirement level/failure-policy plus the check's own
- * schema-driven fields); editing an existing rule reopens the config modal directly.
+ * Editable list of a policy's checks -- a ref-node list where adding opens a type-picker modal
+ * (which check type to run) followed by a config modal (requirement level/failure-policy plus the check type's own
+ * schema-driven fields); editing an existing check reopens the config modal directly.
  *
- * @fires change - Fired (as UmbChangeEvent) when the rule list changes; read `.rules` off the target.
+ * @fires change - Fired (as UmbChangeEvent) when the check list changes; read `.checks` off the target.
  */
 @customElement(elementName)
-export class CcPolicyRulesEditorElement extends UmbLitElement {
+export class CcPolicyChecksEditorElement extends UmbLitElement {
     @property({ type: Array })
-    public get rules(): ContentChecksPolicyRuleModel[] {
-        return this._rules;
+    public get checks(): ContentChecksPolicyCheckModel[] {
+        return this._checks;
     }
-    public set rules(value: ContentChecksPolicyRuleModel[]) {
-        this.#setRules(value ?? []);
+    public set checks(value: ContentChecksPolicyCheckModel[]) {
+        this.#setChecks(value ?? []);
     }
 
     @state()
-    private _rules: ContentChecksPolicyRuleModel[] = [];
+    private _checks: ContentChecksPolicyCheckModel[] = [];
 
     @state()
     private _checkTypes: CheckTypeResponseModel[] = [];
 
-    #sorter = new UmbSorterController<ContentChecksPolicyRuleModel>(this, {
+    #sorter = new UmbSorterController<ContentChecksPolicyCheckModel>(this, {
         getUniqueOfElement: (element) => element.id,
-        getUniqueOfModel: (rule) => rule.key,
-        identifier: "ContentChecks.SorterIdentifier.PolicyRules",
+        getUniqueOfModel: (check) => check.key,
+        identifier: "ContentChecks.SorterIdentifier.PolicyChecks",
         itemSelector: "uui-ref-node",
         containerSelector: "uui-ref-list",
         onChange: ({ model }) => {
-            this.#setRules(model);
+            this.#setChecks(model);
             this.#emitChange();
         },
     });
 
-    #setRules(rules: ContentChecksPolicyRuleModel[]) {
-        this._rules = rules;
-        this.#sorter.setModel(rules);
+    #setChecks(checks: ContentChecksPolicyCheckModel[]) {
+        this._checks = checks;
+        this.#sorter.setModel(checks);
     }
 
     override connectedCallback() {
@@ -62,8 +62,8 @@ export class CcPolicyRulesEditorElement extends UmbLitElement {
         this._checkTypes = data ?? [];
     }
 
-    #checkTypeFor(checkAlias: string): CheckTypeResponseModel | undefined {
-        return this._checkTypes.find((c) => c.alias === checkAlias);
+    #checkTypeFor(checkTypeAlias: string): CheckTypeResponseModel | undefined {
+        return this._checkTypes.find((c) => c.alias === checkTypeAlias);
     }
 
     #emitChange() {
@@ -74,33 +74,33 @@ export class CcPolicyRulesEditorElement extends UmbLitElement {
         const modalManager = await this.getContext(UMB_MODAL_MANAGER_CONTEXT);
         if (!modalManager) return;
 
-        const pickerModal = modalManager.open(this, CONTENT_CHECKS_RULE_TYPE_PICKER_MODAL, {
+        const pickerModal = modalManager.open(this, CONTENT_CHECKS_CHECK_TYPE_PICKER_MODAL, {
             data: { checkTypes: this._checkTypes },
         });
 
         const result = await pickerModal.onSubmit();
-        if (!result?.rule) return;
+        if (!result?.check) return;
 
-        this.#setRules([...this._rules, result.rule]);
+        this.#setChecks([...this._checks, result.check]);
         this.#emitChange();
     }
 
-    async #onEdit(rule: ContentChecksPolicyRuleModel, index: number) {
+    async #onEdit(check: ContentChecksPolicyCheckModel, index: number) {
         const modalManager = await this.getContext(UMB_MODAL_MANAGER_CONTEXT);
         if (!modalManager) return;
 
-        const checkType = this.#checkTypeFor(rule.checkAlias);
+        const checkType = this.#checkTypeFor(check.checkTypeAlias);
         if (!checkType) return;
 
-        const configModal = modalManager.open(this, CONTENT_CHECKS_RULE_CONFIG_EDITOR_MODAL, {
-            data: { checkType, existingRule: rule },
+        const configModal = modalManager.open(this, CONTENT_CHECKS_CHECK_CONFIG_EDITOR_MODAL, {
+            data: { checkType, existingCheck: check },
         });
 
         try {
             const result = await configModal.onSubmit();
-            if (!result?.rule) return;
+            if (!result?.check) return;
 
-            this.#setRules(this._rules.map((r, i) => (i === index ? result.rule : r)));
+            this.#setChecks(this._checks.map((r, i) => (i === index ? result.check : r)));
             this.#emitChange();
         } catch {
             // Modal was cancelled -- do nothing.
@@ -108,40 +108,40 @@ export class CcPolicyRulesEditorElement extends UmbLitElement {
     }
 
     #onRemove(index: number) {
-        this.#setRules(this._rules.filter((_, i) => i !== index));
+        this.#setChecks(this._checks.filter((_, i) => i !== index));
         this.#emitChange();
     }
 
-    #summaryFor(rule: ContentChecksPolicyRuleModel): string {
-        const notEvaluatedLabel = rule.notEvaluatedPolicy === "FailOpen" ? "fail open" : "fail closed";
-        return `${rule.requirementLevel} · If not evaluated: ${notEvaluatedLabel}`;
+    #summaryFor(check: ContentChecksPolicyCheckModel): string {
+        const notEvaluatedLabel = check.notEvaluatedPolicy === "FailOpen" ? "fail open" : "fail closed";
+        return `${check.requirementLevel} · If not evaluated: ${notEvaluatedLabel}`;
     }
 
     override render() {
         return html`
             <uui-ref-list>
                 ${repeat(
-                    this._rules,
-                    (_rule, index) => index,
-                    (rule, index) => this.#renderRule(rule, index),
+                    this._checks,
+                    (_check, index) => index,
+                    (check, index) => this.#renderCheck(check, index),
                 )}
             </uui-ref-list>
-            <uui-button id="btn-add" label="Add rule" look="placeholder" @click=${this.#onAdd}></uui-button>
+            <uui-button id="btn-add" label="Add check" look="placeholder" @click=${this.#onAdd}></uui-button>
         `;
     }
 
-    #renderRule(rule: ContentChecksPolicyRuleModel, index: number) {
-        const checkType = this.#checkTypeFor(rule.checkAlias);
+    #renderCheck(check: ContentChecksPolicyCheckModel, index: number) {
+        const checkType = this.#checkTypeFor(check.checkTypeAlias);
         return html`
             <uui-ref-node
-                id=${rule.key}
-                name=${rule.name || checkType?.name || rule.checkAlias}
-                detail=${this.#summaryFor(rule)}
-                @open=${() => this.#onEdit(rule, index)}
+                id=${check.key}
+                name=${check.name || checkType?.name || check.checkTypeAlias}
+                detail=${this.#summaryFor(check)}
+                @open=${() => this.#onEdit(check, index)}
             >
                 <umb-icon slot="icon" name="icon-checkbox"></umb-icon>
                 <uui-action-bar slot="actions">
-                    <uui-button label="Edit" @click=${() => this.#onEdit(rule, index)}>
+                    <uui-button label="Edit" @click=${() => this.#onEdit(check, index)}>
                         <uui-icon name="icon-edit"></uui-icon>
                     </uui-button>
                     <uui-button
@@ -175,10 +175,10 @@ export class CcPolicyRulesEditorElement extends UmbLitElement {
     ];
 }
 
-export default CcPolicyRulesEditorElement;
+export default CcPolicyChecksEditorElement;
 
 declare global {
     interface HTMLElementTagNameMap {
-        [elementName]: CcPolicyRulesEditorElement;
+        [elementName]: CcPolicyChecksEditorElement;
     }
 }

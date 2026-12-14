@@ -5,8 +5,8 @@ import type { UmbPropertyDatasetElement, UmbPropertyValueData } from "@umbraco-c
 import { CONTENT_CHECKS_POLICY_WORKSPACE_ALIAS } from "../constants.js";
 import { CONTENT_CHECKS_POLICY_WORKSPACE_CONTEXT } from "./policy-workspace.context-token.js";
 import type { ContentChecksPolicyWorkspaceContext } from "./policy-workspace.context.js";
-import type { ContentChecksPolicyDetailModel, ContentChecksPolicyRuleModel } from "../../types.js";
-import "../../property-editors/rules/property-editor-ui-rules.element.js";
+import type { ContentChecksPolicyDetailModel, ContentChecksPolicyCheckModel } from "../../types.js";
+import "../../property-editors/checks/property-editor-ui-checks.element.js";
 
 @customElement("content-checks-policy-workspace-editor")
 export class ContentChecksPolicyWorkspaceEditorElement extends UmbLitElement {
@@ -72,11 +72,11 @@ export class ContentChecksPolicyWorkspaceEditorElement extends UmbLitElement {
         this.#workspaceContext?.updateProperty("startNodeKey", startNodeKey || null);
     }
 
-    #onRulesChange(e: CustomEvent) {
+    #onChecksChange(e: CustomEvent) {
         e.stopPropagation();
         const dataset = e.target as UmbPropertyDatasetElement;
-        const rules = dataset.value.find((v) => v.alias === "rules")?.value as ContentChecksPolicyRuleModel[] | undefined;
-        this.#workspaceContext?.updateProperty("rules", rules ?? []);
+        const checks = dataset.value.find((v) => v.alias === "checks")?.value as ContentChecksPolicyCheckModel[] | undefined;
+        this.#workspaceContext?.updateProperty("checks", checks ?? []);
     }
 
     #schemaFieldValues(): UmbPropertyValueData[] {
@@ -86,8 +86,8 @@ export class ContentChecksPolicyWorkspaceEditorElement extends UmbLitElement {
         ];
     }
 
-    #rulesFieldValues(): UmbPropertyValueData[] {
-        return [{ alias: "rules", value: this._model?.rules ?? [] }];
+    #checksFieldValues(): UmbPropertyValueData[] {
+        return [{ alias: "checks", value: this._model?.checks ?? [] }];
     }
 
     override render() {
@@ -140,13 +140,13 @@ export class ContentChecksPolicyWorkspaceEditorElement extends UmbLitElement {
                         </umb-property-dataset>
                     </uui-box>
 
-                    <uui-box headline="Rules">
-                        <umb-property-dataset .value=${this.#rulesFieldValues()} @change=${this.#onRulesChange}>
+                    <uui-box headline="Checks">
+                        <umb-property-dataset .value=${this.#checksFieldValues()} @change=${this.#onChecksChange}>
                             <umb-property
-                                label="Rules"
+                                label="Checks"
                                 description="The checks this policy runs, and how strictly each is enforced."
-                                alias="rules"
-                                property-editor-ui-alias="ContentChecks.PropertyEditorUi.Rules"
+                                alias="checks"
+                                property-editor-ui-alias="ContentChecks.PropertyEditorUi.Checks"
                             ></umb-property>
                         </umb-property-dataset>
                     </uui-box>

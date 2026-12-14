@@ -2,7 +2,7 @@ namespace Umbraco.Community.ContentChecks.Persistence.Checks;
 
 /// <summary>
 /// EF Core-mapped counterpart of <see cref="Core.Checks.ContentCheckStoredResult"/>. One row per
-/// rule, per resolved target, per content item — <see cref="PathJson"/> and <see cref="ResultJson"/>
+/// check, per resolved target, per content item — <see cref="PathJson"/> and <see cref="ResultJson"/>
 /// are JSON columns rather than child tables since neither has identity or a lifecycle of its own
 /// outside the row it belongs to.
 /// </summary>
@@ -43,14 +43,14 @@ internal class ContentCheckResultEntity
     public string PathJson { get; set; } = "[]";
 
     /// <summary>
-    /// The alias of the check that ran.
+    /// The alias of the check type that ran.
     /// </summary>
-    public string CheckAlias { get; set; } = string.Empty;
+    public string CheckTypeAlias { get; set; } = string.Empty;
 
     /// <summary>
-    /// The policy rule's own key — see <see cref="Core.Checks.ContentCheckStoredResult.RuleKey"/>.
+    /// The policy check's own key — see <see cref="Core.Checks.ContentCheckStoredResult.CheckKey"/>.
     /// </summary>
-    public Guid RuleKey { get; set; }
+    public Guid CheckKey { get; set; }
 
     /// <summary>
     /// The check's result, serialized as JSON.

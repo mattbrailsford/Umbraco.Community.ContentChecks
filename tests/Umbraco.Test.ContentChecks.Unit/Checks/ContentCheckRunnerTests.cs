@@ -27,30 +27,30 @@ public class ContentCheckRunnerTests
     private static InMemoryContentCheckSnapshot CreateSnapshot()
         => new(Guid.NewGuid(), "page");
 
-    private static ResolvedContentCheckRule Rule(
+    private static ResolvedContentCheck Check(
         FakeContentCheck check,
         RequirementLevel requirementLevel = RequirementLevel.Recommended)
         => new()
         {
-            RuleKey = Guid.NewGuid(),
-            Check = check,
+            CheckKey = Guid.NewGuid(),
+            CheckType = check,
             Config = new ContentCheckConfig(),
             RequirementLevel = requirementLevel,
         };
 
-    private static ResolvedContentCheckRule Rule(
+    private static ResolvedContentCheck Check(
         FakeMarkupContentCheck check,
         RequirementLevel requirementLevel = RequirementLevel.Recommended)
         => new()
         {
-            RuleKey = Guid.NewGuid(),
-            Check = check,
+            CheckKey = Guid.NewGuid(),
+            CheckType = check,
             Config = new ContentCheckConfig(),
             RequirementLevel = requirementLevel,
         };
 
     [Test]
-    public async Task RunAsync_MandatoryFreeFailure_ShortCircuitsMeteredRules()
+    public async Task RunAsync_MandatoryFreeFailure_ShortCircuitsMeteredChecks()
     {
         var freeCheck = new FakeContentCheck(
             "free-blocking",
@@ -67,23 +67,23 @@ public class ContentCheckRunnerTests
         var request = new ContentCheckRunRequest
         {
             Content = CreateSnapshot(),
-            Rules =
+            Checks =
             [
-                Rule(freeCheck, RequirementLevel.Mandatory),
-                Rule(meteredCheck, RequirementLevel.Optional),
+                Check(freeCheck, RequirementLevel.Mandatory),
+                Check(meteredCheck, RequirementLevel.Optional),
             ],
         };
 
         var report = await _runner.RunAsync(request, CancellationToken.None);
 
-        var meteredEntry = report.Entries.Single(e => e.CheckAlias == "metered");
+        var meteredEntry = report.Entries.Single(e => e.CheckTypeAlias == "metered");
         Assert.That(meteredEntry.Result.Status, Is.EqualTo(ContentCheckStatus.NotEvaluated));
         Assert.That(meteredEntry.Result.NotEvaluatedReason, Is.EqualTo(ContentCheckNotEvaluatedReason.ShortCircuited));
         Assert.That(meteredCheck.EvaluateCallCount, Is.EqualTo(0), "The metered check must never actually run.");
     }
 
     [Test]
-    public async Task RunAsync_NoMandatoryFreeFailure_RunsMeteredRules()
+    public async Task RunAsync_NoMandatoryFreeFailure_RunsMeteredChecks()
     {
         var freeCheck = new FakeContentCheck(
             "free",
@@ -100,16 +100,16 @@ public class ContentCheckRunnerTests
         var request = new ContentCheckRunRequest
         {
             Content = CreateSnapshot(),
-            Rules =
+            Checks =
             [
-                Rule(freeCheck, RequirementLevel.Mandatory),
-                Rule(meteredCheck, RequirementLevel.Optional),
+                Check(freeCheck, RequirementLevel.Mandatory),
+                Check(meteredCheck, RequirementLevel.Optional),
             ],
         };
 
         var report = await _runner.RunAsync(request, CancellationToken.None);
 
-        var meteredEntry = report.Entries.Single(e => e.CheckAlias == "metered");
+        var meteredEntry = report.Entries.Single(e => e.CheckTypeAlias == "metered");
         Assert.That(meteredEntry.Result.Status, Is.EqualTo(ContentCheckStatus.Pass));
         Assert.That(meteredCheck.EvaluateCallCount, Is.EqualTo(1));
     }
@@ -123,7 +123,7 @@ public class ContentCheckRunnerTests
             ContentCheckKind.Deterministic,
             _ => new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "ok" });
 
-        var request = new ContentCheckRunRequest { Content = CreateSnapshot(), Rules = [Rule(check)] };
+        var request = new ContentCheckRunRequest { Content = CreateSnapshot(), Checks = [Check(check)] };
 
         await _runner.RunAsync(request, CancellationToken.None);
 
@@ -138,7 +138,7 @@ public class ContentCheckRunnerTests
         var check = PassingCheck();
 
         var snapshot = new StampedFakeSnapshot(Guid.NewGuid(), "page", contentStamp: "stamp-1");
-        var request = new ContentCheckRunRequest { Content = snapshot, Rules = [Rule(check)] };
+        var request = new ContentCheckRunRequest { Content = snapshot, Checks = [Check(check)] };
 
         await _runner.RunAsync(request, CancellationToken.None);
         await _runner.RunAsync(request, CancellationToken.None);
@@ -154,7 +154,7 @@ public class ContentCheckRunnerTests
         // A snapshot that can't say when its content last changed is never cached -- the one
         // remaining escape hatch, kept so such an implementation can't silently serve stale results.
         var snapshot = new StampedFakeSnapshot(Guid.NewGuid(), "page", contentStamp: null);
-        var request = new ContentCheckRunRequest { Content = snapshot, Rules = [Rule(check)] };
+        var request = new ContentCheckRunRequest { Content = snapshot, Checks = [Check(check)] };
 
         await _runner.RunAsync(request, CancellationToken.None);
         await _runner.RunAsync(request, CancellationToken.None);
@@ -173,7 +173,7 @@ public class ContentCheckRunnerTests
         var check = PassingCheck();
 
         var snapshot = CreateSnapshot().SetValue("title", "before");
-        var request = new ContentCheckRunRequest { Content = snapshot, Rules = [Rule(check)] };
+        var request = new ContentCheckRunRequest { Content = snapshot, Checks = [Check(check)] };
 
         await _runner.RunAsync(request, CancellationToken.None);
         snapshot.SetValue("title", "after");
@@ -190,7 +190,7 @@ public class ContentCheckRunnerTests
         // The other half of the above: an in-memory snapshot with no persisted version used to skip
         // the cache entirely. It hashes its own values now, so unchanged content is cacheable.
         var snapshot = CreateSnapshot().SetValue("title", "unchanged");
-        var request = new ContentCheckRunRequest { Content = snapshot, Rules = [Rule(check)] };
+        var request = new ContentCheckRunRequest { Content = snapshot, Checks = [Check(check)] };
 
         await _runner.RunAsync(request, CancellationToken.None);
         await _runner.RunAsync(request, CancellationToken.None);
@@ -207,10 +207,10 @@ public class ContentCheckRunnerTests
         var english = CreateSnapshot().SetValue("title", "same", culture: "en-US");
 
         await _runner.RunAsync(
-            new ContentCheckRunRequest { Content = danish, Rules = [Rule(check)] },
+            new ContentCheckRunRequest { Content = danish, Checks = [Check(check)] },
             CancellationToken.None);
         await _runner.RunAsync(
-            new ContentCheckRunRequest { Content = english, Rules = [Rule(check)] },
+            new ContentCheckRunRequest { Content = english, Checks = [Check(check)] },
             CancellationToken.None);
 
         Assert.That(
@@ -220,9 +220,9 @@ public class ContentCheckRunnerTests
     }
 
     [Test]
-    public async Task RunAsync_NoMarkupRules_NeverCallsTheMarkupProvider()
+    public async Task RunAsync_NoMarkupChecks_NeverCallsTheMarkupProvider()
     {
-        var request = new ContentCheckRunRequest { Content = CreateSnapshot(), Rules = [Rule(PassingCheck())] };
+        var request = new ContentCheckRunRequest { Content = CreateSnapshot(), Checks = [Check(PassingCheck())] };
 
         await _runner.RunAsync(request, CancellationToken.None);
 
@@ -232,7 +232,7 @@ public class ContentCheckRunnerTests
     }
 
     [Test]
-    public async Task RunAsync_MarkupRule_PassesTheFetchedMarkupToTheCheck()
+    public async Task RunAsync_MarkupCheck_PassesTheFetchedMarkupToTheCheck()
     {
         var markup = new ContentCheckMarkupResult { Success = true, Html = "<html>fetched</html>" };
         _markupProvider
@@ -250,7 +250,7 @@ public class ContentCheckRunnerTests
                 return new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "ok" };
             });
 
-        var request = new ContentCheckRunRequest { Content = CreateSnapshot(), Rules = [Rule(markupCheck)] };
+        var request = new ContentCheckRunRequest { Content = CreateSnapshot(), Checks = [Check(markupCheck)] };
 
         await _runner.RunAsync(request, CancellationToken.None);
 
@@ -259,7 +259,7 @@ public class ContentCheckRunnerTests
     }
 
     [Test]
-    public async Task RunAsync_TwoMarkupRulesInOneRun_FetchesMarkupOnlyOnce()
+    public async Task RunAsync_TwoMarkupChecksInOneRun_FetchesMarkupOnlyOnce()
     {
         _markupProvider
             .Setup(p => p.GetMarkupAsync(It.IsAny<ContentCheckMarkupRequest>(), It.IsAny<CancellationToken>()))
@@ -275,7 +275,7 @@ public class ContentCheckRunnerTests
         var request = new ContentCheckRunRequest
         {
             Content = CreateSnapshot(),
-            Rules = [Rule(firstMarkupCheck), Rule(secondMarkupCheck)],
+            Checks = [Check(firstMarkupCheck), Check(secondMarkupCheck)],
         };
 
         await _runner.RunAsync(request, CancellationToken.None);
@@ -283,11 +283,11 @@ public class ContentCheckRunnerTests
         _markupProvider.Verify(
             p => p.GetMarkupAsync(It.IsAny<ContentCheckMarkupRequest>(), It.IsAny<CancellationToken>()),
             Times.Once,
-            "Two markup rules in the same run must share one fetch, not one each.");
+            "Two markup checks in the same run must share one fetch, not one each.");
     }
 
     [Test]
-    public async Task RunAsync_TwoMarkupRulesInOneRun_ShareTheSameParsedDocumentInstance()
+    public async Task RunAsync_TwoMarkupChecksInOneRun_ShareTheSameParsedDocumentInstance()
     {
         _markupProvider
             .Setup(p => p.GetMarkupAsync(It.IsAny<ContentCheckMarkupRequest>(), It.IsAny<CancellationToken>()))
@@ -314,18 +314,18 @@ public class ContentCheckRunnerTests
         var request = new ContentCheckRunRequest
         {
             Content = CreateSnapshot(),
-            Rules = [Rule(firstMarkupCheck), Rule(secondMarkupCheck)],
+            Checks = [Check(firstMarkupCheck), Check(secondMarkupCheck)],
         };
 
         await _runner.RunAsync(request, CancellationToken.None);
 
         Assert.That(firstSeenDocument, Is.Not.Null);
         Assert.That(secondSeenDocument, Is.Not.Null);
-        Assert.That(firstSeenDocument, Is.SameAs(secondSeenDocument), "Two markup rules in the same run must share one parsed document, not reparse it each.");
+        Assert.That(firstSeenDocument, Is.SameAs(secondSeenDocument), "Two markup checks in the same run must share one parsed document, not reparse it each.");
     }
 
     [Test]
-    public async Task RunAsync_MandatoryFreeFailure_ShortCircuitsAMeteredMarkupRule_WithoutFetching()
+    public async Task RunAsync_MandatoryFreeFailure_ShortCircuitsAMeteredMarkupCheck_WithoutFetching()
     {
         var freeCheck = new FakeContentCheck(
             "free-blocking", ContentCheckCost.Free, ContentCheckKind.Deterministic,
@@ -337,7 +337,7 @@ public class ContentCheckRunnerTests
         var request = new ContentCheckRunRequest
         {
             Content = CreateSnapshot(),
-            Rules = [Rule(freeCheck, RequirementLevel.Mandatory), Rule(markupCheck, RequirementLevel.Optional)],
+            Checks = [Check(freeCheck, RequirementLevel.Mandatory), Check(markupCheck, RequirementLevel.Optional)],
         };
 
         await _runner.RunAsync(request, CancellationToken.None);

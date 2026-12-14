@@ -85,7 +85,7 @@ public abstract class ContentCheckMetadataBase<TConfig> : IContentCheck
 
     /// <summary>
     /// Builds the default <typeparamref name="TConfig"/> instance — the same instance the
-    /// config schema reads its per-field default values from, so an unconfigured rule behaves
+    /// config schema reads its per-field default values from, so an unconfigured check behaves
     /// exactly as its schema already advertises, not some separately-invented fallback.
     /// </summary>
     protected static TConfig CreateDefaultConfig()

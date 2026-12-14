@@ -11,8 +11,8 @@ using Umbraco.Community.ContentChecks.Persistence;
 namespace Umbraco.Community.ContentChecks.Persistence.Sqlite.Migrations
 {
     [DbContext(typeof(ContentChecksDbContext))]
-    [Migration("20260813100000_UmbracoCommunityContentChecks_AddContentCheckResultRuleKey")]
-    partial class UmbracoCommunityContentChecks_AddContentCheckResultRuleKey
+    [Migration("20260813100000_UmbracoCommunityContentChecks_AddContentCheckResultCheckKey")]
+    partial class UmbracoCommunityContentChecks_AddContentCheckResultCheckKey
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -26,7 +26,10 @@ namespace Umbraco.Community.ContentChecks.Persistence.Sqlite.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("CheckAlias")
+                    b.Property<Guid>("CheckKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CheckTypeAlias")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
@@ -53,9 +56,6 @@ namespace Umbraco.Community.ContentChecks.Persistence.Sqlite.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid>("RuleKey")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Segment")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
@@ -78,6 +78,10 @@ namespace Umbraco.Community.ContentChecks.Persistence.Sqlite.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ChecksJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("ContentTypeKey")
                         .HasColumnType("TEXT");
 
@@ -87,10 +91,6 @@ namespace Umbraco.Community.ContentChecks.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("ParentFolderKey")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("RulesJson")
-                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("StartNodeKey")

@@ -10,7 +10,7 @@ const elementName = "cc-guard-rules-editor";
 
 /**
  * Editable list of a guard's rules -- a ref-node list where add/edit both open
- * the same rule-editor modal. Mirrors `CcPolicyRulesEditorElement`'s add/edit/remove shape, minus
+ * the same rule-editor modal. Mirrors `CcPolicyChecksEditorElement`'s add/edit/remove shape, minus
  * the two-step type-picker-then-config flow (a rule has nothing to pick a "type" for).
  *
  * @fires change - Fired (as UmbChangeEvent) when the rule list changes; read `.rules` off the target.

@@ -20,7 +20,7 @@ namespace Umbraco.Community.ContentChecks.Persistence.Sqlite.Migrations
                     Culture = table.Column<string>(type: "TEXT", maxLength: 10, nullable: true),
                     Segment = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
                     PathJson = table.Column<string>(type: "TEXT", nullable: false),
-                    CheckAlias = table.Column<string>(type: "TEXT", maxLength: 100, nullable: false),
+                    CheckTypeAlias = table.Column<string>(type: "TEXT", maxLength: 100, nullable: false),
                     ResultJson = table.Column<string>(type: "TEXT", nullable: false),
                     RanAtUtc = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },

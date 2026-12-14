@@ -1,10 +1,10 @@
 namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
-/// A named set of check rules attached to exactly one content type (a document type or an element
+/// A named set of checks attached to exactly one content type (a document type or an element
 /// type — Umbraco doesn't distinguish the two at the <c>IContentType</c> level, so neither does
 /// this), plus an optional start node. Not a multi-type list: a content type governed by two
-/// differently-scoped rule sets (e.g. a composition-wide baseline plus a type-specific refinement)
+/// differently-scoped sets of checks (e.g. a composition-wide baseline plus a type-specific refinement)
 /// is expressed as two separate <see cref="ContentCheckPolicy"/> records, with no relationship
 /// between them required — they combine by simple union at resolution time.
 /// </summary>
@@ -43,7 +43,7 @@ public sealed class ContentCheckPolicy
     public Guid? ParentFolderKey { get; set; }
 
     /// <summary>
-    /// The rules this policy runs.
+    /// The checks this policy runs.
     /// </summary>
-    public IReadOnlyList<ContentCheckPolicyRule> Rules { get; set; } = [];
+    public IReadOnlyList<ContentCheckPolicyCheck> Checks { get; set; } = [];
 }

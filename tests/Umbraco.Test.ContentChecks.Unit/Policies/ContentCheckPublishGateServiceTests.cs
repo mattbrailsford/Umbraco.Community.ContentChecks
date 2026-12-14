@@ -10,14 +10,14 @@ namespace Umbraco.Community.ContentChecks.Tests.Unit.Policies;
 public class ContentCheckPublishGateServiceTests
 {
     private const string CurrentStamp = "1000";
-    private const string CheckAlias = "myCheck";
-    private static readonly Guid RuleKey = Guid.NewGuid();
+    private const string CheckTypeAlias = "myCheck";
+    private static readonly Guid CheckKey = Guid.NewGuid();
 
     [Test]
     public async Task EvaluateAsync_RealFailure_ResolvesGuardAndBlocks()
     {
         var content = Content();
-        var resolutionService = ResolutionServiceReturning(Target(CheckAlias, RequirementLevel.Mandatory));
+        var resolutionService = ResolutionServiceReturning(Target(CheckTypeAlias, RequirementLevel.Mandatory));
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.Fail));
         var guardService = GuardServiceAlwaysReturning(ContentCheckResponse.Block);
 
@@ -25,14 +25,14 @@ public class ContentCheckPublishGateServiceTests
         var result = await service.EvaluateAsync(content, culture: null, segment: null, currentUserKey: Guid.NewGuid());
 
         Assert.That(result.IsBlocked, Is.True);
-        Assert.That(result.BlockingEntries.Single().CheckAlias, Is.EqualTo(CheckAlias));
+        Assert.That(result.BlockingEntries.Single().CheckTypeAlias, Is.EqualTo(CheckTypeAlias));
     }
 
     [Test]
     public async Task EvaluateAsync_RealFailure_GuardWarns_DoesNotBlock()
     {
         var content = Content();
-        var resolutionService = ResolutionServiceReturning(Target(CheckAlias, RequirementLevel.Mandatory));
+        var resolutionService = ResolutionServiceReturning(Target(CheckTypeAlias, RequirementLevel.Mandatory));
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.Fail));
         var guardService = GuardServiceAlwaysReturning(ContentCheckResponse.Warn);
 
@@ -47,7 +47,7 @@ public class ContentCheckPublishGateServiceTests
     {
         var content = Content();
         var resolutionService = ResolutionServiceReturning(
-            Target(CheckAlias, RequirementLevel.Mandatory, ContentCheckNotEvaluatedPolicy.FailOpen));
+            Target(CheckTypeAlias, RequirementLevel.Mandatory, ContentCheckNotEvaluatedPolicy.FailOpen));
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.NotEvaluated));
         var guardService = GuardServiceAlwaysReturning(ContentCheckResponse.Block);
 
@@ -66,7 +66,7 @@ public class ContentCheckPublishGateServiceTests
     {
         var content = Content();
         var resolutionService = ResolutionServiceReturning(
-            Target(CheckAlias, RequirementLevel.Recommended, ContentCheckNotEvaluatedPolicy.FailClosed));
+            Target(CheckTypeAlias, RequirementLevel.Recommended, ContentCheckNotEvaluatedPolicy.FailClosed));
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.NotEvaluated));
 
         RequirementLevel? levelPassedToGuard = null;
@@ -80,7 +80,7 @@ public class ContentCheckPublishGateServiceTests
         var result = await service.EvaluateAsync(content, culture: null, segment: null, currentUserKey: null);
 
         Assert.That(result.IsBlocked, Is.True);
-        Assert.That(levelPassedToGuard, Is.EqualTo(RequirementLevel.Recommended), "FailClosed must not invent a new severity -- it uses the rule's own level.");
+        Assert.That(levelPassedToGuard, Is.EqualTo(RequirementLevel.Recommended), "FailClosed must not invent a new severity -- it uses the check's own level.");
     }
 
     [Test]
@@ -88,7 +88,7 @@ public class ContentCheckPublishGateServiceTests
     {
         var content = Content();
         var resolutionService = ResolutionServiceReturning(
-            Target(CheckAlias, RequirementLevel.Mandatory, ContentCheckNotEvaluatedPolicy.FailOpen));
+            Target(CheckTypeAlias, RequirementLevel.Mandatory, ContentCheckNotEvaluatedPolicy.FailOpen));
         var staleResult = StoredResult(ContentCheckStatus.Fail, contentStamp: "old-stamp");
         var resultService = ResultServiceReturning(staleResult);
         var guardService = GuardServiceAlwaysReturning(ContentCheckResponse.Block);
@@ -100,28 +100,28 @@ public class ContentCheckPublishGateServiceTests
     }
 
     [Test]
-    public async Task EvaluateAsync_NoStoredResultAtAll_FailClosedRule_BlocksTheSameAsNotEvaluated()
+    public async Task EvaluateAsync_NoStoredResultAtAll_FailClosedCheck_BlocksTheSameAsNotEvaluated()
     {
         // Nothing has ever run for this content -- a Guard that's meant to require a passing
         // report must not be dodgeable just by publishing unchecked content.
         var content = Content();
         var resolutionService = ResolutionServiceReturning(
-            Target(CheckAlias, RequirementLevel.Mandatory, ContentCheckNotEvaluatedPolicy.FailClosed));
+            Target(CheckTypeAlias, RequirementLevel.Mandatory, ContentCheckNotEvaluatedPolicy.FailClosed));
         var resultService = ResultServiceReturning();
         var guardService = GuardServiceAlwaysReturning(ContentCheckResponse.Block);
 
         var service = new ContentCheckPublishGateService(resultService.Object, resolutionService.Object, guardService.Object);
         var result = await service.EvaluateAsync(content, culture: null, segment: null, currentUserKey: null);
 
-        Assert.That(result.IsBlocked, Is.True, "A required rule with no report at all must block the same as a FailClosed NotEvaluated result.");
+        Assert.That(result.IsBlocked, Is.True, "A required check with no report at all must block the same as a FailClosed NotEvaluated result.");
     }
 
     [Test]
-    public async Task EvaluateAsync_NoStoredResultAtAll_FailOpenRule_DoesNotBlock()
+    public async Task EvaluateAsync_NoStoredResultAtAll_FailOpenCheck_DoesNotBlock()
     {
         var content = Content();
         var resolutionService = ResolutionServiceReturning(
-            Target(CheckAlias, RequirementLevel.Mandatory, ContentCheckNotEvaluatedPolicy.FailOpen));
+            Target(CheckTypeAlias, RequirementLevel.Mandatory, ContentCheckNotEvaluatedPolicy.FailOpen));
         var resultService = ResultServiceReturning();
         var guardService = GuardServiceAlwaysReturning(ContentCheckResponse.Block);
 
@@ -135,7 +135,7 @@ public class ContentCheckPublishGateServiceTests
     public async Task EvaluateAsync_PassingEntry_NeverReachesGuard()
     {
         var content = Content();
-        var resolutionService = ResolutionServiceReturning(Target(CheckAlias, RequirementLevel.Mandatory));
+        var resolutionService = ResolutionServiceReturning(Target(CheckTypeAlias, RequirementLevel.Mandatory));
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.Pass));
         var guardService = new Mock<IGuardResolutionService>();
 
@@ -149,10 +149,10 @@ public class ContentCheckPublishGateServiceTests
     }
 
     [Test]
-    public async Task EvaluateAsync_StoredResultForARuleThatNoLongerApplies_IsIgnored()
+    public async Task EvaluateAsync_StoredResultForACheckThatNoLongerApplies_IsIgnored()
     {
         // The stored report has a result for a check the policy no longer resolves to (e.g. the
-        // rule was removed since the last run) -- only what's currently resolved should matter.
+        // check was removed since the last run) -- only what's currently resolved should matter.
         var content = Content();
         var resolutionService = ResolutionServiceReturning();
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.Fail));
@@ -171,7 +171,7 @@ public class ContentCheckPublishGateServiceTests
     public async Task EvaluateAsync_RecommendedLevelFailure_ReportedAsRecommendedMissed_RegardlessOfGuard()
     {
         var content = Content();
-        var resolutionService = ResolutionServiceReturning(Target(CheckAlias, RequirementLevel.Recommended));
+        var resolutionService = ResolutionServiceReturning(Target(CheckTypeAlias, RequirementLevel.Recommended));
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.Fail));
         // No Guard would ever block a Recommended-level failure here (Warn for everyone), but the
         // miss should still be reported -- it's a fact about the content, not an enforcement outcome.
@@ -181,14 +181,14 @@ public class ContentCheckPublishGateServiceTests
         var result = await service.EvaluateAsync(content, culture: null, segment: null, currentUserKey: null);
 
         Assert.That(result.IsBlocked, Is.False);
-        Assert.That(result.RecommendedMissedEntries.Single().CheckAlias, Is.EqualTo(CheckAlias));
+        Assert.That(result.RecommendedMissedEntries.Single().CheckTypeAlias, Is.EqualTo(CheckTypeAlias));
     }
 
     [Test]
     public async Task EvaluateAsync_MandatoryLevelFailure_NeverCountsAsRecommendedMissed()
     {
         var content = Content();
-        var resolutionService = ResolutionServiceReturning(Target(CheckAlias, RequirementLevel.Mandatory));
+        var resolutionService = ResolutionServiceReturning(Target(CheckTypeAlias, RequirementLevel.Mandatory));
         var resultService = ResultServiceReturning(StoredResult(ContentCheckStatus.Fail));
         var guardService = GuardServiceAlwaysReturning(ContentCheckResponse.Warn);
 
@@ -207,7 +207,7 @@ public class ContentCheckPublishGateServiceTests
     }
 
     // No RequirementLevel/NotEvaluatedPolicy here -- a stored result no longer carries either,
-    // since the gate resolves both live from the current rule (via Target below) rather than from
+    // since the gate resolves both live from the current check (via Target below) rather than from
     // a frozen snapshot. See ContentCheckPublishGateService.IsCountedAsFailing.
     private static ContentCheckStoredResult StoredResult(
         ContentCheckStatus status,
@@ -216,24 +216,24 @@ public class ContentCheckPublishGateServiceTests
         ContentKey = Guid.NewGuid(),
         ContentStamp = contentStamp,
         Path = [],
-        CheckAlias = CheckAlias,
-        RuleKey = RuleKey,
+        CheckTypeAlias = CheckTypeAlias,
+        CheckKey = CheckKey,
         Result = new ContentCheckResult { Status = status, Message = "some message" },
         RanAtUtc = new DateTime(2026, 8, 13, 0, 0, 0, DateTimeKind.Utc),
     };
 
     private static ContentCheckResolvedTarget Target(
-        string checkAlias,
+        string checkTypeAlias,
         RequirementLevel requirementLevel,
         ContentCheckNotEvaluatedPolicy notEvaluatedPolicy = ContentCheckNotEvaluatedPolicy.FailOpen)
     {
-        var check = new Mock<IContentCheck>();
-        check.SetupGet(c => c.Alias).Returns(checkAlias);
+        var checkType = new Mock<IContentCheck>();
+        checkType.SetupGet(c => c.Alias).Returns(checkTypeAlias);
 
-        var rule = new ResolvedContentCheckRule
+        var check = new ResolvedContentCheck
         {
-            RuleKey = RuleKey,
-            Check = check.Object,
+            CheckKey = CheckKey,
+            CheckType = checkType.Object,
             Config = new ContentCheckConfig(),
             RequirementLevel = requirementLevel,
             NotEvaluatedPolicy = notEvaluatedPolicy,
@@ -248,7 +248,7 @@ public class ContentCheckPublishGateServiceTests
                 {
                     Policy = new ContentCheckPolicy { Alias = "policy", Name = "Policy", ContentTypeKey = Guid.NewGuid() },
                     Provenance = ContentCheckEffectiveCheckProvenance.Direct,
-                    Rules = [rule],
+                    Checks = [check],
                 },
             ],
             Path = [],

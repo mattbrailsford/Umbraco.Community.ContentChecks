@@ -27,7 +27,7 @@ export class CcWelcomeDashboardElement extends UmbLitElement {
                     </p>
                     <p>
                         Use the menu on the left to browse existing policies, or create your first one to attach
-                        a rule to a content type.
+                        a check to a content type.
                     </p>
                     <uui-button look="primary" color="positive" label="Create a Policy" href=${createPolicyPath}>
                         Create a Policy

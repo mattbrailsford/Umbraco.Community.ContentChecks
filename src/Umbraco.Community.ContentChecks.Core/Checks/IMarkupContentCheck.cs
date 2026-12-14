@@ -7,7 +7,7 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 /// property values — see <see cref="ContentCheckMarkupContext"/> and
 /// docs/markup-checks-exploration.md. Whole-page only: never participates in cascading into a
 /// nested element instance (docs/markup-checks-exploration.md §5) — the resolution service
-/// filters a rule referencing this interface out of every cascading match, so it only ever runs
+/// filters a check referencing this interface out of every cascading match, so it only ever runs
 /// against the root content item.
 /// </summary>
 /// <remarks>
@@ -22,7 +22,7 @@ public interface IMarkupContentCheck : IContentCheck
     /// Evaluates the check against a content item's rendered markup.
     /// </summary>
     /// <param name="context">The fetched markup, plus the content it was fetched for and the culture/segment.</param>
-    /// <param name="config">The check's resolved configuration for this rule.</param>
+    /// <param name="config">The check type's resolved configuration for this check.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The evaluation result.</returns>
     Task<ContentCheckResult> EvaluateAsync(

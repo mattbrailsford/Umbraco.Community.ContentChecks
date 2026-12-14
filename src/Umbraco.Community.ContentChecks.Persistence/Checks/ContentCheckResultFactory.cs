@@ -17,8 +17,8 @@ internal sealed class ContentCheckResultFactory : IContentCheckResultFactory
         Culture = entity.Culture,
         Segment = entity.Segment,
         Path = JsonSerializer.Deserialize<List<ContentCheckLocationStep>>(entity.PathJson) ?? [],
-        CheckAlias = entity.CheckAlias,
-        RuleKey = entity.RuleKey,
+        CheckTypeAlias = entity.CheckTypeAlias,
+        CheckKey = entity.CheckKey,
         Result = JsonSerializer.Deserialize<ContentCheckResult>(entity.ResultJson)
             ?? new ContentCheckResult { Status = ContentCheckStatus.NotEvaluated, Message = string.Empty },
         RanAtUtc = entity.RanAtUtc,
@@ -33,8 +33,8 @@ internal sealed class ContentCheckResultFactory : IContentCheckResultFactory
         Culture = result.Culture,
         Segment = result.Segment,
         PathJson = JsonSerializer.Serialize(result.Path),
-        CheckAlias = result.CheckAlias,
-        RuleKey = result.RuleKey,
+        CheckTypeAlias = result.CheckTypeAlias,
+        CheckKey = result.CheckKey,
         ResultJson = JsonSerializer.Serialize(result.Result),
         RanAtUtc = result.RanAtUtc,
     };

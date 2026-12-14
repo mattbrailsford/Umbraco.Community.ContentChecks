@@ -1,7 +1,7 @@
 namespace Umbraco.Community.ContentChecks.Persistence.Policies;
 
 /// <summary>
-/// EF Core-mapped counterpart of <see cref="Core.Policies.ContentCheckPolicy"/>. Rules are stored
+/// EF Core-mapped counterpart of <see cref="Core.Policies.ContentCheckPolicy"/>. Checks are stored
 /// as a JSON column rather than a child table — they have no identity or lifecycle of their own
 /// and are always read/written together with their policy.
 /// </summary>
@@ -38,7 +38,7 @@ internal class ContentCheckPolicyEntity
     public Guid? ParentFolderKey { get; set; }
 
     /// <summary>
-    /// The policy's rules, serialized as JSON.
+    /// The policy's checks, serialized as JSON.
     /// </summary>
-    public string RulesJson { get; set; } = "[]";
+    public string ChecksJson { get; set; } = "[]";
 }

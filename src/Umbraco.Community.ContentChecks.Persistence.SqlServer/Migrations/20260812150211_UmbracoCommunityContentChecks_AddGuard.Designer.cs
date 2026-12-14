@@ -36,6 +36,10 @@ namespace Umbraco.Community.ContentChecks.Persistence.SqlServer.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("ChecksJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid>("ContentTypeKey")
                         .HasColumnType("uniqueidentifier");
 
@@ -46,10 +50,6 @@ namespace Umbraco.Community.ContentChecks.Persistence.SqlServer.Migrations
 
                     b.Property<Guid?>("ParentFolderKey")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("RulesJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid?>("StartNodeKey")
                         .HasColumnType("uniqueidentifier");

@@ -22,9 +22,9 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
     /// <inheritdoc />
     public override string Description =>
         "Lists every configured content-check policy -- which content type each applies to, and " +
-        "the rules it runs. Use this to learn what will be checked before generating or editing " +
+        "the checks it runs. Use this to learn what will be checked before generating or editing " +
         "content, so you can aim for a pass on the first run_content_checks call rather than " +
-        "discovering the rules by failing them.";
+        "discovering the checks by failing them.";
 
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(CancellationToken cancellationToken = default)
@@ -37,12 +37,12 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
                 Alias: policy.Alias,
                 Name: policy.Name,
                 ContentTypeKey: policy.ContentTypeKey,
-                Rules: policy.Rules
-                    .Select(rule => new ContentCheckPolicyRuleSummary(
-                        RuleKey: rule.Key,
-                        CheckAlias: rule.CheckAlias,
-                        Name: rule.Name,
-                        RequirementLevel: rule.RequirementLevel.ToString()))
+                Checks: policy.Checks
+                    .Select(check => new ContentCheckPolicyCheckSummary(
+                        CheckKey: check.Key,
+                        CheckTypeAlias: check.CheckTypeAlias,
+                        Name: check.Name,
+                        RequirementLevel: check.RequirementLevel.ToString()))
                     .ToList()))
             .ToList();
     }
@@ -56,13 +56,13 @@ public record ContentCheckPolicySummary(
     string Alias,
     string Name,
     Guid ContentTypeKey,
-    IReadOnlyList<ContentCheckPolicyRuleSummary> Rules);
+    IReadOnlyList<ContentCheckPolicyCheckSummary> Checks);
 
 /// <summary>
-/// One rule within a policy, as returned by the list_content_check_policies tool.
+/// One check within a policy, as returned by the list_content_check_policies tool.
 /// </summary>
-public record ContentCheckPolicyRuleSummary(
-    Guid RuleKey,
-    string CheckAlias,
+public record ContentCheckPolicyCheckSummary(
+    Guid CheckKey,
+    string CheckTypeAlias,
     string? Name,
     string RequirementLevel);

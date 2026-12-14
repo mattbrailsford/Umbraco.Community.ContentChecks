@@ -26,7 +26,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
     /// Initializes a new instance of the <see cref="ContentCheckResolutionService"/> class.
     /// </summary>
     /// <param name="policyService">Looks up policies by content type key.</param>
-    /// <param name="checks">The registered check types, to resolve a rule's check alias.</param>
+    /// <param name="checks">The registered check types, to resolve a check's check type alias.</param>
     /// <param name="elementSources">The registered element sources, for cascading.</param>
     /// <param name="contentTypeService">Resolves content types and their composition graph.</param>
     /// <param name="entityService">Resolves a start node key to its path id.</param>
@@ -193,8 +193,8 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
     }
 
     /// <summary>
-    /// Groups each matching policy with its own provenance and resolved rules, dropping any
-    /// policy that has no rules resolving to a registered check. Cascading matches are always
+    /// Groups each matching policy with its own provenance and resolved checks, dropping any
+    /// policy that has no checks resolving to a registered check type. Cascading matches are always
     /// labeled <see cref="ContentCheckEffectiveCheckProvenance.Cascading"/> regardless of whether
     /// the policy targets the element type directly or via its own composition — once nested,
     /// that inner distinction doesn't matter to the outer view (mirrors
@@ -208,17 +208,17 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
         var matches = new List<ContentCheckResolvedPolicyMatch>();
         foreach (var policy in policies)
         {
-            var rules = ResolveRules(policy);
+            var checks = ResolveChecks(policy);
 
             if (cascading)
             {
                 // Markup checks are whole-page-only (docs/markup-checks-exploration.md §5) -- a
-                // nested element instance has no URL of its own, so a markup rule never survives
+                // nested element instance has no URL of its own, so a markup check never survives
                 // into a cascading match. It still resolves normally at the root (cascading: false).
-                rules = rules.Where(r => r.Check is not IMarkupContentCheck).ToList();
+                checks = checks.Where(r => r.CheckType is not IMarkupContentCheck).ToList();
             }
 
-            if (rules.Count == 0)
+            if (checks.Count == 0)
             {
                 continue;
             }
@@ -233,36 +233,36 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
             {
                 Policy = policy,
                 Provenance = provenance,
-                Rules = rules,
+                Checks = checks,
             });
         }
 
         return matches;
     }
 
-    private List<ResolvedContentCheckRule> ResolveRules(ContentCheckPolicy policy)
+    private List<ResolvedContentCheck> ResolveChecks(ContentCheckPolicy policy)
     {
-        var rules = new List<ResolvedContentCheckRule>();
-        foreach (var rule in policy.Rules)
+        var checks = new List<ResolvedContentCheck>();
+        foreach (var check in policy.Checks)
         {
-            var check = _checks.GetByAlias(rule.CheckAlias);
-            if (check is null)
+            var checkType = _checks.GetByAlias(check.CheckTypeAlias);
+            if (checkType is null)
             {
                 continue;
             }
 
-            rules.Add(new ResolvedContentCheckRule
+            checks.Add(new ResolvedContentCheck
             {
-                RuleKey = rule.Key,
-                Check = check,
-                Name = rule.Name,
-                Config = rule.Config,
-                RequirementLevel = rule.RequirementLevel,
-                NotEvaluatedPolicy = rule.NotEvaluatedPolicy,
+                CheckKey = check.Key,
+                CheckType = checkType,
+                Name = check.Name,
+                Config = check.Config,
+                RequirementLevel = check.RequirementLevel,
+                NotEvaluatedPolicy = check.NotEvaluatedPolicy,
             });
         }
 
-        return rules;
+        return checks;
     }
 
     /// <summary>

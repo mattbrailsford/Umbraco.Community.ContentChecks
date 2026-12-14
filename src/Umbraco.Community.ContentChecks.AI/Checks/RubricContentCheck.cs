@@ -188,7 +188,7 @@ public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentC
             // Deliberately the opposite of Umbraco.AI's own Decision-judge evaluators, which fail
             // closed on error (safe default for chat safety). A provider outage here must never
             // present as a content failure, or an AI outage would block every publish behind this
-            // rule -- see docs/core-contract-spec.md's "fail-open on error" note.
+            // check -- see docs/core-contract-spec.md's "fail-open on error" note.
             return new ContentCheckResult
             {
                 Status = ContentCheckStatus.NotEvaluated,

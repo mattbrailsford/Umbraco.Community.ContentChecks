@@ -1,8 +1,8 @@
 namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
-/// How a rule's <c>NotEvaluated</c> result should be treated by a caller gating on it (e.g. a
-/// publish trigger). Lives on the persisted rule, not the runner (<see
+/// How a check's <c>NotEvaluated</c> result should be treated by a caller gating on it (e.g. a
+/// publish trigger). Lives on the persisted check, not the runner (<see
 /// cref="Umbraco.Community.ContentChecks.Core.Checks.IContentCheckRunner"/>) — the runner's job is
 /// to run checks and report faithfully what happened, not to decide whether a gate should stop on it.
 /// </summary>

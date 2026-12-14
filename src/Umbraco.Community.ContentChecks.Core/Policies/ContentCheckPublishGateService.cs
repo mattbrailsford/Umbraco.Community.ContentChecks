@@ -6,7 +6,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 /// <summary>
 /// Default implementation of <see cref="IContentCheckPublishGateService"/>. Reads the last stored
 /// run for the content (never runs checks itself — see docs/guard-spec.md), reconciles it against
-/// what should currently apply (a rule with no fresh result for it counts the same as a real
+/// what should currently apply (a check with no fresh result for it counts the same as a real
 /// <see cref="ContentCheckStatus.NotEvaluated"/> — see <see cref="ReconcileAsync"/>), picks out
 /// every entry that counts as failing, and resolves Guard fresh for the current user against each
 /// one.
@@ -21,7 +21,7 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
     /// Initializes a new instance of the <see cref="ContentCheckPublishGateService"/> class.
     /// </summary>
     /// <param name="resultService">Reads the content item's last stored run.</param>
-    /// <param name="resolutionService">Resolves which rules should currently apply, so a rule with no fresh result isn't silently ignored.</param>
+    /// <param name="resolutionService">Resolves which checks should currently apply, so a check with no fresh result isn't silently ignored.</param>
     /// <param name="guardResolutionService">Resolves whether a failing entry blocks the current user.</param>
     public ContentCheckPublishGateService(
         IContentCheckResultService resultService,
@@ -72,10 +72,10 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
 
     /// <summary>
     /// Reconciles what's currently resolved to apply against what was actually stored, and returns
-    /// every entry that counts as failing. A resolved rule with no fresh matching stored result —
+    /// every entry that counts as failing. A resolved check with no fresh matching stored result —
     /// nothing ever ran, or it ran against an earlier version of the content — is treated exactly
-    /// like a real <see cref="ContentCheckStatus.NotEvaluated"/> result for that rule: it counts as
-    /// failing only if the rule's own <see cref="ContentCheckNotEvaluatedPolicy"/> is
+    /// like a real <see cref="ContentCheckStatus.NotEvaluated"/> result for that check: it counts as
+    /// failing only if the check's own <see cref="ContentCheckNotEvaluatedPolicy"/> is
     /// <see cref="ContentCheckNotEvaluatedPolicy.FailClosed"/>. Without this reconciliation, a Guard
     /// that's meant to require a passing report could be dodged entirely just by publishing content
     /// that's never been checked, or was edited since it last was.
@@ -91,7 +91,7 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
         var currentStamp = new ContentCheckSnapshot(content).ContentStamp;
         var freshByLocation = storedResults
             .Where(r => r.ContentStamp == currentStamp)
-            .ToLookup(r => (PathKey(r.Path), r.RuleKey));
+            .ToLookup(r => (PathKey(r.Path), r.CheckKey));
 
         var targets = await _resolutionService.ResolveAsync(content, culture, segment, cancellationToken);
 
@@ -99,21 +99,21 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
         foreach (var target in targets)
         {
             var pathKey = PathKey(target.Path);
-            // Keyed by RuleKey, not CheckAlias -- two rules can run the same check at the same
-            // location with different config (e.g. two "required property" rules checking
-            // different properties), and CheckAlias alone can't tell them apart.
-            foreach (var rule in target.PolicyMatches.SelectMany(m => m.Rules))
+            // Keyed by CheckKey, not CheckTypeAlias -- two checks can run the same check type at the same
+            // location with different config (e.g. two "required property" checks testing
+            // different properties), and CheckTypeAlias alone can't tell them apart.
+            foreach (var check in target.PolicyMatches.SelectMany(m => m.Checks))
             {
-                var fresh = freshByLocation[(pathKey, rule.RuleKey)].FirstOrDefault();
+                var fresh = freshByLocation[(pathKey, check.CheckKey)].FirstOrDefault();
 
                 if (fresh is null)
                 {
-                    if (rule.NotEvaluatedPolicy == ContentCheckNotEvaluatedPolicy.FailClosed)
+                    if (check.NotEvaluatedPolicy == ContentCheckNotEvaluatedPolicy.FailClosed)
                     {
                         entries.Add(new ContentCheckPublishGateEntry
                         {
-                            CheckAlias = rule.Check.Alias,
-                            RequirementLevel = rule.RequirementLevel,
+                            CheckTypeAlias = check.CheckType.Alias,
+                            RequirementLevel = check.RequirementLevel,
                             Message = "No check result exists for this content's current version — publish is blocked until this check has run against it.",
                         });
                     }
@@ -121,12 +121,12 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
                     continue;
                 }
 
-                if (IsCountedAsFailing(fresh, rule.NotEvaluatedPolicy))
+                if (IsCountedAsFailing(fresh, check.NotEvaluatedPolicy))
                 {
                     entries.Add(new ContentCheckPublishGateEntry
                     {
-                        CheckAlias = fresh.CheckAlias,
-                        RequirementLevel = rule.RequirementLevel,
+                        CheckTypeAlias = fresh.CheckTypeAlias,
+                        RequirementLevel = check.RequirementLevel,
                         Message = fresh.Result.Message,
                     });
                 }
@@ -138,8 +138,8 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
 
     /// <summary>
     /// An entry counts as failing if it's a real <see cref="ContentCheckStatus.Fail"/>, or it's
-    /// <see cref="ContentCheckStatus.NotEvaluated"/> and the rule as currently configured is set to
-    /// <see cref="ContentCheckNotEvaluatedPolicy.FailClosed"/>. The live rule's policy is used here
+    /// <see cref="ContentCheckStatus.NotEvaluated"/> and the check as currently configured is set to
+    /// <see cref="ContentCheckNotEvaluatedPolicy.FailClosed"/>. The live check's policy is used here
     /// rather than the snapshot stored on the result, so a policy edit made after the check last ran
     /// takes effect immediately instead of only after the content is re-checked. See
     /// docs/guard-spec.md's "NotEvaluatedPolicy decides whether a missed check counts as failing

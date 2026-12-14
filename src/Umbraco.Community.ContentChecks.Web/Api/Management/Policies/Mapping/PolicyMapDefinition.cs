@@ -13,14 +13,14 @@ public class PolicyMapDefinition : IMapDefinition
     public void DefineMaps(IUmbracoMapper mapper)
     {
         mapper.Define<ContentCheckPolicy, PolicyResponseModel>((_, _) => new PolicyResponseModel(), MapToResponse);
-        mapper.Define<ContentCheckPolicyRule, PolicyRuleModel>((_, _) => new PolicyRuleModel(), MapRuleToResponse);
+        mapper.Define<ContentCheckPolicyCheck, PolicyCheckModel>((_, _) => new PolicyCheckModel(), MapCheckToResponse);
 
         mapper.Define<PolicyRequestModel, ContentCheckPolicy>(
             (_, _) => new ContentCheckPolicy { Alias = string.Empty, Name = string.Empty, ContentTypeKey = Guid.Empty },
             MapFromRequest);
-        mapper.Define<PolicyRuleModel, ContentCheckPolicyRule>(
-            (_, _) => new ContentCheckPolicyRule { CheckAlias = string.Empty },
-            MapRuleFromRequest);
+        mapper.Define<PolicyCheckModel, ContentCheckPolicyCheck>(
+            (_, _) => new ContentCheckPolicyCheck { CheckTypeAlias = string.Empty },
+            MapCheckFromRequest);
     }
 
     // Umbraco.Code.MapAll
@@ -32,14 +32,14 @@ public class PolicyMapDefinition : IMapDefinition
         target.ContentTypeKey = source.ContentTypeKey;
         target.StartNodeKey = source.StartNodeKey;
         target.ParentFolderKey = source.ParentFolderKey;
-        target.Rules = context.MapEnumerable<ContentCheckPolicyRule, PolicyRuleModel>(source.Rules);
+        target.Checks = context.MapEnumerable<ContentCheckPolicyCheck, PolicyCheckModel>(source.Checks);
     }
 
     // Umbraco.Code.MapAll
-    private static void MapRuleToResponse(ContentCheckPolicyRule source, PolicyRuleModel target, MapperContext context)
+    private static void MapCheckToResponse(ContentCheckPolicyCheck source, PolicyCheckModel target, MapperContext context)
     {
         target.Key = source.Key;
-        target.CheckAlias = source.CheckAlias;
+        target.CheckTypeAlias = source.CheckTypeAlias;
         target.Name = source.Name;
         target.Config = source.Config.Config;
         target.RequirementLevel = source.RequirementLevel;
@@ -54,17 +54,17 @@ public class PolicyMapDefinition : IMapDefinition
         target.ContentTypeKey = source.ContentTypeKey;
         target.StartNodeKey = source.StartNodeKey;
         target.ParentFolderKey = source.ParentFolderKey;
-        target.Rules = context.MapEnumerable<PolicyRuleModel, ContentCheckPolicyRule>(source.Rules);
+        target.Checks = context.MapEnumerable<PolicyCheckModel, ContentCheckPolicyCheck>(source.Checks);
     }
 
     // Umbraco.Code.MapAll
-    private static void MapRuleFromRequest(PolicyRuleModel source, ContentCheckPolicyRule target, MapperContext context)
+    private static void MapCheckFromRequest(PolicyCheckModel source, ContentCheckPolicyCheck target, MapperContext context)
     {
-        // An empty key means the client is submitting a brand new rule -- generate its durable
+        // An empty key means the client is submitting a brand new check -- generate its durable
         // identity here rather than trusting a client-supplied one, but preserve whatever key an
-        // existing rule already carries so it stays matched to its past results across edits.
+        // existing check already carries so it stays matched to its past results across edits.
         target.Key = source.Key == Guid.Empty ? Guid.NewGuid() : source.Key;
-        target.CheckAlias = source.CheckAlias;
+        target.CheckTypeAlias = source.CheckTypeAlias;
         target.Name = source.Name;
         target.Config = new() { Config = source.Config };
         target.RequirementLevel = source.RequirementLevel;

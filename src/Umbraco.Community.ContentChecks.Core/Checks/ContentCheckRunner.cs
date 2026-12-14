@@ -13,13 +13,13 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 /// a check's output is reproducible is a cache/disclosure concern; whether it's cheap to run is
 /// what scheduling actually needs:
 /// <list type="number">
-/// <item>Every <c>Free</c> rule runs first, always.</item>
-/// <item>If any <c>Free</c> rule at <see cref="RequirementLevel.Mandatory"/> produced <see cref="ContentCheckStatus.Fail"/>,
-/// every <c>Metered</c> rule short-circuits straight to <see cref="ContentCheckNotEvaluatedReason.ShortCircuited"/>
+/// <item>Every <c>Free</c> check runs first, always.</item>
+/// <item>If any <c>Free</c> check at <see cref="RequirementLevel.Mandatory"/> produced <see cref="ContentCheckStatus.Fail"/>,
+/// every <c>Metered</c> check short-circuits straight to <see cref="ContentCheckNotEvaluatedReason.ShortCircuited"/>
 /// — no expensive call is made. This is a cost decision, not an enforcement one: a run never
 /// resolves who a failure blocks (see docs/guard-spec.md), so it short-circuits on how important a
-/// failing rule is declared to be, not on whether it would go on to block anyone.</item>
-/// <item>Otherwise every <c>Metered</c> rule runs, concurrently, up to a per-run cap.</item>
+/// failing check is declared to be, not on whether it would go on to block anyone.</item>
+/// <item>Otherwise every <c>Metered</c> check runs, concurrently, up to a per-run cap.</item>
 /// </list>
 /// </remarks>
 internal sealed class ContentCheckRunner : IContentCheckRunner
@@ -35,7 +35,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
     /// </summary>
     /// <param name="cache">The result cache.</param>
     /// <param name="eventAggregator">Publishes <see cref="ContentCheckReportCompletedNotification"/> after each run.</param>
-    /// <param name="markupProvider">Fetches markup for any <see cref="IMarkupContentCheck"/> rule — see docs/markup-checks-exploration.md §4.2.</param>
+    /// <param name="markupProvider">Fetches markup for any <see cref="IMarkupContentCheck"/> check — see docs/markup-checks-exploration.md §4.2.</param>
     public ContentCheckRunner(IContentCheckResultCache cache, IEventAggregator eventAggregator, IContentCheckMarkupProvider markupProvider)
     {
         _cache = cache;
@@ -46,15 +46,15 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
     /// <inheritdoc />
     public async Task<ContentCheckReport> RunAsync(ContentCheckRunRequest request, CancellationToken cancellationToken)
     {
-        var freeRules = request.Rules.Where(r => r.Check.Cost == ContentCheckCost.Free).ToList();
-        var meteredRules = request.Rules.Where(r => r.Check.Cost == ContentCheckCost.Metered).ToList();
+        var freeChecks = request.Checks.Where(r => r.CheckType.Cost == ContentCheckCost.Free).ToList();
+        var meteredChecks = request.Checks.Where(r => r.CheckType.Cost == ContentCheckCost.Metered).ToList();
 
-        // Fetched at most once per run, lazily -- only triggered the first time a rule that's
+        // Fetched at most once per run, lazily -- only triggered the first time a check that's
         // actually an IMarkupContentCheck runs (never eagerly here), and shared by every markup
-        // rule in this run via Lazy<Task<T>>'s own thread-safe caching. A page with no markup
-        // rules never fetches at all; a markup rule skipped by the mandatory-Free-failure
+        // check in this run via Lazy<Task<T>>'s own thread-safe caching. A page with no markup
+        // checks never fetches at all; a markup check skipped by the mandatory-Free-failure
         // short-circuit below never triggers it either (docs/markup-checks-exploration.md §4.2).
-        var markupFetch = request.Rules.Any(r => r.Check is IMarkupContentCheck)
+        var markupFetch = request.Checks.Any(r => r.CheckType is IMarkupContentCheck)
             ? new Lazy<Task<ContentCheckMarkupResult>>(() => _markupProvider.GetMarkupAsync(
                 new ContentCheckMarkupRequest
                 {
@@ -81,11 +81,11 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
                 return document;
             });
 
-        var entries = new List<ContentCheckReportEntry>(request.Rules.Count);
+        var entries = new List<ContentCheckReportEntry>(request.Checks.Count);
 
-        foreach (var rule in freeRules)
+        foreach (var check in freeChecks)
         {
-            entries.Add(await RunRuleAsync(rule, request, markupFetch, markupDocument, cancellationToken));
+            entries.Add(await RunCheckAsync(check, request, markupFetch, markupDocument, cancellationToken));
         }
 
         var mandatoryFreeFailure = entries.Any(e =>
@@ -93,12 +93,12 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
 
         if (mandatoryFreeFailure)
         {
-            entries.AddRange(meteredRules.Select(rule => new ContentCheckReportEntry
+            entries.AddRange(meteredChecks.Select(check => new ContentCheckReportEntry
             {
-                RuleKey = rule.RuleKey,
-                CheckAlias = rule.Check.Alias,
-                RequirementLevel = rule.RequirementLevel,
-                NotEvaluatedPolicy = rule.NotEvaluatedPolicy,
+                CheckKey = check.CheckKey,
+                CheckTypeAlias = check.CheckType.Alias,
+                RequirementLevel = check.RequirementLevel,
+                NotEvaluatedPolicy = check.NotEvaluatedPolicy,
                 Result = new ContentCheckResult
                 {
                     Status = ContentCheckStatus.NotEvaluated,
@@ -107,11 +107,11 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
                 },
             }));
         }
-        else if (meteredRules.Count > 0)
+        else if (meteredChecks.Count > 0)
         {
             using var throttle = new SemaphoreSlim(MaxConcurrentMeteredChecks);
-            var meteredEntries = await Task.WhenAll(meteredRules.Select(rule =>
-                RunThrottledRuleAsync(rule, request, markupFetch, markupDocument, throttle, cancellationToken)));
+            var meteredEntries = await Task.WhenAll(meteredChecks.Select(check =>
+                RunThrottledCheckAsync(check, request, markupFetch, markupDocument, throttle, cancellationToken)));
             entries.AddRange(meteredEntries);
         }
 
@@ -131,8 +131,8 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         return report;
     }
 
-    private async Task<ContentCheckReportEntry> RunThrottledRuleAsync(
-        ResolvedContentCheckRule rule,
+    private async Task<ContentCheckReportEntry> RunThrottledCheckAsync(
+        ResolvedContentCheck check,
         ContentCheckRunRequest request,
         Lazy<Task<ContentCheckMarkupResult>>? markupFetch,
         Lazy<Task<HtmlDocument>>? markupDocument,
@@ -142,7 +142,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         await throttle.WaitAsync(cancellationToken);
         try
         {
-            return await RunRuleAsync(rule, request, markupFetch, markupDocument, cancellationToken);
+            return await RunCheckAsync(check, request, markupFetch, markupDocument, cancellationToken);
         }
         finally
         {
@@ -150,14 +150,14 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         }
     }
 
-    private async Task<ContentCheckReportEntry> RunRuleAsync(
-        ResolvedContentCheckRule rule,
+    private async Task<ContentCheckReportEntry> RunCheckAsync(
+        ResolvedContentCheck check,
         ContentCheckRunRequest request,
         Lazy<Task<ContentCheckMarkupResult>>? markupFetch,
         Lazy<Task<HtmlDocument>>? markupDocument,
         CancellationToken cancellationToken)
     {
-        var cacheKey = BuildCacheKey(rule, request);
+        var cacheKey = BuildCacheKey(check, request);
 
         if (cacheKey is not null)
         {
@@ -166,10 +166,10 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
             {
                 return new ContentCheckReportEntry
                 {
-                    RuleKey = rule.RuleKey,
-                    CheckAlias = rule.Check.Alias,
-                    RequirementLevel = rule.RequirementLevel,
-                    NotEvaluatedPolicy = rule.NotEvaluatedPolicy,
+                    CheckKey = check.CheckKey,
+                    CheckTypeAlias = check.CheckType.Alias,
+                    RequirementLevel = check.RequirementLevel,
+                    NotEvaluatedPolicy = check.NotEvaluatedPolicy,
                     Result = cached,
                     Elapsed = TimeSpan.Zero,
                 };
@@ -180,7 +180,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         ContentCheckResult result;
         try
         {
-            result = rule.Check switch
+            result = check.CheckType switch
             {
                 IMarkupContentCheck markupCheck => await markupCheck.EvaluateAsync(
                     new ContentCheckMarkupContext
@@ -191,7 +191,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
                         Markup = await markupFetch!.Value,
                         Document = markupDocument!,
                     },
-                    rule.Config,
+                    check.Config,
                     cancellationToken),
                 IPropertyContentCheck propertyCheck => await propertyCheck.EvaluateAsync(
                     new ContentCheckContext
@@ -200,10 +200,10 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
                         Culture = request.Culture,
                         Segment = request.Segment,
                     },
-                    rule.Config,
+                    check.Config,
                     cancellationToken),
                 _ => throw new InvalidOperationException(
-                    $"Check '{rule.Check.Alias}' is neither an {nameof(IPropertyContentCheck)} nor an {nameof(IMarkupContentCheck)}."),
+                    $"Check '{check.CheckType.Alias}' is neither an {nameof(IPropertyContentCheck)} nor an {nameof(IMarkupContentCheck)}."),
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -225,17 +225,17 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
 
         return new ContentCheckReportEntry
         {
-            RuleKey = rule.RuleKey,
-            CheckAlias = rule.Check.Alias,
-            RequirementLevel = rule.RequirementLevel,
-            NotEvaluatedPolicy = rule.NotEvaluatedPolicy,
+            CheckKey = check.CheckKey,
+            CheckTypeAlias = check.CheckType.Alias,
+            RequirementLevel = check.RequirementLevel,
+            NotEvaluatedPolicy = check.NotEvaluatedPolicy,
             Result = result,
             Elapsed = stopwatch.Elapsed,
         };
     }
 
     /// <summary>
-    /// Builds the cache key for one rule against one snapshot, or <c>null</c> if the snapshot can't
+    /// Builds the cache key for one check against one snapshot, or <c>null</c> if the snapshot can't
     /// say when its content last changed — in which case it isn't cached at all, rather than being
     /// cached against something that doesn't actually track change.
     /// <para>
@@ -245,15 +245,15 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
     /// content.
     /// </para>
     /// </summary>
-    private static string? BuildCacheKey(ResolvedContentCheckRule rule, ContentCheckRunRequest request)
+    private static string? BuildCacheKey(ResolvedContentCheck check, ContentCheckRunRequest request)
     {
         if (request.Content.ContentStamp is not { } contentStamp)
         {
             return null;
         }
 
-        var assemblyVersion = rule.Check.GetType().Assembly.GetName().Version;
-        var configJson = rule.Config.Config?.GetRawText() ?? string.Empty;
+        var assemblyVersion = check.CheckType.GetType().Assembly.GetName().Version;
+        var configJson = check.Config.Config?.GetRawText() ?? string.Empty;
 
         return string.Join(
             '|',
@@ -261,7 +261,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
             request.Content.Key,
             request.Culture ?? string.Empty,
             request.Segment ?? string.Empty,
-            rule.Check.Alias,
+            check.CheckType.Alias,
             assemblyVersion,
             configJson);
     }

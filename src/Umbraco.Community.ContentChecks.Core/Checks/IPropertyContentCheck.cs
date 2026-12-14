@@ -11,7 +11,7 @@ public interface IPropertyContentCheck : IContentCheck
     /// Evaluates the check against a single content snapshot.
     /// </summary>
     /// <param name="context">The content being evaluated, plus culture/segment.</param>
-    /// <param name="config">The check's resolved configuration for this rule.</param>
+    /// <param name="config">The check type's resolved configuration for this check.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The evaluation result.</returns>
     Task<ContentCheckResult> EvaluateAsync(

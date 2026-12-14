@@ -3,18 +3,18 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Umbraco.Community.ContentChecks.Persistence.SqlServer.Migrations
+namespace Umbraco.Community.ContentChecks.Persistence.Sqlite.Migrations
 {
     /// <inheritdoc />
-    public partial class UmbracoCommunityContentChecks_AddContentCheckResultRuleKey : Migration
+    public partial class UmbracoCommunityContentChecks_AddContentCheckResultCheckKey : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<Guid>(
-                name: "RuleKey",
+                name: "CheckKey",
                 table: "umbracoCommunityContentChecksResult",
-                type: "uniqueidentifier",
+                type: "TEXT",
                 nullable: false,
                 defaultValue: Guid.Empty);
         }
@@ -23,7 +23,7 @@ namespace Umbraco.Community.ContentChecks.Persistence.SqlServer.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "RuleKey",
+                name: "CheckKey",
                 table: "umbracoCommunityContentChecksResult");
         }
     }

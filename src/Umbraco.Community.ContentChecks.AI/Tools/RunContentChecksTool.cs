@@ -52,7 +52,7 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// <inheritdoc />
     public override string Description =>
         "Runs every applicable content-check policy against a content item and returns a report " +
-        "(pass/warn/fail per rule, with feedback). Use this to validate content you've just " +
+        "(pass/warn/fail per check, with feedback). Use this to validate content you've just " +
         "generated or edited, and re-run it after fixing anything it flags. This tool enforces a " +
         "hard cap on how many times it will re-run for the same content item in a row -- once you " +
         "hit it, stop iterating and report the remaining issues to a human instead of calling this " +
@@ -97,7 +97,7 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
 
         var entries = report.Entries
             .Select(e => new RunContentChecksEntry(
-                CheckAlias: e.Entry.CheckAlias,
+                CheckTypeAlias: e.Entry.CheckTypeAlias,
                 RequirementLevel: e.Entry.RequirementLevel.ToString(),
                 Status: e.Entry.Result.Status.ToString(),
                 Message: e.Entry.Result.Message,
@@ -135,7 +135,7 @@ public record RunContentChecksResult(
 /// One check result within a run_content_checks report.
 /// </summary>
 public record RunContentChecksEntry(
-    string CheckAlias,
+    string CheckTypeAlias,
     string RequirementLevel,
     string Status,
     string Message,

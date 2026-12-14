@@ -75,7 +75,7 @@ public class PublishGateEndToEndTests : UmbracoIntegrationTest
     }
 
     [Test]
-    public async Task PublishGate_RequiresAFreshPassingReport_WhenTheRuleIsFailClosed()
+    public async Task PublishGate_RequiresAFreshPassingReport_WhenTheCheckIsFailClosed()
     {
         var pageType = ContentTypeBuilder.CreateSimpleContentType("page", "Page");
         var createTypeResult = await ContentTypeService.CreateAsync(pageType, Constants.Security.SuperUserKey);
@@ -86,11 +86,11 @@ public class PublishGateEndToEndTests : UmbracoIntegrationTest
             Alias = "required-title",
             Name = "Required title",
             ContentTypeKey = pageType.Key,
-            Rules =
+            Checks =
             [
-                new ContentCheckPolicyRule
+                new ContentCheckPolicyCheck
                 {
-                    CheckAlias = "required-property",
+                    CheckTypeAlias = "required-property",
                     Config = new ContentCheckConfig
                     {
                         Config = JsonSerializer.SerializeToElement(new { propertyAlias = PropertyAlias }),
@@ -111,9 +111,9 @@ public class PublishGateEndToEndTests : UmbracoIntegrationTest
         content.SetValue(PropertyAlias, "A real title");
         ContentService.Save(content);
 
-        // 1. Never checked yet -- a FailClosed Mandatory rule with no report at all must block.
+        // 1. Never checked yet -- a FailClosed Mandatory check with no report at all must block.
         var firstAttempt = await PublishAsync(content.Key);
-        Assert.That(firstAttempt.Success, Is.False, "Publishing with no check report at all should be blocked by the FailClosed rule.");
+        Assert.That(firstAttempt.Success, Is.False, "Publishing with no check report at all should be blocked by the FailClosed check.");
 
         // 2. Run checks for real (the same evaluation/persist steps the background run queue
         //    performs) against the content exactly as it stands right now.
@@ -151,18 +151,18 @@ public class PublishGateEndToEndTests : UmbracoIntegrationTest
             Alias = "required-title",
             Name = "Required title",
             ContentTypeKey = pageType.Key,
-            Rules =
+            Checks =
             [
-                new ContentCheckPolicyRule
+                new ContentCheckPolicyCheck
                 {
-                    CheckAlias = "required-property",
+                    CheckTypeAlias = "required-property",
                     Config = new ContentCheckConfig
                     {
                         Config = JsonSerializer.SerializeToElement(new { propertyAlias = PropertyAlias }),
                     },
                     RequirementLevel = RequirementLevel.Mandatory,
-                    // Default -- most rules will be left at this. If a no-op save invalidates the
-                    // stamp, a FailOpen rule's real Fail becomes invisible to the gate entirely.
+                    // Default -- most checks will be left at this. If a no-op save invalidates the
+                    // stamp, a FailOpen check's real Fail becomes invisible to the gate entirely.
                     NotEvaluatedPolicy = ContentCheckNotEvaluatedPolicy.FailOpen,
                 },
             ],
@@ -206,7 +206,7 @@ public class PublishGateEndToEndTests : UmbracoIntegrationTest
 
     /// <summary>
     /// Second diagnostic: what if the content was edited (a real value change, not a no-op save)
-    /// after the last check run, and the rule is left at the default FailOpen? A real, still-true
+    /// after the last check run, and the check is left at the default FailOpen? A real, still-true
     /// Fail becomes invisible once the report goes stale, and FailOpen -- the default -- doesn't
     /// require a fresh report to let a publish through. If this is what the editor hit, it's
     /// working exactly as designed, just surprising if they don't know FailOpen is the default.
@@ -222,11 +222,11 @@ public class PublishGateEndToEndTests : UmbracoIntegrationTest
             Alias = "required-title",
             Name = "Required title",
             ContentTypeKey = pageType.Key,
-            Rules =
+            Checks =
             [
-                new ContentCheckPolicyRule
+                new ContentCheckPolicyCheck
                 {
-                    CheckAlias = "required-property",
+                    CheckTypeAlias = "required-property",
                     Config = new ContentCheckConfig
                     {
                         Config = JsonSerializer.SerializeToElement(new { propertyAlias = PropertyAlias }),
@@ -285,8 +285,8 @@ public class PublishGateEndToEndTests : UmbracoIntegrationTest
             ContentKey = content.Key,
             ContentStamp = report.ContentStamp,
             Path = entry.Path,
-            CheckAlias = entry.Entry.CheckAlias,
-            RuleKey = entry.Entry.RuleKey,
+            CheckTypeAlias = entry.Entry.CheckTypeAlias,
+            CheckKey = entry.Entry.CheckKey,
             Result = entry.Entry.Result,
             RanAtUtc = ranAtUtc,
         }).ToList();

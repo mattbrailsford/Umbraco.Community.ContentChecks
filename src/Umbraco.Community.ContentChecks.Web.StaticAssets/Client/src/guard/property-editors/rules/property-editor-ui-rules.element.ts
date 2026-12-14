@@ -11,7 +11,7 @@ const elementName = "content-checks-guard-property-editor-ui-rules";
 /**
  * Property editor UI wrapping the rules editor, so a guard's rules are just another
  * `<umb-property>` in the same dataset as the start node -- getting property-layout spacing and
- * labeling for free instead of a bespoke box. Mirrors the policy rules property editor UI.
+ * labeling for free instead of a bespoke box. Mirrors the policy checks property editor UI.
  */
 @customElement(elementName)
 export class ContentChecksGuardPropertyEditorUiRulesElement extends UmbLitElement implements UmbPropertyEditorUiElement {

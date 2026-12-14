@@ -1,27 +1,27 @@
 import { css, customElement, html, state } from "@umbraco-cms/backoffice/external/lit";
 import { UmbModalBaseElement } from "@umbraco-cms/backoffice/modal";
 import type {
-    ContentChecksRuleConfigEditorModalData,
-    ContentChecksRuleConfigEditorModalValue,
-} from "./rule-config-editor-modal.token.js";
-import type { ContentChecksPolicyRuleModel } from "../../types.js";
+    ContentChecksCheckConfigEditorModalData,
+    ContentChecksCheckConfigEditorModalValue,
+} from "./check-config-editor-modal.token.js";
+import type { ContentChecksPolicyCheckModel } from "../../types.js";
 import "../../../core/components/model-editor/model-editor.element.js";
 
-const elementName = "content-checks-rule-config-editor-modal";
+const elementName = "content-checks-check-config-editor-modal";
 
 @customElement(elementName)
-export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseElement<
-    ContentChecksRuleConfigEditorModalData,
-    ContentChecksRuleConfigEditorModalValue
+export class ContentChecksCheckConfigEditorModalElement extends UmbModalBaseElement<
+    ContentChecksCheckConfigEditorModalData,
+    ContentChecksCheckConfigEditorModalValue
 > {
     @state()
     private _name = "";
 
     @state()
-    private _requirementLevel: ContentChecksPolicyRuleModel["requirementLevel"] = "Recommended";
+    private _requirementLevel: ContentChecksPolicyCheckModel["requirementLevel"] = "Recommended";
 
     @state()
-    private _notEvaluatedPolicy: ContentChecksPolicyRuleModel["notEvaluatedPolicy"] = "FailOpen";
+    private _notEvaluatedPolicy: ContentChecksPolicyCheckModel["notEvaluatedPolicy"] = "FailOpen";
 
     @state()
     private _configModel: Record<string, unknown> = {};
@@ -29,11 +29,11 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
     override connectedCallback() {
         super.connectedCallback();
 
-        if (this.data?.existingRule) {
-            this._name = this.data.existingRule.name ?? "";
-            this._requirementLevel = this.data.existingRule.requirementLevel;
-            this._notEvaluatedPolicy = this.data.existingRule.notEvaluatedPolicy;
-            this._configModel = this.data.existingRule.config ? { ...this.data.existingRule.config } : {};
+        if (this.data?.existingCheck) {
+            this._name = this.data.existingCheck.name ?? "";
+            this._requirementLevel = this.data.existingCheck.requirementLevel;
+            this._notEvaluatedPolicy = this.data.existingCheck.notEvaluatedPolicy;
+            this._configModel = this.data.existingCheck.config ? { ...this.data.existingCheck.config } : {};
         }
     }
 
@@ -42,11 +42,11 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
     }
 
     #onRequirementLevelChange(e: Event) {
-        this._requirementLevel = (e.target as HTMLSelectElement).value as ContentChecksPolicyRuleModel["requirementLevel"];
+        this._requirementLevel = (e.target as HTMLSelectElement).value as ContentChecksPolicyCheckModel["requirementLevel"];
     }
 
     #onNotEvaluatedPolicyChange(e: Event) {
-        this._notEvaluatedPolicy = (e.target as HTMLSelectElement).value as ContentChecksPolicyRuleModel["notEvaluatedPolicy"];
+        this._notEvaluatedPolicy = (e.target as HTMLSelectElement).value as ContentChecksPolicyCheckModel["notEvaluatedPolicy"];
     }
 
     #onConfigChange(e: CustomEvent<{ model: Record<string, unknown> }>) {
@@ -54,18 +54,18 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
     }
 
     #onSubmit() {
-        const rule: ContentChecksPolicyRuleModel = {
-            // Preserve an existing rule's identity across an edit -- crypto.randomUUID() only for
-            // a genuinely new rule, so results already stored against it stay matched.
-            key: this.data?.existingRule?.key ?? crypto.randomUUID(),
-            checkAlias: this.data!.checkType.alias,
+        const check: ContentChecksPolicyCheckModel = {
+            // Preserve an existing check's identity across an edit -- crypto.randomUUID() only for
+            // a genuinely new check, so results already stored against it stay matched.
+            key: this.data?.existingCheck?.key ?? crypto.randomUUID(),
+            checkTypeAlias: this.data!.checkType.alias,
             name: this._name.trim() || null,
             requirementLevel: this._requirementLevel,
             notEvaluatedPolicy: this._notEvaluatedPolicy,
             config: Object.keys(this._configModel).length > 0 ? this._configModel : null,
         };
 
-        this.value = { rule };
+        this.value = { check };
         this.modalContext?.submit();
     }
 
@@ -74,9 +74,9 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
     }
 
     override render() {
-        const isEditing = !!this.data?.existingRule;
+        const isEditing = !!this.data?.existingCheck;
         const checkType = this.data?.checkType;
-        const headline = isEditing ? `Edit ${checkType?.name ?? "Rule"}` : `Configure ${checkType?.name ?? "Rule"}`;
+        const headline = isEditing ? `Edit ${checkType?.name ?? "Check"}` : `Configure ${checkType?.name ?? "Check"}`;
 
         return html`
             <umb-body-layout headline=${headline}>
@@ -84,7 +84,7 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
                     <uui-box headline="General">
                         <umb-property-layout
                             label="Name"
-                            description="An optional display title for this rule, e.g. &quot;Meta description required&quot;. Falls back to the check's own name when left blank."
+                            description="An optional display title for this check, e.g. &quot;Meta description required&quot;. Falls back to the check type's name when left blank."
                         >
                             <div slot="editor">
                                 <uui-input
@@ -114,7 +114,7 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
 
                         <umb-property-layout
                             label="If not evaluated"
-                            description="How to treat this rule if the check could not be evaluated."
+                            description="How to treat this check if it could not be evaluated."
                         >
                             <div slot="editor">
                                 <uui-select
@@ -175,10 +175,10 @@ export class ContentChecksRuleConfigEditorModalElement extends UmbModalBaseEleme
     ];
 }
 
-export { ContentChecksRuleConfigEditorModalElement as element };
+export { ContentChecksCheckConfigEditorModalElement as element };
 
 declare global {
     interface HTMLElementTagNameMap {
-        [elementName]: ContentChecksRuleConfigEditorModalElement;
+        [elementName]: ContentChecksCheckConfigEditorModalElement;
     }
 }
