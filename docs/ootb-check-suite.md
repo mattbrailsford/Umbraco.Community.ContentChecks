@@ -68,7 +68,7 @@ From the earlier discussion, now backed by research:
   1. Inside the content area → editor.
   2. Outside the content area, but matches a value on this content item (a picked image, link or node) → editor.
   3. Anything else → template.
-- **Content area, found automatically:** `<main>`, then `[role="main"]`, then the whole page. When no main area is found, that goes to the log only, like template failures, never to editors (agreed with the results redesign 14-12-2026).
+- **Content area, found automatically:** `<main>`, then `[role="main"]`. If neither exists there is no content area, and only elements that match a field count as the editor's (changed after the Wave 1 spike: treating the whole page as content would blame editors for every template problem). When no main area is found, that goes to the log only, like template failures, never to editors (agreed with the results redesign 14-12-2026).
 - **Settings (site level, overridable per check):** an include selector (default `main`) and exclude selectors (default `header, footer, nav, [data-contentchecks-ignore]`).
 - **Opt-out attribute:** `data-contentchecks-ignore` on any element skips it and its children. Silktide (`data-silktide="ignore"`) and Siteimprove (`SI-CONTENT-NO`) both ship this, so developers will expect it.
 - **Template failures are dropped and logged — Decided 14-12-2026.** They never reach the result, the editor UI or the stored results, and they don't affect the check's status. They go to the Umbraco log at `Information` level as one entry per content item per run (not one per element), listing each failure's check, criterion and element location, plus the content key and culture. That keeps a template problem repeated on every page from flooding the log. Attribution still matters: without it, a template problem would land on the editor.
@@ -89,16 +89,13 @@ Siteimprove and Silktide skip header, footer and navigation automatically for re
 
 ### 3.4 Language-aware word lists
 
-Several criteria use phrase lists: generic link text, alt-text prefixes ("image of", "billede af"), placeholder text, banned terms. Lists are **per culture**. Admins can add to them. The check picks the list from the content's culture.
+Several criteria use phrase lists: generic link text, alt-text prefixes ("image of", "billede af"), placeholder text, banned terms. Lists are **per culture**. The check picks the list from the content's culture.
 
-**Decided 14-12-2026: ship English and Danish, and let admins keep a list for every installed language.**
-- **One list per installed language.** The settings show a list for each language set up in Umbraco (Settings > Languages). English and Danish lists start filled with the built-in phrases; the rest start empty. Admins can add to or remove from any of them.
-- **Picking a list:** use the content's culture. If its list is empty, follow that language's own fallback language in Umbraco, then English. So a site that sets Norwegian to fall back to Danish gets Danish phrases until it fills in Norwegian ones.
-- **Match on the full culture first, then the language** (`da-DK`, then `da`), so regional variants share a list unless an admin splits them.
-- **Built-in lists ship in code and update with the package.** Admins' changes are stored as additions and removals on top, so a package update still delivers new built-in phrases.
-- **To settle when building:**
-  - **Where lists live.** Check settings belong to one configured check in one policy, so storing lists there repeats them in every policy. A shared site-level list per topic, with optional per-check additions, is likely better.
-  - **The settings editor.** Check settings use Umbraco property editor UIs, and none fits a "list per installed language," so this needs a small custom one.
+**Decided 14-12-2026 (revised the same day in the Wave 1 design): lists are files, not settings.**
+- **Built-in lists are embedded files**, one per language. English and Danish ship first; new languages come by pull request.
+- **A site can add its own file** per culture in a folder on disk, to add or remove phrases. No editing screen: a screen only for languages the package doesn't ship isn't worth it.
+- **Picking a list:** full culture first, then the language (`da-DK`, then `da`), then that language's fallback language in Umbraco, then English.
+- **Built-in lists update with the package;** a site file only adds or removes on top.
 - More built-in languages can come later as contributions.
 
 ### 3.5 Where each check gets its data
@@ -119,6 +116,7 @@ Duplicate titles, duplicate descriptions, near-duplicate pages and orphan pages 
 **Decided 14-12-2026: in scope later, built on what Umbraco already has, not our own index.**
 - **Duplicate titles and descriptions:** query Examine (Umbraco's search index) from the item being checked: "does another published page in this culture have this value?"
 - **Orphan pages:** ask Umbraco's reference tracking whether anything links to this item.
+- **Content shown from another page:** an article card on a listing whose problem belongs to the article. Wave 1 shows it on the listing as a suggestion only (never blocks). Later, trace it to its source page with reference tracking and report it there.
 - **Near-duplicate body text:** likely out of reach without our own index. Revisit only if asked for.
 - **Not verified yet:** whether the default indexes hold the right fields (SEO title and description are often custom properties), and whether reference tracking covers rich text links, pickers and blocks. Start with a small spike.
 - Planned for Wave 4 (§6).
@@ -160,7 +158,7 @@ public interface IContentCheckCriterion<TItem, TConfig>
 - **Item shapes become public API.** Once released, changing what a "link" or "image" carries is a breaking change under semver. Add properties freely; never remove or rename them within a major.
 - **Cross-topic criteria don't fit.** A criterion about images inside links belongs to one topic and reads that topic's items only. If that becomes common, a topic could expose related items, but not in v1.
 - **Status is the criterion's default, the admin's choice.** The topic rolls up its criterion results into one result, using the worst status, and lists each criterion result with its criterion.
-- **Warn never blocks, whatever the requirement level.** The publish gate only blocks on `Fail` (or `NotEvaluated` set to fail closed). The results redesign now matches: Must fix = `Fail` on a Mandatory check; `Warn` on any check is a Suggestion (agreed 14-12-2026). So a Mandatory Headings topic can hold warn-level criteria like "more than one H1" without making them Must fix.
+- **Warn never blocks, whatever the requirement level.** The publish gate only considers `Fail` (or `NotEvaluated` set to fail closed), and even then only blocks when the Guard resolves `Block` for that user at the check's requirement level; Mandatory on its own blocks nothing. The results redesign now matches: Must fix = `Fail` on a Mandatory check; `Warn` on any check is a Suggestion (agreed 14-12-2026). So a Mandatory Headings topic can hold warn-level criteria like "more than one H1" without making them Must fix.
 - **Results UI in Wave 1:** the redesign's "Show details" table needs a criterion column, and its tab badge will count one row per criterion. Both agreed as Wave 1 work, no redesign change now.
 
 **Rollout:**
