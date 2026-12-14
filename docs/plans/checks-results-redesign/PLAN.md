@@ -30,7 +30,7 @@
 
 ## Server: the summary
 
-- [ ] **T5** - story: SUM-1 (all), SUM-2 (all). Add internal `IContentCheckSummaryBuilder` and `ContentCheckSummaryBuilder` in `src/Umbraco.Community.ContentChecks.Web/Summary/`: state (R1), dropped results (R2), Must fix and Suggestions by live level (R3, SPEC guess 1), Warn as a suggestion on any level, `passedCount`, `notEvaluatedCount` (SPEC guess 6), `blocksPublish` (SPEC R11: couldn't be checked, fail closed, and the Guard resolves Block for the current user at the check's level; reuse `IGuardResolutionService` or the gate service), `totalCount`, `checkedAtUtc` and `isStale` (R9, SPEC guess 4). Rows are unmerged for now, one per result. Specs in `tests/Umbraco.Test.ContentChecks.Unit/Summary/` (`CheckSummaryStateTests.cs` for SUM-1, `CheckSummaryListsTests.cs` for SUM-2), activated from pending.
+- [x] **T5** - story: SUM-1 (all), SUM-2 (all). Add internal `IContentCheckSummaryBuilder` and `ContentCheckSummaryBuilder` in `src/Umbraco.Community.ContentChecks.Web/Summary/`: state (R1), dropped results (R2), Must fix and Suggestions by live level (R3, SPEC guess 1), Warn as a suggestion on any level, `passedCount`, `notEvaluatedCount` (SPEC guess 6), `blocksPublish` (SPEC R11: couldn't be checked, fail closed, and the Guard resolves Block for the current user at the check's level; reuse `IGuardResolutionService` or the gate service), `totalCount`, `checkedAtUtc` and `isStale` (R9, SPEC guess 4). Rows are unmerged for now, one per result. Specs in `tests/Umbraco.Test.ContentChecks.Unit/Summary/` (`CheckSummaryStateTests.cs` for SUM-1, `CheckSummaryListsTests.cs` for SUM-2), activated from pending.
   Acceptance: SUM-1 and SUM-2 specs go green.
   depends-on: T2
 

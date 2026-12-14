@@ -21,3 +21,6 @@
 - **14-12-2026** Multi-H1 failure left with no Instruction (CORE-1 AC covers only no H1); SUM-3 falls back to check name (feature-build, task 3, agent)
 - **14-12-2026** RequiredPropertyCheck uses the raw alias in the text (Add a pageTitle for alias pageTitle); interim until check suite replaces it (feature-build, task 3, agent)
 - **14-12-2026** The AI rubric check can't give model advice: the Umbraco.AI Decision API (18.9) answers with a probability only. Instead the check has an optional admin setting "Instruction for editors" (fallback "Rewrite this to meet the rubric below."), and results get a generic Guidance field that the rubric check fills with its rubric text on fail, so editors can always see it. (feature-build, task 4, user)
+- **14-12-2026** blocksPublish asks IGuardResolutionService for each fail-closed check that is NotEvaluated or has no fresh result; real Fails never count (SPEC R11) (feature-build, task 5, agent)
+- **14-12-2026** NeverChecked is decided after dropping results whose check no longer resolves (feature-build, task 5, agent)
+- **14-12-2026** Current stamp taken from the content as the publish gate does; the missed-check rule and PathKey are copied from the gate, share later (feature-build, task 5, agent)
