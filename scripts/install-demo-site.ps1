@@ -1,8 +1,9 @@
 #!/usr/bin/env pwsh
 # Demo Site Setup Script (PowerShell)
 # Generates a disposable Umbraco demo site (in the gitignored demos/ folder) that
-# project-references the local Umbraco.Community.ContentChecks.Core, so the
-# ContentChecksComposer auto-registers Content Checks. Mirrors the Umbraco.AI demo-site approach.
+# project-references the local Content Checks projects (Core, Web, StaticAssets, Persistence,
+# Persistence.Sqlite and AI), with Umbraco.AI set up so the AI rubric check and the Copilot
+# agent tools work. Mirrors the Umbraco.AI demo-site approach.
 
 param(
     [switch]$SkipTemplateInstall,
@@ -80,17 +81,74 @@ if ($cleanVersion) {
 }
 Pop-Location
 
-Write-Host "Adding project reference to Umbraco.Community.ContentChecks.Core..."
-dotnet add "$demoSiteDir/Umbraco.Community.ContentChecks.DemoSite.csproj" reference `
-    "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj"
+# Fixed UserSecretsId, shared with the Umbraco.AI demo site, so the AI API keys already saved
+# there are reused and survive demo recreations. Keys never go in this repo.
+$userSecretsId = 'd4e8f2a1-6b3c-4e5f-9a8b-7c2d1e4f3a6b'
+$csprojPath = "$demoSiteDir/Umbraco.Community.ContentChecks.DemoSite.csproj"
+Write-Host "Setting UserSecretsId ($userSecretsId)..."
+$csproj = Get-Content $csprojPath -Raw
+$csproj = ([regex]'</PropertyGroup>').Replace($csproj, "    <UserSecretsId>$userSecretsId</UserSecretsId>`n  </PropertyGroup>", 1)
+Set-Content -Path $csprojPath -Value $csproj -NoNewline
+
+# EF Core at the version the Persistence projects build against. Without a direct reference the
+# demo restores a lower version and fails at runtime (not build time) loading Persistence.Sqlite's
+# EF Core dependency.
+$efMatch = Select-String -Path $packagesProps -Pattern 'Include="Microsoft\.EntityFrameworkCore\.Design" Version="([^"]+)"' | Select-Object -First 1
+$efVersion = $efMatch.Matches[0].Groups[1].Value
+Write-Host "Adding EF Core ($efVersion)..."
+dotnet add $csprojPath package Microsoft.EntityFrameworkCore --version $efVersion
+dotnet add $csprojPath package Microsoft.EntityFrameworkCore.Relational --version $efVersion
+
+# Umbraco.AI. TypeSafe is the decision provider the AI rubric check needs; Anthropic and the
+# Copilot workspace are for trying the Content Checks agent tools.
+Write-Host "Adding Umbraco.AI packages..."
+foreach ($pkg in 'Umbraco.AI', 'Umbraco.AI.TypeSafe', 'Umbraco.AI.Anthropic', 'Umbraco.AI.Agent.Copilot.Workspace') {
+    dotnet add $csprojPath package $pkg --version "$versionMajor.*"
+}
+
+# Seed the AI connections, profiles and agent on first startup (keys from user secrets).
+Copy-Item "$ScriptDir/templates/ContentChecksAISeedData.cs" "$demoSiteDir/ContentChecksAISeedData.cs"
+
+# Turn on Umbraco.AI's experimental Decision capability, which the AI rubric check uses.
+# Without it, decision profiles can't be created.
+$devSettingsPath = "$demoSiteDir/appsettings.Development.json"
+$devSettings = Get-Content $devSettingsPath -Raw | ConvertFrom-Json -AsHashtable
+if (-not $devSettings.ContainsKey('Umbraco')) { $devSettings['Umbraco'] = @{} }
+if (-not $devSettings['Umbraco'].ContainsKey('AI')) { $devSettings['Umbraco']['AI'] = @{} }
+if (-not $devSettings['Umbraco']['AI'].ContainsKey('Experimental')) { $devSettings['Umbraco']['AI']['Experimental'] = @{} }
+$devSettings['Umbraco']['AI']['Experimental']['Decision'] = $true
+$devSettings | ConvertTo-Json -Depth 20 | Set-Content -Path $devSettingsPath
+
+$ccProjects = @(
+    "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj",
+    "src/Umbraco.Community.ContentChecks.Web/Umbraco.Community.ContentChecks.Web.csproj",
+    "src/Umbraco.Community.ContentChecks.Web.StaticAssets/Umbraco.Community.ContentChecks.Web.StaticAssets.csproj",
+    "src/Umbraco.Community.ContentChecks.Persistence/Umbraco.Community.ContentChecks.Persistence.csproj",
+    "src/Umbraco.Community.ContentChecks.Persistence.Sqlite/Umbraco.Community.ContentChecks.Persistence.Sqlite.csproj",
+    "src/Umbraco.Community.ContentChecks.AI/Umbraco.Community.ContentChecks.AI.csproj"
+)
+Write-Host "Adding project references to the Content Checks projects..."
+dotnet add $csprojPath reference @ccProjects
 
 Write-Host "Creating local solution '$localSln'..."
 dotnet new sln -n "Umbraco.Community.ContentChecks.local" --format slnx --force | Out-Null
-dotnet sln $localSln add `
-    "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj" `
+dotnet sln $localSln add @ccProjects `
+    "src/Umbraco.Community.ContentChecks.Persistence.SqlServer/Umbraco.Community.ContentChecks.Persistence.SqlServer.csproj" `
     "tests/Umbraco.Test.ContentChecks.Unit/Umbraco.Test.ContentChecks.Unit.csproj" `
     "tests/Umbraco.Test.ContentChecks.Integration/Umbraco.Test.ContentChecks.Integration.csproj" `
-    "$demoSiteDir/Umbraco.Community.ContentChecks.DemoSite.csproj" | Out-Null
+    $csprojPath | Out-Null
+
+# Warn (without printing any values) if the AI keys aren't in the shared secrets store yet.
+$secretsList = (dotnet user-secrets list --id $userSecretsId 2>$null) -join "`n"
+$missingKeys = @('Umbraco:AI:Secrets:AnthropicApiKey', 'Umbraco:AI:Secrets:TypeSafeApiKey') |
+    Where-Object { $secretsList -notmatch "(?m)^$([regex]::Escape($_)) = " }
 
 Write-Host ""
 Write-Host "Setup Complete! Solution: $localSln  |  Demo site: $demoSiteDir  |  admin@example.com / password1234"
+if ($missingKeys) {
+    Write-Host ""
+    Write-Host "AI keys not found in user secrets. The AI features need them:"
+    foreach ($key in $missingKeys) {
+        Write-Host "  dotnet user-secrets set `"$key`" `"<key>`" --id $userSecretsId"
+    }
+}
