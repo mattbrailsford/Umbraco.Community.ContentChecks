@@ -1,30 +1,42 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Umbraco.Community.ContentChecks.Web.Api.Common.Controllers;
+using Umbraco.Community.ContentChecks.Web.Api.Common.Routing;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Models;
+using Umbraco.Community.ContentChecks.Web.Authorization;
 using Umbraco.Community.ContentChecks.Web.Runs;
 
 namespace Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Controllers;
 
 /// <summary>
 /// Controller to start a run — one or more content items, checked in the background. A single
-/// content key is just the N=1 case of the same mechanism, not a separate endpoint.
+/// content key is just the N=1 case of the same mechanism, not a separate endpoint. Section access
+/// is checked in the action, not by a policy on the class, because a Browse-only user may start a
+/// run for the one document they can browse.
 /// </summary>
 [ApiVersion("1.0")]
-public class StartEvaluationController : EvaluationControllerBase
+[ApiExplorerSettings(GroupName = Constants.ManagementApi.Feature.Evaluation.GroupName)]
+[ContentChecksVersionedManagementApiRoute(Constants.ManagementApi.Feature.Evaluation.RouteSegment)]
+public class StartEvaluationController : ContentChecksApiControllerBase
 {
     private readonly IContentCheckRunTracker _tracker;
     private readonly IContentCheckRunQueue _queue;
+    private readonly IAuthorizationService _authorizationService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StartEvaluationController"/> class.
     /// </summary>
     /// <param name="tracker">The live-run registry.</param>
     /// <param name="queue">Queues a newly-started run for the background worker.</param>
-    public StartEvaluationController(IContentCheckRunTracker tracker, IContentCheckRunQueue queue)
+    /// <param name="authorizationService">Checks who may start the run.</param>
+    public StartEvaluationController(
+        IContentCheckRunTracker tracker, IContentCheckRunQueue queue, IAuthorizationService authorizationService)
     {
         _tracker = tracker;
         _queue = queue;
+        _authorizationService = authorizationService;
     }
 
     /// <summary>
@@ -38,7 +50,8 @@ public class StartEvaluationController : EvaluationControllerBase
     [MapToApiVersion("1.0")]
     [ProducesResponseType(typeof(StartEvaluationResponseModel), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    public IActionResult StartEvaluation(StartEvaluationRequestModel requestModel)
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> StartEvaluation(StartEvaluationRequestModel requestModel)
     {
         if (requestModel.ContentKeys.Count == 0)
         {
@@ -51,6 +64,11 @@ public class StartEvaluationController : EvaluationControllerBase
         {
             var detail = $"A single run is capped at {Constants.ManagementApi.Feature.Evaluation.MaxBatchSize} content items.";
             return BadRequest(CreateProblemDetails("Too many content keys", detail));
+        }
+
+        if (!await ContentChecksRunAccess.CanAccessAsync(_authorizationService, User, requestModel.ContentKeys))
+        {
+            return Forbid();
         }
 
         var run = _tracker.StartRun(requestModel.ContentKeys);

@@ -35,19 +35,35 @@ internal sealed class ContentChecksDocumentBrowseHandler : AuthorizationHandler<
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context, ContentChecksDocumentBrowseRequirement requirement)
     {
-        if (context.Resource is not HttpContext httpContext
-            || httpContext.Request.RouteValues[ContentKeyRouteValue] is not { } rawKey
-            || !Guid.TryParse(rawKey.ToString(), out var contentKey)
+        if (!TryGetContentKey(context.Resource, out var contentKey)
             || !_authorizationHelper.TryGetUmbracoUser(context.User, out IUser? user))
         {
             return;
         }
 
-        // The CMS answers "not denied" for a key it can't find, so an unknown document still
-        // reaches the controller's own 404 and the 403 never tells a caller whether a key exists.
+        // The CMS's check treats a key it can't find as not denied, so an unknown key passes here
+        // and reaches the controller's own 404 for every caller, while a real document the caller
+        // can't browse is a 403.
         if (!await _contentPermissionAuthorizer.IsDeniedAsync(user, contentKey, ActionBrowse.ActionLetter))
         {
             context.Succeed(requirement);
+        }
+    }
+
+    // The resource is a document key when a caller checks one directly (a run's key from a request
+    // body or the hub), or the request when the key is in the route.
+    private static bool TryGetContentKey(object? resource, out Guid contentKey)
+    {
+        switch (resource)
+        {
+            case Guid key:
+                contentKey = key;
+                return true;
+            case HttpContext httpContext when httpContext.Request.RouteValues[ContentKeyRouteValue] is { } rawKey:
+                return Guid.TryParse(rawKey.ToString(), out contentKey);
+            default:
+                contentKey = default;
+                return false;
         }
     }
 }

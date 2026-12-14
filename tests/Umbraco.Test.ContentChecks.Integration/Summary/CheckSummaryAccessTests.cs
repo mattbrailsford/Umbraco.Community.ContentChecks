@@ -1,6 +1,8 @@
 // SUM-5 — Editors can see and run checks on pages they can browse
 using System.Linq.Expressions;
 using System.Net;
+using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -18,6 +20,7 @@ using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Web.Api.Management.CheckResults.Controllers;
+using Umbraco.Community.ContentChecks.Web.Runs;
 
 namespace Umbraco.Community.ContentChecks.Tests.Integration.Summary;
 
@@ -91,6 +94,67 @@ public class CheckSummaryAccessTests
         /// <summary>A user with the Content Checks section but no Browse permission at all.</summary>
         protected Task AuthenticateSectionOnlyAsync() => AuthenticateAsync([ContentChecksConstants.Sections.ContentChecks], withBrowse: false);
 
+        /// <summary>A user with the Content section and no Browse permission, and no Content Checks section.</summary>
+        protected Task AuthenticateNoBrowseAsync() => AuthenticateAsync([Constants.Applications.Content], withBrowse: false);
+
+        protected static string RunHubUrl => Web.Constants.ManagementApi.RunHubPath;
+
+        /// <summary>
+        /// Starts a run for the given keys through the run tracker, bypassing the endpoint.
+        /// </summary>
+        protected Guid StartRunDirectly(params Guid[] contentKeys)
+            => GetRequiredService<IContentCheckRunTracker>().StartRun(contentKeys).RunId;
+
+        /// <summary>
+        /// Joins a run on the run hub as <c>Client</c>'s user over SignalR's long-polling transport,
+        /// written out as raw HTTP because the test project has no SignalR client. Returns the names
+        /// of the messages the hub pushed and the error its JoinRun answer carried, if any.
+        /// </summary>
+        protected async Task<(List<string> Messages, string? Error)> JoinRunAsync(Guid runId)
+        {
+            const char separator = '\u001e';
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+
+            var negotiate = await Client.PostAsync($"{RunHubUrl}/negotiate?negotiateVersion=1", null, cts.Token);
+            Assert.That(negotiate.StatusCode, Is.EqualTo(HttpStatusCode.OK), "negotiate");
+            using var negotiated = JsonDocument.Parse(await negotiate.Content.ReadAsStringAsync(cts.Token));
+            var transportUrl = $"{RunHubUrl}?id={Uri.EscapeDataString(negotiated.RootElement.GetProperty("connectionToken").GetString()!)}";
+
+            async Task SendAsync(string json)
+                => (await Client.PostAsync(transportUrl, new StringContent(json + separator, Encoding.UTF8), cts.Token)).EnsureSuccessStatusCode();
+
+            await SendAsync("{\"protocol\":\"json\",\"version\":1}");
+            await SendAsync($"{{\"type\":1,\"invocationId\":\"1\",\"target\":\"JoinRun\",\"arguments\":[\"{runId}\"]}}");
+
+            var messages = new List<string>();
+            string? error = null;
+            while (!cts.IsCancellationRequested)
+            {
+                var poll = await Client.GetAsync(transportUrl, cts.Token);
+                if (poll.StatusCode != HttpStatusCode.OK)
+                {
+                    continue;
+                }
+
+                foreach (var frame in (await poll.Content.ReadAsStringAsync(cts.Token)).Split(separator, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    using var message = JsonDocument.Parse(frame);
+                    var type = message.RootElement.TryGetProperty("type", out var t) ? t.GetInt32() : 0;
+                    if (type == 1)
+                    {
+                        messages.Add(message.RootElement.GetProperty("target").GetString()!);
+                    }
+                    else if (type == 3)
+                    {
+                        error = message.RootElement.TryGetProperty("error", out var e) ? e.GetString() : null;
+                        return (messages, error);
+                    }
+                }
+            }
+
+            throw new TimeoutException("The hub never answered JoinRun.");
+        }
+
         /// <summary>
         /// A saved "Home" page with a Mandatory "required title" check on its type.
         /// </summary>
@@ -153,16 +217,14 @@ public class CheckSummaryAccessTests
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
 
-            // T10: authenticate Client as a user with Browse on Document and no Content Checks section.
+            await AuthenticateBrowseOnlyAsync();
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void TheRunStarts()
+        public async Task TheRunStarts()
         {
-            // var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
-            // Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-            Assert.Fail("Pending: POST evaluation for the one document as a Browse-only user returns 201");
+            var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), await response.Content.ReadAsStringAsync());
         }
     }
 
@@ -174,17 +236,111 @@ public class CheckSummaryAccessTests
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
 
-            // T10: authenticate Client as a Browse-only user and start a run for Document; keep its run id.
+            await AuthenticateBrowseOnlyAsync();
+
+            var start = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
+            Assert.That(start.StatusCode, Is.EqualTo(HttpStatusCode.Created), await start.Content.ReadAsStringAsync());
+            using var body = JsonDocument.Parse(await start.Content.ReadAsStringAsync());
+            _runId = body.RootElement.GetProperty("runId").GetGuid();
+        }
+
+        private Guid _runId;
+
+        [Test]
+        public async Task JoiningTheRunOnTheRunHubDeliversItsProgress()
+        {
+            var (messages, error) = await JoinRunAsync(_runId);
+            Assert.Multiple(() =>
+            {
+                Assert.That(error, Is.Null);
+                Assert.That(messages, Does.Contain("progress"));
+            });
+        }
+    }
+
+    [TestFixture]
+    public class GivenABrowseOnlyUserJoiningARunOnMoreThanOneDocument : CheckSummaryTestServer
+    {
+        private Guid _runId;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            var other = ContentBuilder.CreateSimpleContent(GetRequiredService<IContentTypeService>().Get(Document.ContentType.Key)!, "Other");
+            GetRequiredService<IContentService>().Save(other);
+
+            _runId = StartRunDirectly(Document.Key, other.Key);
+            await AuthenticateBrowseOnlyAsync();
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void JoiningTheRunOnTheRunHubDeliversItsProgress()
+        public async Task TheHubRefusesAndPushesNoProgress()
         {
-            // Connect a HubConnection to Constants.ManagementApi.RunHubPath on the test server as that
-            // user, call JoinRun(runId), and collect "progress" messages.
-            // Assert.That(progressMessages, Is.Not.Empty);
-            Assert.Fail("Pending: a Browse-only user joining their run on the run hub receives its progress");
+            var (messages, error) = await JoinRunAsync(_runId);
+            Assert.Multiple(() =>
+            {
+                Assert.That(error, Does.Contain("Forbidden"));
+                Assert.That(messages, Is.Empty);
+            });
+        }
+
+        [Test]
+        public async Task StartingThatRunIsRefused()
+        {
+            var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key, Guid.NewGuid() } });
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAUserWithoutBrowseJoiningARunOnTheDocument : CheckSummaryTestServer
+    {
+        private Guid _runId;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            _runId = StartRunDirectly(Document.Key);
+            await AuthenticateNoBrowseAsync();
+        }
+
+        [Test]
+        public async Task TheHubRefusesAndPushesNoProgress()
+        {
+            var (messages, error) = await JoinRunAsync(_runId);
+            Assert.Multiple(() =>
+            {
+                Assert.That(error, Does.Contain("Forbidden"));
+                Assert.That(messages, Is.Empty);
+            });
+        }
+    }
+
+    [TestFixture]
+    public class GivenASectionOnlyUserStartingAndJoiningARun : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            await AuthenticateSectionOnlyAsync();
+        }
+
+        [Test]
+        public async Task ABatchRunStartsAndCanBeJoined()
+        {
+            var start = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key, Guid.NewGuid() } });
+            Assert.That(start.StatusCode, Is.EqualTo(HttpStatusCode.Created), await start.Content.ReadAsStringAsync());
+            using var body = JsonDocument.Parse(await start.Content.ReadAsStringAsync());
+
+            var (messages, error) = await JoinRunAsync(body.RootElement.GetProperty("runId").GetGuid());
+            Assert.Multiple(() =>
+            {
+                Assert.That(error, Is.Null);
+                Assert.That(messages, Does.Contain("progress"));
+            });
         }
     }
 
@@ -216,16 +372,14 @@ public class CheckSummaryAccessTests
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
 
-            // T10: authenticate Client as a user with no Browse on Document.
+            await AuthenticateNoBrowseAsync();
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void TheResponseIs403()
+        public async Task TheResponseIs403()
         {
-            // var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
-            // Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.Fail("Pending: POST evaluation without Browse on the document returns 403");
+            var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         }
     }
 
@@ -249,6 +403,25 @@ public class CheckSummaryAccessTests
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
 
             // The route's own answer, not a missing route's empty 404.
+            Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Content not found"));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAContentKeyThatMatchesNoDocumentRequestedByAUserWithoutBrowse : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            await AuthenticateNoBrowseAsync();
+        }
+
+        [Test]
+        public async Task TheResponseIs404()
+        {
+            var response = await Client.GetAsync(SummaryUrl(Guid.NewGuid()));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Content not found"));
         }
     }

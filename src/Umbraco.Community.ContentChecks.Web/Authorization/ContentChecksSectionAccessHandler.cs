@@ -1,31 +1,34 @@
 using Microsoft.AspNetCore.Authorization;
-using Umbraco.Cms.Core.Security;
+using Umbraco.Cms.Core.Models.Membership;
+using Umbraco.Cms.Core.Security.Authorization;
 using Umbraco.Community.ContentChecks.Core;
 
 namespace Umbraco.Community.ContentChecks.Web.Authorization;
 
 /// <summary>
-/// Default handler for <see cref="ContentChecksSectionAccessRequirement"/>.
+/// Default handler for <see cref="ContentChecksSectionAccessRequirement"/>. Reads the user from the
+/// principal being authorized, not the request's security accessor, so it also works inside a
+/// SignalR hub method, where that accessor isn't populated.
 /// </summary>
 internal sealed class ContentChecksSectionAccessHandler : AuthorizationHandler<ContentChecksSectionAccessRequirement>
 {
-    private readonly IBackOfficeSecurityAccessor _backOfficeSecurityAccessor;
+    private readonly IAuthorizationHelper _authorizationHelper;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentChecksSectionAccessHandler"/> class.
     /// </summary>
-    /// <param name="backOfficeSecurityAccessor">Resolves the current backoffice user.</param>
-    public ContentChecksSectionAccessHandler(IBackOfficeSecurityAccessor backOfficeSecurityAccessor)
+    /// <param name="authorizationHelper">Resolves the backoffice user from the principal.</param>
+    public ContentChecksSectionAccessHandler(IAuthorizationHelper authorizationHelper)
     {
-        _backOfficeSecurityAccessor = backOfficeSecurityAccessor;
+        _authorizationHelper = authorizationHelper;
     }
 
     /// <inheritdoc />
     protected override Task HandleRequirementAsync(
         AuthorizationHandlerContext context, ContentChecksSectionAccessRequirement requirement)
     {
-        var currentUser = _backOfficeSecurityAccessor.BackOfficeSecurity?.CurrentUser;
-        if (currentUser is not null && currentUser.AllowedSections.Contains(ContentChecksConstants.Sections.ContentChecks))
+        if (_authorizationHelper.TryGetUmbracoUser(context.User, out IUser? currentUser)
+            && currentUser.AllowedSections.Contains(ContentChecksConstants.Sections.ContentChecks))
         {
             context.Succeed(requirement);
         }
