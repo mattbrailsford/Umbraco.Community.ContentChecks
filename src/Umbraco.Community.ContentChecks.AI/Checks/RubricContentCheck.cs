@@ -54,6 +54,16 @@ public class RubricContentCheckConfig
         EditorUiAlias = "Uai.PropertyEditorUi.ProfilePicker",
         SortOrder = 4)]
     public Guid? ProfileId { get; set; }
+
+    /// <summary>
+    /// What editors should do when the check fails. Blank falls back to a generic line pointing
+    /// at the rubric.
+    /// </summary>
+    [ContentCheckField(
+        Label = "Instruction for editors",
+        Description = "What editors should do when this check fails. Leave empty to use a generic line. The rubric is always shown below it.",
+        SortOrder = 5)]
+    public string? Instruction { get; set; }
 }
 
 /// <summary>
@@ -69,11 +79,15 @@ public class RubricContentCheckConfig
 /// rubric happens to be worded), the rubric itself only ever appears inside <c>Instructions</c>,
 /// and the content being judged is passed as <c>state</c>. The trade-off is that the Decision API
 /// returns a calibrated probability, not free text, so there's no judge reasoning or per-target
-/// concerns to surface to an editor here — the Message is a generic score-vs-threshold line.
+/// concerns to surface to an editor here — the Message is a generic score-vs-threshold line. On
+/// failure the result's Instruction is the admin's configured editor instruction (or a generic
+/// line) and its Guidance is the rubric, so editors can see what they were judged against.
 /// </remarks>
 [ContentCheck("rubric", "Rubric (AI-judged)", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Nondeterministic)]
 public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentCheckConfig>
 {
+    private const string DefaultInstruction = "Rewrite this to meet the rubric below.";
+
     private readonly IAIDecisionService _decisionService;
 
     /// <inheritdoc />
@@ -166,10 +180,14 @@ public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentC
                 cancellationToken: cancellationToken);
 
             var score = Math.Clamp(response.Answer.TrueProbability, 0, 1);
+            var passed = score >= config.Threshold;
+            var instruction = string.IsNullOrWhiteSpace(config.Instruction) ? DefaultInstruction : config.Instruction;
 
             return new ContentCheckResult
             {
-                Status = score >= config.Threshold ? ContentCheckStatus.Pass : ContentCheckStatus.Fail,
+                Status = passed ? ContentCheckStatus.Pass : ContentCheckStatus.Fail,
+                Instruction = passed ? null : instruction,
+                Guidance = passed ? null : config.Rubric,
                 Message = $"Scored {score:0.00} against a threshold of {config.Threshold:0.00}.",
                 Score = score,
                 Threshold = config.Threshold,

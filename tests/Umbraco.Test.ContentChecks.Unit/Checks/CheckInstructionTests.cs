@@ -63,24 +63,62 @@ public class CheckInstructionTests
     }
 
     [TestFixture]
-    public class GivenARubricCheckWhoseModelReturnsAFailingScoreWithAdvice
+    public class GivenAFailingRubricCheckWithAnInstructionConfigured
     {
         private ContentCheckResult _result = null!;
 
         [SetUp]
-        public async Task SetUp()
-        {
-            // Today's Decision API answer (AIBinaryDecisionAnswer) carries only TrueProbability, no
-            // advice text. T4 decides where the model's advice comes from and arranges it here.
-            _result = await FourChecks.RunRubricAsync(trueProbability: 0.2);
-        }
+        public async Task SetUp() => _result = await FourChecks.RunRubricAsync(trueProbability: 0.2, instruction: FourChecks.RubricInstruction);
 
         [Test]
-        [Ignore("Pending")]
-        public void TheInstructionIsTheModelsAdvice()
+        public void TheInstructionIsTheConfiguredText()
         {
-            // Assert.That(_result.Instruction, Is.EqualTo(FourChecks.RubricAdvice));
-            Assert.Fail("Pending: _result.Instruction is the model's advice text");
+            Assert.That(_result.Instruction, Is.EqualTo(FourChecks.RubricInstruction));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAFailingRubricCheckWithNoInstructionConfigured
+    {
+        private ContentCheckResult _result = null!;
+
+        [SetUp]
+        public async Task SetUp() => _result = await FourChecks.RunRubricAsync(trueProbability: 0.2);
+
+        [Test]
+        public void TheInstructionPointsToTheRubric()
+        {
+            Assert.That(_result.Instruction, Is.EqualTo("Rewrite this to meet the rubric below."));
+        }
+    }
+
+    [TestFixture]
+    public class GivenARubricCheckThatFails
+    {
+        private ContentCheckResult _result = null!;
+
+        [SetUp]
+        public async Task SetUp() => _result = await FourChecks.RunRubricAsync(trueProbability: 0.2);
+
+        [Test]
+        public void TheGuidanceIsTheRubric()
+        {
+            Assert.That(_result.Guidance, Is.EqualTo(FourChecks.Rubric));
+        }
+    }
+
+    [TestFixture]
+    public class GivenARubricCheckThatPasses
+    {
+        private ContentCheckResult _result = null!;
+
+        [SetUp]
+        public async Task SetUp() => _result = await FourChecks.RunRubricAsync(trueProbability: 0.9, instruction: FourChecks.RubricInstruction);
+
+        [Test]
+        public void TheGuidanceIsNull()
+        {
+            Assert.That(_result.Guidance, Is.Null);
         }
     }
 
@@ -191,7 +229,9 @@ public class CheckInstructionTests
 
         public const string NoH1Html = "<html><body><h2>Not the main heading</h2></body></html>";
 
-        public const string RubricAdvice = "Name the person who gave the quote.";
+        public const string RubricInstruction = "Name the person who gave the quote.";
+
+        public const string Rubric = "Quotes must name a person.";
 
         private static IContentCheckInfrastructure Infrastructure()
             => new ContentCheckInfrastructure(new ContentCheckConfigSchemaBuilder(), new ContentCheckConfigResolver());
@@ -225,7 +265,7 @@ public class CheckInstructionTests
                 Config(new H1HeadingCheckConfig()),
                 CancellationToken.None);
 
-        public static Task<ContentCheckResult> RunRubricAsync(double trueProbability)
+        public static Task<ContentCheckResult> RunRubricAsync(double trueProbability, string? instruction = null)
         {
             var decisionService = new Mock<IAIDecisionService>();
             decisionService
@@ -242,7 +282,7 @@ public class CheckInstructionTests
 
             return new RubricContentCheck(decisionService.Object, Infrastructure()).EvaluateAsync(
                 new ContentCheckContext { Content = new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page").SetValue("body", "A quote with no name.") },
-                Config(new RubricContentCheckConfig { PropertyAlias = "body", Rubric = "Quotes must name a person.", Threshold = 0.7 }),
+                Config(new RubricContentCheckConfig { PropertyAlias = "body", Rubric = Rubric, Threshold = 0.7, Instruction = instruction }),
                 CancellationToken.None);
         }
     }
