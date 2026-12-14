@@ -10,7 +10,7 @@
 
 ## Setup
 
-- [ ] **T1** - story: VIEW-1 to VIEW-5 (all). The Playwright project exists in `tests/Umbraco.Test.ContentChecks.E2E` (config, `@umbraco-cms/acceptance-test-helpers`, login in `tests/auth.setup.ts`). Still missing: one passing test that opens a document's Checks tab on the demo site (a `*.spec.ts` on the `e2e` project).
+- [x] **T1** - story: VIEW-1 to VIEW-5 (all). The Playwright project exists in `tests/Umbraco.Test.ContentChecks.E2E` (config, `@umbraco-cms/acceptance-test-helpers`, login in `tests/auth.setup.ts`). Still missing: one passing test that opens a document's Checks tab on the demo site (a `*.spec.ts` on the `e2e` project).
   Acceptance: `npx playwright test` passes the one test against the running demo site.
   depends-on: none. parallel-group: A
 
