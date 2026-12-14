@@ -24,3 +24,6 @@
 - **14-12-2026** blocksPublish asks IGuardResolutionService for each fail-closed check that is NotEvaluated or has no fresh result; real Fails never count (SPEC R11) (feature-build, task 5, agent)
 - **14-12-2026** NeverChecked is decided after dropping results whose check no longer resolves (feature-build, task 5, agent)
 - **14-12-2026** Current stamp taken from the content as the publish gate does; the missed-check rule and PathKey are copied from the gate, share later (feature-build, task 5, agent)
+- **14-12-2026** labelTemplate read from raw IDataTypeService ConfigurationData blocks[].label, since typed block configs have no Label (feature-build, task 6, agent)
+- **14-12-2026** where drops the leaf property name for block places, keeps it for top-level properties, per SPEC example (feature-build, task 6, agent)
+- **14-12-2026** Per-place advice left null until T7 (feature-build, task 6, agent)

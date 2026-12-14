@@ -34,7 +34,7 @@
   Acceptance: SUM-1 and SUM-2 specs go green.
   depends-on: T2
 
-- [ ] **T6** - story: SUM-3 (all). Add plain-words fields to the builder: `instruction` with fallback (R5, SPEC guess 5) and `guidance` (R12; a merged row keeps it only when every place shares it), read from one internal finding per result (one per result today), `where` from tab, property and element type names via `IContentTypeService` (R6), `fallbackLabel` (R7), `labelTemplate`, `isWholePage` and empty `places` for untargeted results.
+- [x] **T6** - story: SUM-3 (all). Add plain-words fields to the builder: `instruction` with fallback (R5, SPEC guess 5) and `guidance` (R12; a merged row keeps it only when every place shares it), read from one internal finding per result (one per result today), `where` from tab, property and element type names via `IContentTypeService` (R6), `fallbackLabel` (R7), `labelTemplate`, `isWholePage` and empty `places` for untargeted results.
   Acceptance: SUM-3 specs go green (`CheckSummaryPlainWordsTests.cs`, activated from pending).
   depends-on: T5
 
