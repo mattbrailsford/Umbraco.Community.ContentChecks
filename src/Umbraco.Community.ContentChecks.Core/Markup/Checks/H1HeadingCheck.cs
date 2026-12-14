@@ -70,6 +70,7 @@ public sealed class H1HeadingCheck : MarkupContentCheckBase<H1HeadingCheckConfig
             {
                 Status = ContentCheckStatus.Fail,
                 Message = "The page has no H1 heading.",
+                Instruction = "Add one main heading to the page",
                 Targets = [target],
             };
         }

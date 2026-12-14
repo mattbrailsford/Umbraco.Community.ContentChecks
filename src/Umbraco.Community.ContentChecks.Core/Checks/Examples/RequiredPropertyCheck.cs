@@ -76,6 +76,7 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
             {
                 Status = ContentCheckStatus.Fail,
                 Message = $"'{config.PropertyAlias}' has no value.",
+                Instruction = $"Add a {config.PropertyAlias}",
                 Targets = [target],
             }
             : new ContentCheckResult

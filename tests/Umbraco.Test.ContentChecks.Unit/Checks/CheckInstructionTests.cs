@@ -26,11 +26,9 @@ public class CheckInstructionTests
         public async Task SetUp() => _result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty);
 
         [Test]
-        [Ignore("Pending")]
         public void TheInstructionReadsAddATitle()
         {
-            // Assert.That(_result.Instruction, Is.EqualTo("Add a title"));
-            Assert.Fail("Pending: _result.Instruction is \"Add a title\"");
+            Assert.That(_result.Instruction, Is.EqualTo("Add a title"));
         }
     }
 
@@ -43,11 +41,9 @@ public class CheckInstructionTests
         public async Task SetUp() => _result = await FourChecks.RunImageAltTextAsync(FourChecks.TwoImagesWithoutAltHtml);
 
         [Test]
-        [Ignore("Pending")]
         public void TheInstructionAsksToDescribeTwoImages()
         {
-            // Assert.That(_result.Instruction, Is.EqualTo("Give 2 images a description for people who can't see them"));
-            Assert.Fail("Pending: _result.Instruction is \"Give 2 images a description for people who can't see them\"");
+            Assert.That(_result.Instruction, Is.EqualTo("Give 2 images a description for people who can't see them"));
         }
     }
 
@@ -60,11 +56,9 @@ public class CheckInstructionTests
         public async Task SetUp() => _result = await FourChecks.RunH1HeadingAsync(FourChecks.NoH1Html);
 
         [Test]
-        [Ignore("Pending")]
         public void TheInstructionAsksForOneMainHeading()
         {
-            // Assert.That(_result.Instruction, Is.EqualTo("Add one main heading to the page"));
-            Assert.Fail("Pending: _result.Instruction is \"Add one main heading to the page\"");
+            Assert.That(_result.Instruction, Is.EqualTo("Add one main heading to the page"));
         }
     }
 

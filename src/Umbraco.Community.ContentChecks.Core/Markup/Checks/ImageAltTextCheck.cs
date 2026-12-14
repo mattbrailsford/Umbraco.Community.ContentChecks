@@ -98,6 +98,9 @@ public sealed class ImageAltTextCheck : MarkupContentCheckBase<ImageAltTextCheck
         {
             Status = ContentCheckStatus.Fail,
             Message = $"{offendingSources.Count} of {images.Count} image(s) are missing alt text: {listed}{suffix}.",
+            Instruction = offendingSources.Count == 1
+                ? "Give 1 image a description for people who can't see it"
+                : $"Give {offendingSources.Count} images a description for people who can't see them",
             Targets = [target],
         };
     }
