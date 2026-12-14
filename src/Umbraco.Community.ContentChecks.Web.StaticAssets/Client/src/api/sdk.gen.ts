@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteFoldersByKeyData, DeleteFoldersByKeyErrors, DeleteFoldersByKeyResponses, DeleteGuardsByKeyData, DeleteGuardsByKeyErrors, DeleteGuardsByKeyResponses, DeletePoliciesByKeyData, DeletePoliciesByKeyErrors, DeletePoliciesByKeyResponses, GetApplicableChecksByContentKeyData, GetApplicableChecksByContentKeyErrors, GetApplicableChecksByContentKeyResponses, GetCheckResultsByContentKeyData, GetCheckResultsByContentKeyErrors, GetCheckResultsByContentKeyResponses, GetCheckTypesData, GetCheckTypesErrors, GetCheckTypesResponses, GetEvaluationByRunIdData, GetEvaluationByRunIdErrors, GetEvaluationByRunIdResponses, GetFoldersByKeyData, GetFoldersByKeyErrors, GetFoldersByKeyResponses, GetGuardsByKeyData, GetGuardsByKeyErrors, GetGuardsByKeyResponses, GetGuardsData, GetGuardsErrors, GetGuardsResponses, GetPoliciesByKeyData, GetPoliciesByKeyErrors, GetPoliciesByKeyResponses, GetPoliciesData, GetPoliciesErrors, GetPoliciesResponses, GetTreeByKeyAncestorsData, GetTreeByKeyAncestorsErrors, GetTreeByKeyAncestorsResponses, GetTreeChildrenData, GetTreeChildrenErrors, GetTreeChildrenResponses, PostEvaluationData, PostEvaluationErrors, PostEvaluationResponses, PostFoldersData, PostFoldersErrors, PostFoldersResponses, PostGuardsData, PostGuardsErrors, PostGuardsResponses, PostPoliciesData, PostPoliciesErrors, PostPoliciesResponses, PutFoldersByKeyData, PutFoldersByKeyErrors, PutFoldersByKeyResponses, PutGuardsByKeyData, PutGuardsByKeyErrors, PutGuardsByKeyResponses, PutPoliciesByKeyData, PutPoliciesByKeyErrors, PutPoliciesByKeyResponses } from './types.gen';
+import type { DeleteFoldersByKeyData, DeleteFoldersByKeyErrors, DeleteFoldersByKeyResponses, DeleteGuardsByKeyData, DeleteGuardsByKeyErrors, DeleteGuardsByKeyResponses, DeletePoliciesByKeyData, DeletePoliciesByKeyErrors, DeletePoliciesByKeyResponses, GetApplicableChecksByContentKeyData, GetApplicableChecksByContentKeyErrors, GetApplicableChecksByContentKeyResponses, GetCheckResultsByContentKeyData, GetCheckResultsByContentKeyErrors, GetCheckResultsByContentKeyResponses, GetCheckSummaryByContentKeyData, GetCheckSummaryByContentKeyErrors, GetCheckSummaryByContentKeyResponses, GetCheckTypesData, GetCheckTypesErrors, GetCheckTypesResponses, GetEvaluationByRunIdData, GetEvaluationByRunIdErrors, GetEvaluationByRunIdResponses, GetFoldersByKeyData, GetFoldersByKeyErrors, GetFoldersByKeyResponses, GetGuardsByKeyData, GetGuardsByKeyErrors, GetGuardsByKeyResponses, GetGuardsData, GetGuardsErrors, GetGuardsResponses, GetPoliciesByKeyData, GetPoliciesByKeyErrors, GetPoliciesByKeyResponses, GetPoliciesData, GetPoliciesErrors, GetPoliciesResponses, GetTreeByKeyAncestorsData, GetTreeByKeyAncestorsErrors, GetTreeByKeyAncestorsResponses, GetTreeChildrenData, GetTreeChildrenErrors, GetTreeChildrenResponses, PostEvaluationData, PostEvaluationErrors, PostEvaluationResponses, PostFoldersData, PostFoldersErrors, PostFoldersResponses, PostGuardsData, PostGuardsErrors, PostGuardsResponses, PostPoliciesData, PostPoliciesErrors, PostPoliciesResponses, PutFoldersByKeyData, PutFoldersByKeyErrors, PutFoldersByKeyResponses, PutGuardsByKeyData, PutGuardsByKeyErrors, PutGuardsByKeyResponses, PutPoliciesByKeyData, PutPoliciesByKeyErrors, PutPoliciesByKeyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -33,6 +33,16 @@ export class CheckResultsService {
         return (options.client ?? client).get<GetCheckResultsByContentKeyResponses, GetCheckResultsByContentKeyErrors, ThrowOnError>({
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/umbraco/content-checks/management/api/v1/check-results/{contentKey}',
+            ...options
+        });
+    }
+}
+
+export class CheckSummaryService {
+    public static getCheckSummaryByContentKey<ThrowOnError extends boolean = false>(options: Options<GetCheckSummaryByContentKeyData, ThrowOnError>) {
+        return (options.client ?? client).get<GetCheckSummaryByContentKeyResponses, GetCheckSummaryByContentKeyErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/umbraco/content-checks/management/api/v1/check-summary/{contentKey}',
             ...options
         });
     }

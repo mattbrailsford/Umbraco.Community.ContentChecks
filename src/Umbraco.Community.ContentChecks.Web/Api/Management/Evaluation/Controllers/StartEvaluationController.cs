@@ -50,7 +50,6 @@ public class StartEvaluationController : ContentChecksApiControllerBase
     [MapToApiVersion("1.0")]
     [ProducesResponseType(typeof(StartEvaluationResponseModel), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> StartEvaluation(StartEvaluationRequestModel requestModel)
     {
         if (requestModel.ContentKeys.Count == 0)
