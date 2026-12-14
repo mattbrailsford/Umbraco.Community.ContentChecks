@@ -88,6 +88,6 @@
 
 ## Docs
 
-- [ ] **T18** - story: SUM-5 (AC1). Add the summary endpoint and the Browse permission change to `docs/management-api-ui-spec.md`.
+- [x] **T18** - story: SUM-5 (AC1). Add the summary endpoint and the Browse permission change to `docs/management-api-ui-spec.md`.
   Acceptance: the doc names the endpoint, its responses, and who can call it.
   depends-on: T11
