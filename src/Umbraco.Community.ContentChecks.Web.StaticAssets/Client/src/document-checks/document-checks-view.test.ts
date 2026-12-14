@@ -226,3 +226,209 @@ describe("VIEW-1: the Checks view shows what to fix", () => {
         });
     });
 });
+
+describe("VIEW-2: merged rows expand to list their places", () => {
+    const merged = (overrides: Partial<CheckSummaryItem> = {}) =>
+        row({
+            key: `merged-${Math.random()}`,
+            isWholePage: false,
+            where: ["Content", "Testimonials"],
+            places: [
+                { ...place([step("b1", "Great product")]), advice: "Say what changed." },
+                { ...place([step("b2", "Easy to use")]), advice: "Name the task." },
+                { ...place([step("b3", "Testimonial 5")]), advice: "Add what it helped with." },
+            ],
+            ...overrides,
+        });
+    const draw = (item: CheckSummaryItem) =>
+        fixture<CcChecksRowElement>(html`<cc-checks-row .item=${item}></cc-checks-row>`);
+    const summaryOf = (element: CcChecksRowElement) => element.shadowRoot!.querySelector<HTMLElement>(".summary")!;
+    const placesOf = (element: CcChecksRowElement) => element.shadowRoot!.querySelectorAll(".place");
+
+    describe("AC1: merged rows start closed", () => {
+        it("shows '3 places'", async () => {
+            const element = await draw(merged());
+            expect(element.shadowRoot!.querySelector(".toggle")!.textContent).to.contain("3 places");
+        });
+
+        it("hides the places", async () => {
+            const element = await draw(merged());
+            expect(placesOf(element).length).to.equal(0);
+        });
+
+        it("marks the row as collapsed for assistive tech", async () => {
+            const element = await draw(merged());
+            expect(summaryOf(element).getAttribute("aria-expanded")).to.equal("false");
+        });
+    });
+
+    describe("AC2: clicking the row opens it", () => {
+        it("shows the 3 places", async () => {
+            const element = await draw(merged());
+            summaryOf(element).click();
+            await element.updateComplete;
+            expect(placesOf(element).length).to.equal(3);
+        });
+
+        it("shows each place's advice", async () => {
+            const element = await draw(merged());
+            summaryOf(element).click();
+            await element.updateComplete;
+            expect(placesOf(element)[1].textContent).to.contain("Name the task.");
+        });
+
+        it("names each block place with the block label", async () => {
+            const element = await draw(merged());
+            summaryOf(element).click();
+            await element.updateComplete;
+            expect(placesOf(element)[0].querySelector("cc-block-label")).to.not.equal(null);
+        });
+
+        it("names a place on the page itself with its field's name", async () => {
+            const element = await draw(
+                merged({
+                    where: ["SEO", "Search description"],
+                    places: [place([], "seo"), place([], "seo")],
+                }),
+            );
+            summaryOf(element).click();
+            await element.updateComplete;
+            expect(placesOf(element)[0].textContent).to.contain("Search description");
+        });
+
+        it("stays open when a place is clicked", async () => {
+            const element = await draw(merged());
+            summaryOf(element).click();
+            await element.updateComplete;
+            placesOf(element)[0].dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+            await element.updateComplete;
+            expect(placesOf(element).length).to.equal(3);
+        });
+
+        it("closes again on a second click", async () => {
+            const element = await draw(merged());
+            summaryOf(element).click();
+            await element.updateComplete;
+            summaryOf(element).click();
+            await element.updateComplete;
+            expect(placesOf(element).length).to.equal(0);
+        });
+    });
+
+    describe("AC3: the keyboard works too", () => {
+        it("is a focusable button", async () => {
+            const element = await draw(merged());
+            expect(summaryOf(element).getAttribute("role")).to.equal("button");
+            expect(summaryOf(element).getAttribute("tabindex")).to.equal("0");
+        });
+
+        it("opens on Enter", async () => {
+            const element = await draw(merged());
+            summaryOf(element).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+            await element.updateComplete;
+            expect(placesOf(element).length).to.equal(3);
+        });
+
+        it("opens on Space", async () => {
+            const element = await draw(merged());
+            summaryOf(element).dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+            await element.updateComplete;
+            expect(placesOf(element).length).to.equal(3);
+        });
+    });
+
+    describe("AC4: open rows stay open after Check again", () => {
+        it("draws a row open again when it comes back with the same key", async () => {
+            const item = merged({ key: "faq-row" });
+            const first = await draw(item);
+            summaryOf(first).click();
+            await first.updateComplete;
+
+            const second = await draw({ ...item });
+            expect(placesOf(second).length).to.equal(3);
+        });
+
+        it("starts the same row key closed on a different document", async () => {
+            const item = merged({ key: "shared-check-key" });
+            const first = await fixture<CcChecksRowElement>(
+                html`<cc-checks-row .item=${item} .openScope=${"doc-a"}></cc-checks-row>`,
+            );
+            summaryOf(first).click();
+            await first.updateComplete;
+
+            const other = await fixture<CcChecksRowElement>(
+                html`<cc-checks-row .item=${{ ...item }} .openScope=${"doc-b"}></cc-checks-row>`,
+            );
+            expect(placesOf(other).length).to.equal(0);
+        });
+
+        it("keeps a row closed that was never opened", async () => {
+            const second = await draw(merged({ key: "never-opened" }));
+            expect(placesOf(second).length).to.equal(0);
+        });
+    });
+
+    describe("AC5: single and whole-page rows don't expand", () => {
+        it("has no places toggle on a one-place row", async () => {
+            const element = await draw(merged({ places: [place([step("b1", "Great product")])] }));
+            expect(element.shadowRoot!.querySelector(".toggle")).to.equal(null);
+            expect(summaryOf(element).hasAttribute("role")).to.equal(false);
+        });
+
+        it("has no places toggle on a whole-page row", async () => {
+            const element = await draw(merged({ isWholePage: true, places: [place(), place()] }));
+            expect(element.shadowRoot!.querySelector(".toggle")).to.equal(null);
+        });
+
+        it("does not open on click", async () => {
+            const element = await draw(merged({ places: [place([step("b1", "Great product")])] }));
+            summaryOf(element).click();
+            await element.updateComplete;
+            expect(placesOf(element).length).to.equal(0);
+        });
+    });
+
+    describe("What's checked: guidance shows inline", () => {
+        const withGuidance = (overrides: Partial<CheckSummaryItem> = {}) =>
+            merged({ guidance: "Every card needs an icon.", ...overrides });
+        const guidanceButton = (element: CcChecksRowElement) =>
+            element.shadowRoot!.querySelector<HTMLButtonElement>(".guidance-toggle")!;
+
+        it("has no toggle on a row without guidance", async () => {
+            const element = await draw(merged());
+            expect(element.shadowRoot!.querySelector(".guidance-toggle")).to.equal(null);
+        });
+
+        it("starts collapsed", async () => {
+            const element = await draw(withGuidance());
+            expect(element.shadowRoot!.querySelector(".guidance")).to.equal(null);
+            expect(guidanceButton(element).getAttribute("aria-expanded")).to.equal("false");
+        });
+
+        it("shows the guidance under the row when clicked", async () => {
+            const element = await draw(withGuidance());
+            guidanceButton(element).click();
+            await element.updateComplete;
+            expect(element.shadowRoot!.querySelector(".guidance")!.textContent).to.contain("Every card needs an icon.");
+        });
+
+        it("is a real button, so Enter and Space work natively", async () => {
+            const element = await draw(withGuidance());
+            expect(guidanceButton(element).tagName).to.equal("BUTTON");
+        });
+
+        it("does not toggle the places", async () => {
+            const element = await draw(withGuidance());
+            guidanceButton(element).click();
+            await element.updateComplete;
+            expect(placesOf(element).length).to.equal(0);
+        });
+
+        it("works on a single-place row too", async () => {
+            const element = await draw(withGuidance({ places: [place([step("b1", "Great product")])] }));
+            guidanceButton(element).click();
+            await element.updateComplete;
+            expect(element.shadowRoot!.querySelector(".guidance")).to.not.equal(null);
+        });
+    });
+});

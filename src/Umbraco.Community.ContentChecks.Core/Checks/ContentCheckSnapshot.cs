@@ -43,6 +43,10 @@ public sealed class ContentCheckSnapshot : IContentCheckSnapshot
     public bool HasProperty(string alias) => _content.HasProperty(alias);
 
     /// <inheritdoc />
+    public string? GetPropertyName(string alias)
+        => _content.Properties.TryGetValue(alias, out var property) ? property.PropertyType.Name : null;
+
+    /// <inheritdoc />
     public TValue? GetValue<TValue>(string alias, string? culture = null, string? segment = null)
         => _content.GetValue<TValue>(alias, culture, segment);
 }

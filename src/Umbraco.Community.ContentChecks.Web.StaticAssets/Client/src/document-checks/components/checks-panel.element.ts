@@ -19,13 +19,17 @@ export class CcChecksPanelElement extends UmbLitElement {
     @property({ attribute: false })
     getPropertyValue?: (alias: string) => unknown;
 
+    /** What the rows remember their open state under: the document they belong to. */
+    @property()
+    openScope = "";
+
     override render() {
         if (this.items.length === 0) return nothing;
 
         return html`
             <uui-box>
                 <div slot="headline"><span class="dot ${this.tone}"></span>${this.heading}</div>
-                ${this.items.map((item) => html`<cc-checks-row .item=${item} .getPropertyValue=${this.getPropertyValue}></cc-checks-row>`)}
+                ${this.items.map((item) => html`<cc-checks-row .item=${item} .openScope=${this.openScope} .getPropertyValue=${this.getPropertyValue}></cc-checks-row>`)}
             </uui-box>
         `;
     }

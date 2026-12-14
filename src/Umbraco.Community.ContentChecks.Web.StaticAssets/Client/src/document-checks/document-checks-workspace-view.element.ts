@@ -597,11 +597,13 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                     heading="Must fix"
                     tone="danger"
                     .items=${summary.mustFix}
+                    .openScope=${this._contentKey ?? ""}
                     .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>
                 <cc-checks-panel
                     heading="Suggestions"
                     tone="warning"
                     .items=${summary.suggestions}
+                    .openScope=${this._contentKey ?? ""}
                     .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>
                 <cc-checks-foot
                     .passedCount=${summary.passedCount}

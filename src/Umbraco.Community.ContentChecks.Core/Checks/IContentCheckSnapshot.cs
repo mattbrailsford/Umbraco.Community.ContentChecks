@@ -64,4 +64,12 @@ public interface IContentCheckSnapshot
     /// <param name="segment">The segment to read, or <c>null</c> for an unsegmented property.</param>
     /// <returns>The property's value, or <c>default</c> if it has none.</returns>
     TValue? GetValue<TValue>(string alias, string? culture = null, string? segment = null);
+
+    /// <summary>
+    /// The editor-facing name of a property (its property type's name, such as "Meta description"),
+    /// for wording an instruction in the editor's own terms.
+    /// </summary>
+    /// <param name="alias">The property alias.</param>
+    /// <returns>The display name, or <c>null</c> when this snapshot doesn't know one.</returns>
+    string? GetPropertyName(string alias) => null;
 }

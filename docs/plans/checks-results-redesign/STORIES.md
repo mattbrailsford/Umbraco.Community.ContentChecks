@@ -63,7 +63,8 @@ ImageAltTextCheck and H1HeadingCheck wording is interim; Wave 1's Images and Hea
 AC1: Required property gives an instruction
   Given a Required property check on the field "Title"
   When the field is empty and the check runs
-  Then the result's `Instruction` reads "Add a title"
+  Then the result's `Instruction` reads "Add title"
+  And a field whose display name differs from its alias ("Meta Description" on `metaDescription`) reads "Add meta description"
 
 AC2: Image alt text gives an instruction
   Given a page with 2 images that have no alt text

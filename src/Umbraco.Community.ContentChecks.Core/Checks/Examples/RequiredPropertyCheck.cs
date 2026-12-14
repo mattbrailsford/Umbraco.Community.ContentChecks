@@ -76,7 +76,7 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
             {
                 Status = ContentCheckStatus.Fail,
                 Message = $"'{config.PropertyAlias}' has no value.",
-                Instruction = $"Add a {config.PropertyAlias}",
+                Instruction = $"Add {DescribeProperty(context.Content, config.PropertyAlias)}",
                 Targets = [target],
             }
             : new ContentCheckResult
@@ -85,5 +85,23 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
                 Message = $"'{config.PropertyAlias}' has a value.",
                 Targets = [target],
             });
+    }
+
+    /// <summary>
+    /// The property's display name for use mid-sentence ("Meta description" becomes "meta description"),
+    /// or the alias when the snapshot has no display name. A word with a capital after its first
+    /// letter (SEO, iPhone) is kept as written.
+    /// </summary>
+    private static string DescribeProperty(IContentCheckSnapshot content, string alias)
+    {
+        var name = content.GetPropertyName(alias);
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return alias;
+        }
+
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => word.Skip(1).Any(char.IsUpper) ? word : word.ToLowerInvariant());
+        return string.Join(' ', words);
     }
 }

@@ -1,12 +1,14 @@
-import { css, customElement, html, nothing, property } from "@umbraco-cms/backoffice/external/lit";
+import { css, customElement, html, nothing, property, state } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UmbTextStyles } from "@umbraco-cms/backoffice/style";
-import type { CheckSummaryItem } from "../document-checks-summary.types.js";
+import type { CheckSummaryItem, CheckSummaryPlace } from "../document-checks-summary.types.js";
 import "./block-label.element.js";
+import { isRowOpen, setRowOpen } from "./open-rows.js";
 
 /**
- * One to-do row: what to do, and where underneath it. Text only: no buttons, and no way to open
- * the places of a merged row yet (it just says how many there are).
+ * One to-do row: what to do, and where underneath it. A row with 2+ places opens in place to list
+ * them (whole row clickable, Enter and Space work), and a row with guidance has a separate
+ * "What's checked" toggle that shows the guidance inline.
  */
 @customElement("cc-checks-row")
 export class CcChecksRowElement extends UmbLitElement {
@@ -40,17 +42,117 @@ export class CcChecksRowElement extends UmbLitElement {
         });
     }
 
+    /** What open rows are remembered under, so a row key shared by two documents opens on neither. */
+    @property({ attribute: false })
+    openScope = "";
+
+    @state()
+    private _open = false;
+
+    @state()
+    private _showGuidance = false;
+
+    #openKey?: string;
+
+    #storeKey(item: CheckSummaryItem) {
+        return `${this.openScope}|${item.key}`;
+    }
+
+    override willUpdate() {
+        // Pick the stored open state up again when the row is drawn for a key it hasn't seen
+        // (the view redraws its rows after Check again).
+        if (this.item && this.#storeKey(this.item) !== this.#openKey) {
+            this.#openKey = this.#storeKey(this.item);
+            this._open = isRowOpen(this.#openKey);
+            this._showGuidance = false;
+        }
+    }
+
+    #toggleOpen() {
+        if (!this.item) return;
+        this._open = !this._open;
+        setRowOpen(this.#storeKey(this.item), this._open);
+    }
+
+    #onSummaryKeydown(event: KeyboardEvent) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        this.#toggleOpen();
+    }
+
+    #toggleGuidance(event: Event) {
+        event.stopPropagation();
+        this._showGuidance = !this._showGuidance;
+    }
+
+    /** A place's name: its blocks one after another, or for a field on the page the field's name. */
+    #renderPlaceName(item: CheckSummaryItem, place: CheckSummaryPlace) {
+        if (place.path.length === 0) {
+            const sharesField = item.places.every((p) => p.propertyAlias === place.propertyAlias);
+            return html`<strong
+                >${(sharesField ? item.where[item.where.length - 1] : undefined) ?? place.propertyAlias}</strong
+            >`;
+        }
+        return html`${place.path.map(
+            (_, index) =>
+                html`${index > 0 ? html` › ` : nothing}<cc-block-label
+                        .steps=${place.path.slice(0, index + 1)}
+                        .getPropertyValue=${this.getPropertyValue}></cc-block-label>`,
+        )}`;
+    }
+
     override render() {
         const item = this.item;
         if (!item) return nothing;
+        const expandable = !item.isWholePage && item.places.length >= 2;
 
         return html`
             <div class="row">
-                <div>
-                    <div class="instruction">${item.instruction}</div>
-                    <div class="meta">${item.isWholePage ? "Whole page" : this.#renderWhere(item)}</div>
+                <div
+                    class="summary ${expandable ? "expandable" : ""}"
+                    @click=${expandable ? this.#toggleOpen : nothing}
+                    role=${expandable ? "button" : nothing}
+                    tabindex=${expandable ? "0" : nothing}
+                    aria-expanded=${expandable ? String(this._open) : nothing}
+                    @keydown=${expandable ? this.#onSummaryKeydown : nothing}>
+                    <div>
+                        <div class="instruction">${item.instruction}</div>
+                        <div class="meta">${item.isWholePage ? "Whole page" : this.#renderWhere(item)}</div>
+                    </div>
+                    ${
+                        expandable
+                            ? html`<span class="meta toggle"
+                                  >${item.places.length} places
+                                  <uui-symbol-expand ?open=${this._open}></uui-symbol-expand
+                              ></span>`
+                            : nothing
+                    }
                 </div>
-                ${item.places.length > 1 ? html`<span class="meta">${item.places.length} places</span>` : nothing}
+                ${
+                    item.guidance
+                        ? html`<button
+                              type="button"
+                              class="guidance-toggle"
+                              aria-expanded=${String(this._showGuidance)}
+                              @click=${this.#toggleGuidance}>
+                              What's checked
+                          </button>`
+                        : nothing
+                }
+                ${item.guidance && this._showGuidance ? html`<div class="guidance meta">${item.guidance}</div>` : nothing}
+                ${
+                    expandable && this._open
+                        ? html`<div class="places">
+                              ${item.places.map(
+                                  (place) =>
+                                      html`<div class="place">
+                                          <div>${this.#renderPlaceName(item, place)}</div>
+                                          ${place.advice ? html`<div class="meta">${place.advice}</div>` : nothing}
+                                      </div>`,
+                              )}
+                          </div>`
+                        : nothing
+                }
             </div>
         `;
     }
@@ -59,15 +161,51 @@ export class CcChecksRowElement extends UmbLitElement {
         UmbTextStyles,
         css`
             .row {
+                display: block;
+                padding: var(--uui-size-space-4) var(--uui-size-space-5);
+            }
+            .summary {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) auto;
                 align-items: center;
                 gap: var(--uui-size-space-5);
-                padding: var(--uui-size-space-4) var(--uui-size-space-5);
+            }
+            .summary.expandable {
+                cursor: pointer;
+            }
+            .toggle {
+                display: flex;
+                align-items: center;
+                gap: var(--uui-size-space-2);
             }
             .meta {
                 color: var(--uui-color-text-alt);
                 font-size: var(--uui-type-small-size);
+            }
+            .guidance-toggle {
+                all: unset;
+                cursor: pointer;
+                margin-top: var(--uui-size-space-2);
+                color: var(--uui-color-interactive);
+                font-size: var(--uui-type-small-size);
+            }
+            .guidance-toggle:hover {
+                color: var(--uui-color-interactive-emphasis);
+            }
+            .guidance-toggle:focus-visible,
+            .summary:focus-visible {
+                outline: 2px solid var(--uui-color-focus);
+                outline-offset: 2px;
+            }
+            .guidance {
+                margin-top: var(--uui-size-space-2);
+            }
+            .places {
+                margin: var(--uui-size-space-3) 0 0;
+                padding-left: var(--uui-size-space-5);
+                border-left: 2px solid var(--uui-color-divider);
+                display: grid;
+                gap: var(--uui-size-space-3);
             }
         `,
     ];

@@ -23,12 +23,37 @@ public class CheckInstructionTests
         private ContentCheckResult _result = null!;
 
         [SetUp]
-        public async Task SetUp() => _result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty);
+        public async Task SetUp() => _result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "Title");
 
         [Test]
-        public void TheInstructionReadsAddATitle()
+        public void TheInstructionReadsAddTitle()
         {
-            Assert.That(_result.Instruction, Is.EqualTo("Add a title"));
+            Assert.That(_result.Instruction, Is.EqualTo("Add title"));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAnEmptyRequiredFieldWhoseDisplayNameDiffersFromItsAlias
+    {
+        [Test]
+        public async Task TheInstructionUsesTheLowerCasedDisplayName()
+        {
+            var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "Meta Description");
+            Assert.That(result.Instruction, Is.EqualTo("Add meta description"));
+        }
+
+        [Test]
+        public async Task AnAcronymKeepsItsCapitals()
+        {
+            var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "SEO Title");
+            Assert.That(result.Instruction, Is.EqualTo("Add SEO title"));
+        }
+
+        [Test]
+        public async Task TheInstructionFallsBackToTheAliasWithoutADisplayName()
+        {
+            var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, alias: "metaDescription");
+            Assert.That(result.Instruction, Is.EqualTo("Add metaDescription"));
         }
     }
 
@@ -253,10 +278,16 @@ public class CheckInstructionTests
                 Document = MarkupTestHelpers.DocumentFor(html),
             };
 
-        public static Task<ContentCheckResult> RunRequiredPropertyAsync(string title)
+        private static InMemoryContentCheckSnapshot Page(string title, string? displayName, string alias)
+        {
+            var page = new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page").SetValue(alias, title);
+            return displayName is null ? page : page.SetPropertyName(alias, displayName);
+        }
+
+        public static Task<ContentCheckResult> RunRequiredPropertyAsync(string title, string? displayName = null, string alias = "title")
             => new RequiredPropertyCheck(Infrastructure()).EvaluateAsync(
-                new ContentCheckContext { Content = new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page").SetValue("title", title) },
-                Config(new RequiredPropertyCheckConfig { PropertyAlias = "title" }),
+                new ContentCheckContext { Content = Page(title, displayName, alias) },
+                Config(new RequiredPropertyCheckConfig { PropertyAlias = alias }),
                 CancellationToken.None);
 
         public static Task<ContentCheckResult> RunImageAltTextAsync(string html)
