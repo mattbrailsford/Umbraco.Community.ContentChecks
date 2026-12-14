@@ -39,7 +39,7 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// would be correct — the root's stamp moves whenever any block changes — but inheriting it
     /// invalidates every block on the page whenever any one of them is edited. Stamping per element
     /// means a page of twenty Testimonials re-evaluates only the one that actually changed, which
-    /// matters most for exactly the case it's most expensive to get wrong: a Metered rule on a
+    /// matters most for exactly the case it's most expensive to get wrong: a Metered check on a
     /// component that appears many times (see the overview's cascading-cost open question).
     /// </remarks>
     public string? ContentStamp => ContentCheckValueStamp.Compute(

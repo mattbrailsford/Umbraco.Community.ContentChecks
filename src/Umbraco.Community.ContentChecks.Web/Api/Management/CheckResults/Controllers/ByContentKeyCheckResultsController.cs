@@ -25,7 +25,7 @@ public class ByContentKeyCheckResultsController : CheckResultsControllerBase
     /// </summary>
     /// <param name="contentService">Resolves a content item by key.</param>
     /// <param name="resultService">Reads persisted results.</param>
-    /// <param name="resolutionService">Resolves each rule's current <see cref="RequirementLevel"/>, so an edit to a policy after a check last ran is reflected immediately instead of only after the content is re-checked.</param>
+    /// <param name="resolutionService">Resolves each check's current <see cref="RequirementLevel"/>, so an edit to a policy after a check last ran is reflected immediately instead of only after the content is re-checked.</param>
     public ByContentKeyCheckResultsController(
         IContentService contentService,
         IContentCheckResultService resultService,
@@ -62,21 +62,21 @@ public class ByContentKeyCheckResultsController : CheckResultsControllerBase
         // A stored result no longer carries its own RequirementLevel/NotEvaluatedPolicy -- those
         // are resolved live here, the same way the publish gate does it, so a policy edit takes
         // effect immediately rather than only after the content is re-checked. A stored row whose
-        // rule/path no longer matches any currently-resolved rule (e.g. the rule was deleted) has
+        // check/path no longer matches any currently-resolved check (e.g. the check was deleted) has
         // nowhere to look up a level for, so it's dropped from the report entirely rather than
         // shown with a nonsense level.
-        // Keyed by RuleKey rather than CheckAlias -- two rules can run the same check at the same
-        // location with different config (e.g. two "required property" rules checking different
-        // properties), and CheckAlias alone can't tell them apart. Grouped rather than a straight
-        // ToDictionary because the same rule can still be reached through more than one policy
-        // match at the same location (e.g. two policies both carrying the identical rule); those
-        // collapse safely since they share the same RuleKey and therefore the same RequirementLevel.
+        // Keyed by CheckKey rather than CheckTypeAlias -- two checks can run the same check type at the same
+        // location with different config (e.g. two "required property" checks testing different
+        // properties), and CheckTypeAlias alone can't tell them apart. Grouped rather than a straight
+        // ToDictionary because the same check can still be reached through more than one policy
+        // match at the same location (e.g. two policies both carrying the identical check); those
+        // collapse safely since they share the same CheckKey and therefore the same RequirementLevel.
         var targets = await _resolutionService.ResolveAsync(content, culture, segment, cancellationToken);
         var levelByLocation = targets
             .SelectMany(target => target.PolicyMatches
-                .SelectMany(m => m.Rules)
-                .Select(rule => (PathKey: PathKey(target.Path), rule.RuleKey, rule.RequirementLevel)))
-            .GroupBy(x => (x.PathKey, x.RuleKey))
+                .SelectMany(m => m.Checks)
+                .Select(check => (PathKey: PathKey(target.Path), check.CheckKey, check.RequirementLevel)))
+            .GroupBy(x => (x.PathKey, x.CheckKey))
             .ToDictionary(g => g.Key, g => g.Max(x => x.RequirementLevel));
 
         var report = new ContentCheckAggregateReport
@@ -89,14 +89,14 @@ public class ByContentKeyCheckResultsController : CheckResultsControllerBase
             // local time rather than UTC.
             RanAtUtc = results.Count > 0 ? DateTime.SpecifyKind(results.Max(r => r.RanAtUtc), DateTimeKind.Utc) : null,
             Entries = results
-                .Where(r => levelByLocation.ContainsKey((PathKey(r.Path), r.RuleKey)))
+                .Where(r => levelByLocation.ContainsKey((PathKey(r.Path), r.CheckKey)))
                 .Select(r => new ContentCheckAggregateReportEntry
                 {
                     Entry = new ContentCheckReportEntry
                     {
-                        CheckAlias = r.CheckAlias,
-                        RuleKey = r.RuleKey,
-                        RequirementLevel = levelByLocation[(PathKey(r.Path), r.RuleKey)],
+                        CheckTypeAlias = r.CheckTypeAlias,
+                        CheckKey = r.CheckKey,
+                        RequirementLevel = levelByLocation[(PathKey(r.Path), r.CheckKey)],
                         Result = r.Result,
                     },
                     Path = r.Path,
@@ -109,7 +109,7 @@ public class ByContentKeyCheckResultsController : CheckResultsControllerBase
     /// <summary>
     /// A stable, order-sensitive key for a location path — <see cref="ContentCheckLocationStep"/>
     /// is a plain class with no structural equality of its own. Mirrors
-    /// <c>ContentCheckPublishGateService.PathKey</c>, which does the same live-rule matching for
+    /// <c>ContentCheckPublishGateService.PathKey</c>, which does the same live-check matching for
     /// the same reason.
     /// </summary>
     private static string PathKey(IReadOnlyList<ContentCheckLocationStep> path) =>

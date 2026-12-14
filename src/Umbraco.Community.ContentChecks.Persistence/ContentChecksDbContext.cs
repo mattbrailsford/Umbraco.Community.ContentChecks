@@ -104,7 +104,7 @@ public class ContentChecksDbContext : DbContext
             entity.Property(e => e.ContentTypeKey)
                 .IsRequired();
 
-            entity.Property(e => e.RulesJson)
+            entity.Property(e => e.ChecksJson)
                 .IsRequired();
 
             entity.HasIndex(e => e.Alias).IsUnique();
@@ -142,7 +142,7 @@ public class ContentChecksDbContext : DbContext
             entity.ToTable("umbracoCommunityContentChecksResult");
             entity.HasKey(e => e.Key);
 
-            entity.Property(e => e.CheckAlias)
+            entity.Property(e => e.CheckTypeAlias)
                 .HasMaxLength(100)
                 .IsRequired();
 

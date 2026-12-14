@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Umbraco.Community.ContentChecks.Core.Checks;
 
 /// <summary>
-/// The raw configuration for a single rule, passed to <see cref="IContentCheck.EvaluateAsync"/>
+/// The raw configuration for a single check, passed to <see cref="IContentCheck.EvaluateAsync"/>
 /// separately from the content being checked — mirrors <c>AIGuardrailConfig</c>: the evaluation
 /// subject and the check's own configuration are two differently-shaped parameters, not one
 /// bag. A wrapper rather than a bare <see cref="JsonElement"/> so a future field can be added
@@ -19,7 +19,7 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 public sealed class ContentCheckConfig
 {
     /// <summary>
-    /// The rule's configuration as a JSON element, or <c>null</c> if the check takes no
+    /// The check's configuration as a JSON element, or <c>null</c> if the check takes no
     /// configuration.
     /// </summary>
     public JsonElement? Config { get; init; }

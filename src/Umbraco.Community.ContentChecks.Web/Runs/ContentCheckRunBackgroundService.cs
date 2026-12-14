@@ -136,8 +136,8 @@ internal sealed class ContentCheckRunBackgroundService : BackgroundService
                 ContentKey = contentKey,
                 ContentStamp = report.ContentStamp,
                 Path = entry.Path,
-                CheckAlias = entry.Entry.CheckAlias,
-                RuleKey = entry.Entry.RuleKey,
+                CheckTypeAlias = entry.Entry.CheckTypeAlias,
+                CheckKey = entry.Entry.CheckKey,
                 Result = entry.Entry.Result,
                 RanAtUtc = ranAtUtc,
             }).ToList();

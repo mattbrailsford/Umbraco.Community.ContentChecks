@@ -3,11 +3,11 @@ import type { ManifestPropertyEditorUi } from "@umbraco-cms/backoffice/property-
 export const policyPropertyEditorManifests: Array<ManifestPropertyEditorUi> = [
     {
         type: "propertyEditorUi",
-        alias: "ContentChecks.PropertyEditorUi.Rules",
-        name: "Content Checks Rules Property Editor UI",
-        element: () => import("./rules/property-editor-ui-rules.element.js"),
+        alias: "ContentChecks.PropertyEditorUi.Checks",
+        name: "Content Checks Checks Property Editor UI",
+        element: () => import("./checks/property-editor-ui-checks.element.js"),
         meta: {
-            label: "Rules",
+            label: "Checks",
             icon: "icon-circle-dotted-active",
             group: "Common",
         },

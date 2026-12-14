@@ -20,7 +20,7 @@ namespace Umbraco.Community.ContentChecks.Persistence.SqlServer.Migrations
                     Culture = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
                     Segment = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     PathJson = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CheckAlias = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    CheckTypeAlias = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     ResultJson = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     RanAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },

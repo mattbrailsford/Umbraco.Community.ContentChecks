@@ -12,13 +12,13 @@ export const ContentChecksPolicyTypeMapper = {
             contentTypeKey: response.contentTypeKey,
             startNodeKey: response.startNodeKey ?? null,
             parentFolderKey: response.parentFolderKey ?? null,
-            rules: (response.rules ?? []).map((rule) => ({
-                key: rule.key,
-                checkAlias: rule.checkAlias,
-                name: rule.name ?? null,
-                config: (rule.config as Record<string, unknown> | null) ?? null,
-                requirementLevel: rule.requirementLevel,
-                notEvaluatedPolicy: rule.notEvaluatedPolicy,
+            checks: (response.checks ?? []).map((check) => ({
+                key: check.key,
+                checkTypeAlias: check.checkTypeAlias,
+                name: check.name ?? null,
+                config: (check.config as Record<string, unknown> | null) ?? null,
+                requirementLevel: check.requirementLevel,
+                notEvaluatedPolicy: check.notEvaluatedPolicy,
             })),
         };
     },
@@ -31,13 +31,13 @@ export const ContentChecksPolicyTypeMapper = {
             contentTypeKey: model.contentTypeKey ?? "",
             startNodeKey: model.startNodeKey,
             parentFolderKey: model.parentFolderKey,
-            rules: model.rules.map((rule) => ({
-                key: rule.key,
-                checkAlias: rule.checkAlias,
-                name: rule.name,
-                config: rule.config,
-                requirementLevel: rule.requirementLevel,
-                notEvaluatedPolicy: rule.notEvaluatedPolicy,
+            checks: model.checks.map((check) => ({
+                key: check.key,
+                checkTypeAlias: check.checkTypeAlias,
+                name: check.name,
+                config: check.config,
+                requirementLevel: check.requirementLevel,
+                notEvaluatedPolicy: check.notEvaluatedPolicy,
             })),
         };
     },

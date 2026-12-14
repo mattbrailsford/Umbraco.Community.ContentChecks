@@ -2,7 +2,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
 /// Reports how many resolved targets (the root item, plus each nested element with a matching
-/// rule) have finished, as they finish — coarse-grained on purpose, since finer-than-one-target
+/// check) have finished, as they finish — coarse-grained on purpose, since finer-than-one-target
 /// progress would mean changing the Phase 1 runner, which stays exactly as scoped.
 /// </summary>
 public sealed class ContentCheckEvaluationProgress

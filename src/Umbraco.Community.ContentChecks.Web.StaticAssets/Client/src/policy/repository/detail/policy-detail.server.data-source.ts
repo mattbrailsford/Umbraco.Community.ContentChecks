@@ -25,7 +25,7 @@ export class ContentChecksPolicyDetailServerDataSource implements UmbDetailDataS
             contentTypeKey: null,
             startNodeKey: null,
             parentFolderKey: null,
-            rules: [],
+            checks: [],
             ...preset,
         };
 

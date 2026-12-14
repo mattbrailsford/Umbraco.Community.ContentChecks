@@ -17,7 +17,7 @@ public sealed class ContentCheckResolvedTarget
 
     /// <summary>
     /// Every policy that matched this snapshot, grouped with its own provenance and resolved
-    /// rules. This is the accurate, per-item picture a preview needs — nothing here can suffer
+    /// checks. This is the accurate, per-item picture a preview needs — nothing here can suffer
     /// the "shows up but doesn't really apply" problem a schema-level view would have, since it
     /// only ever reflects real matches against this real item's real path.
     /// </summary>

@@ -21,7 +21,7 @@ namespace Umbraco.Community.ContentChecks.Persistence.SqlServer.Migrations
                     ContentTypeKey = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     StartNodeKey = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     ParentFolderKey = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    RulesJson = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    ChecksJson = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {

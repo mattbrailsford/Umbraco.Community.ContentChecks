@@ -4,7 +4,7 @@ using Umbraco.Community.ContentChecks.Core.Policies;
 namespace Umbraco.Community.ContentChecks.Web.Api.Management.ApplicableChecks.Models;
 
 /// <summary>
-/// One policy that matched a real content item, with its provenance and rules — the pending-row
+/// One policy that matched a real content item, with its provenance and checks — the pending-row
 /// data an Applicable Checks panel groups by, before anything has run.
 /// </summary>
 public class ApplicablePolicyMatchResponseModel
@@ -45,7 +45,7 @@ public class ApplicablePolicyMatchResponseModel
     public string? ContentTypeName { get; set; }
 
     /// <summary>
-    /// This policy's rules that resolved to a registered check.
+    /// This policy's checks that resolved to a registered check type.
     /// </summary>
-    public IReadOnlyList<ApplicableRuleResponseModel> Rules { get; set; } = [];
+    public IReadOnlyList<ApplicableCheckResponseModel> Checks { get; set; } = [];
 }

@@ -21,7 +21,7 @@ namespace Umbraco.Community.ContentChecks.Persistence.Sqlite.Migrations
                     ContentTypeKey = table.Column<Guid>(type: "TEXT", nullable: false),
                     StartNodeKey = table.Column<Guid>(type: "TEXT", nullable: true),
                     ParentFolderKey = table.Column<Guid>(type: "TEXT", nullable: true),
-                    RulesJson = table.Column<string>(type: "TEXT", nullable: false)
+                    ChecksJson = table.Column<string>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {

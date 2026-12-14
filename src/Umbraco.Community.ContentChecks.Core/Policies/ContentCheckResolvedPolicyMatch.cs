@@ -4,7 +4,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
 /// One policy that matched a <see cref="ContentCheckResolvedTarget"/>, together with why it
-/// matched and which of its rules resolved to a registered check. Resolution keeps this reasoning
+/// matched and which of its checks resolved to a registered check type. Resolution keeps this reasoning
 /// instead of throwing it away, so a per-item preview can render *why* each policy applies before
 /// anything has run — the same data <see cref="IContentCheckRunner"/> ends up running, not an
 /// approximation of it.
@@ -23,7 +23,7 @@ public sealed class ContentCheckResolvedPolicyMatch
     public required ContentCheckEffectiveCheckProvenance Provenance { get; init; }
 
     /// <summary>
-    /// The policy's rules that resolved to a registered check.
+    /// The policy's checks that resolved to a registered check type.
     /// </summary>
-    public required IReadOnlyList<ResolvedContentCheckRule> Rules { get; init; }
+    public required IReadOnlyList<ResolvedContentCheck> Checks { get; init; }
 }

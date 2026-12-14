@@ -60,7 +60,7 @@ public class ContentCheckResolutionServiceIntegrationTests : UmbracoIntegrationT
             Alias = "direct-policy",
             Name = "Direct policy",
             ContentTypeKey = pageType.Key,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = "required-property" }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = "required-property" }],
         });
 
         var content = ContentBuilder.CreateSimpleContent(pageType, "Home");
@@ -97,7 +97,7 @@ public class ContentCheckResolutionServiceIntegrationTests : UmbracoIntegrationT
             Alias = "seo-baseline",
             Name = "SEO baseline",
             ContentTypeKey = seoComposition.Key,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = "required-property" }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = "required-property" }],
         });
 
         var content = ContentBuilder.CreateSimpleContent(blogPostType, "My Post");

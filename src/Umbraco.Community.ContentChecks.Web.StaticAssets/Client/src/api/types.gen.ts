@@ -4,6 +4,14 @@ export type ClientOptions = {
     baseUrl: 'https://localhost:44377/' | (string & {});
 };
 
+export type ApplicableCheckResponseModel = {
+    checkKey: string;
+    checkTypeAlias: string;
+    checkTypeName: string;
+    checkName?: null | string;
+    requirementLevel: RequirementLevel;
+};
+
 export type ApplicableCheckTargetResponseModel = {
     contentTypeAlias: string;
     path: Array<ContentCheckLocationStep>;
@@ -16,15 +24,7 @@ export type ApplicablePolicyMatchResponseModel = {
     policyName: string;
     provenance: ContentCheckEffectiveCheckProvenance;
     contentTypeName?: null | string;
-    rules: Array<ApplicableRuleResponseModel>;
-};
-
-export type ApplicableRuleResponseModel = {
-    ruleKey: string;
-    checkAlias: string;
-    checkName: string;
-    ruleName?: null | string;
-    requirementLevel: RequirementLevel;
+    checks: Array<ApplicableCheckResponseModel>;
 };
 
 export type CheckConfigFieldResponseModel = {
@@ -79,7 +79,7 @@ export type ContentCheckKind = 'Deterministic' | 'Nondeterministic';
 export type ContentCheckLocationStep = {
     propertyAlias: string;
     elementKey: string;
-    index: number;
+    index: number | string;
 };
 
 export type ContentCheckNotEvaluatedPolicy = 'FailOpen' | 'FailClosed';
@@ -87,9 +87,10 @@ export type ContentCheckNotEvaluatedPolicy = 'FailOpen' | 'FailClosed';
 export type ContentCheckNotEvaluatedReason = 'ShortCircuited' | 'Error';
 
 export type ContentCheckReportEntry = {
-    checkAlias: string;
-    ruleKey: string;
+    checkTypeAlias: string;
+    checkKey: string;
     requirementLevel: RequirementLevel;
+    notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy;
     result: ContentCheckResult;
     elapsed: string;
 };
@@ -126,11 +127,16 @@ export type EvaluationRunResponseModel = {
     items: Array<EvaluationItemResponseModel>;
 };
 
-export type GuardRuleModel = {
+export type FolderRequestModel = {
     key: string;
-    userKey?: null | string;
-    roleKey?: null | string;
-    blockAt?: null | RequirementLevel;
+    name: string;
+    parentFolderKey?: null | string;
+};
+
+export type FolderResponseModel = {
+    key: string;
+    name: string;
+    parentFolderKey?: null | string;
 };
 
 export type GuardRequestModel = {
@@ -147,19 +153,23 @@ export type GuardResponseModel = {
     rules: Array<GuardRuleModel>;
 };
 
-export type FolderRequestModel = {
+export type GuardRuleModel = {
     key: string;
-    name: string;
-    parentFolderKey?: null | string;
-};
-
-export type FolderResponseModel = {
-    key: string;
-    name: string;
-    parentFolderKey?: null | string;
+    userKey?: null | string;
+    roleKey?: null | string;
+    blockAt?: null | RequirementLevel;
 };
 
 export type JsonElement = unknown;
+
+export type PolicyCheckModel = {
+    key: string;
+    checkTypeAlias: string;
+    name?: null | string;
+    config?: null | JsonElement;
+    requirementLevel: RequirementLevel;
+    notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy;
+};
 
 export type PolicyRequestModel = {
     key: string;
@@ -168,7 +178,7 @@ export type PolicyRequestModel = {
     contentTypeKey: string;
     startNodeKey?: null | string;
     parentFolderKey?: null | string;
-    rules: Array<PolicyRuleModel>;
+    checks: Array<PolicyCheckModel>;
 };
 
 export type PolicyResponseModel = {
@@ -178,16 +188,7 @@ export type PolicyResponseModel = {
     contentTypeKey: string;
     startNodeKey?: null | string;
     parentFolderKey?: null | string;
-    rules: Array<PolicyRuleModel>;
-};
-
-export type PolicyRuleModel = {
-    key: string;
-    checkAlias: string;
-    name?: null | string;
-    config?: null | JsonElement;
-    requirementLevel: RequirementLevel;
-    notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy;
+    checks: Array<PolicyCheckModel>;
 };
 
 export type ProblemDetails = {
@@ -267,7 +268,13 @@ export type GetCheckResultsByContentKeyErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
 };
+
+export type GetCheckResultsByContentKeyError = GetCheckResultsByContentKeyErrors[keyof GetCheckResultsByContentKeyErrors];
 
 export type GetCheckResultsByContentKeyResponses = {
     /**
@@ -479,6 +486,173 @@ export type PutFoldersByKeyResponses = {
 
 export type PutFoldersByKeyResponse = PutFoldersByKeyResponses[keyof PutFoldersByKeyResponses];
 
+export type GetGuardsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/umbraco/content-checks/management/api/v1/guards';
+};
+
+export type GetGuardsErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetGuardsResponses = {
+    /**
+     * OK
+     */
+    200: Array<GuardResponseModel>;
+};
+
+export type GetGuardsResponse = GetGuardsResponses[keyof GetGuardsResponses];
+
+export type PostGuardsData = {
+    body: GuardRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/content-checks/management/api/v1/guards';
+};
+
+export type PostGuardsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type PostGuardsError = PostGuardsErrors[keyof PostGuardsErrors];
+
+export type PostGuardsResponses = {
+    /**
+     * Created
+     */
+    201: GuardResponseModel;
+};
+
+export type PostGuardsResponse = PostGuardsResponses[keyof PostGuardsResponses];
+
+export type DeleteGuardsByKeyData = {
+    body?: never;
+    path: {
+        key: string;
+    };
+    query?: never;
+    url: '/umbraco/content-checks/management/api/v1/guards/{key}';
+};
+
+export type DeleteGuardsByKeyErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteGuardsByKeyError = DeleteGuardsByKeyErrors[keyof DeleteGuardsByKeyErrors];
+
+export type DeleteGuardsByKeyResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetGuardsByKeyData = {
+    body?: never;
+    path: {
+        key: string;
+    };
+    query?: never;
+    url: '/umbraco/content-checks/management/api/v1/guards/{key}';
+};
+
+export type GetGuardsByKeyErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetGuardsByKeyError = GetGuardsByKeyErrors[keyof GetGuardsByKeyErrors];
+
+export type GetGuardsByKeyResponses = {
+    /**
+     * OK
+     */
+    200: GuardResponseModel;
+};
+
+export type GetGuardsByKeyResponse = GetGuardsByKeyResponses[keyof GetGuardsByKeyResponses];
+
+export type PutGuardsByKeyData = {
+    body: GuardRequestModel;
+    path: {
+        key: string;
+    };
+    query?: never;
+    url: '/umbraco/content-checks/management/api/v1/guards/{key}';
+};
+
+export type PutGuardsByKeyErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutGuardsByKeyError = PutGuardsByKeyErrors[keyof PutGuardsByKeyErrors];
+
+export type PutGuardsByKeyResponses = {
+    /**
+     * OK
+     */
+    200: GuardResponseModel;
+};
+
+export type PutGuardsByKeyResponse = PutGuardsByKeyResponses[keyof PutGuardsByKeyResponses];
+
 export type GetPoliciesData = {
     body?: never;
     path?: never;
@@ -625,153 +799,6 @@ export type PutPoliciesByKeyResponses = {
 };
 
 export type PutPoliciesByKeyResponse = PutPoliciesByKeyResponses[keyof PutPoliciesByKeyResponses];
-
-export type GetGuardsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/umbraco/content-checks/management/api/v1/guards';
-};
-
-export type GetGuardsErrors = {
-    /**
-     * The resource is protected and requires an authentication token
-     */
-    401: unknown;
-};
-
-export type GetGuardsResponses = {
-    /**
-     * OK
-     */
-    200: Array<GuardResponseModel>;
-};
-
-export type GetGuardsResponse = GetGuardsResponses[keyof GetGuardsResponses];
-
-export type PostGuardsData = {
-    body: GuardRequestModel;
-    path?: never;
-    query?: never;
-    url: '/umbraco/content-checks/management/api/v1/guards';
-};
-
-export type PostGuardsErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetails;
-    /**
-     * The resource is protected and requires an authentication token
-     */
-    401: unknown;
-};
-
-export type PostGuardsError = PostGuardsErrors[keyof PostGuardsErrors];
-
-export type PostGuardsResponses = {
-    /**
-     * Created
-     */
-    201: GuardResponseModel;
-};
-
-export type PostGuardsResponse = PostGuardsResponses[keyof PostGuardsResponses];
-
-export type DeleteGuardsByKeyData = {
-    body?: never;
-    path: {
-        key: string;
-    };
-    query?: never;
-    url: '/umbraco/content-checks/management/api/v1/guards/{key}';
-};
-
-export type DeleteGuardsByKeyErrors = {
-    /**
-     * The resource is protected and requires an authentication token
-     */
-    401: unknown;
-    /**
-     * Not Found
-     */
-    404: ProblemDetails;
-};
-
-export type DeleteGuardsByKeyError = DeleteGuardsByKeyErrors[keyof DeleteGuardsByKeyErrors];
-
-export type DeleteGuardsByKeyResponses = {
-    /**
-     * OK
-     */
-    200: unknown;
-};
-
-export type GetGuardsByKeyData = {
-    body?: never;
-    path: {
-        key: string;
-    };
-    query?: never;
-    url: '/umbraco/content-checks/management/api/v1/guards/{key}';
-};
-
-export type GetGuardsByKeyErrors = {
-    /**
-     * The resource is protected and requires an authentication token
-     */
-    401: unknown;
-    /**
-     * Not Found
-     */
-    404: ProblemDetails;
-};
-
-export type GetGuardsByKeyError = GetGuardsByKeyErrors[keyof GetGuardsByKeyErrors];
-
-export type GetGuardsByKeyResponses = {
-    /**
-     * OK
-     */
-    200: GuardResponseModel;
-};
-
-export type GetGuardsByKeyResponse = GetGuardsByKeyResponses[keyof GetGuardsByKeyResponses];
-
-export type PutGuardsByKeyData = {
-    body: GuardRequestModel;
-    path: {
-        key: string;
-    };
-    query?: never;
-    url: '/umbraco/content-checks/management/api/v1/guards/{key}';
-};
-
-export type PutGuardsByKeyErrors = {
-    /**
-     * Bad Request
-     */
-    400: ProblemDetails;
-    /**
-     * The resource is protected and requires an authentication token
-     */
-    401: unknown;
-    /**
-     * Not Found
-     */
-    404: ProblemDetails;
-};
-
-export type PutGuardsByKeyError = PutGuardsByKeyErrors[keyof PutGuardsByKeyErrors];
-
-export type PutGuardsByKeyResponses = {
-    /**
-     * OK
-     */
-    200: GuardResponseModel;
-};
-
-export type PutGuardsByKeyResponse = PutGuardsByKeyResponses[keyof PutGuardsByKeyResponses];
 
 export type GetTreeByKeyAncestorsData = {
     body?: never;

@@ -11,13 +11,13 @@ public interface IContentCheckResolutionService
 {
     /// <summary>
     /// Resolves every target (the root item, plus each nested element found by cascading) that has
-    /// at least one applicable rule.
+    /// at least one applicable check.
     /// </summary>
     /// <param name="content">The content item to resolve policies for.</param>
     /// <param name="culture">The culture to read variant property values for.</param>
     /// <param name="segment">The segment to read segmented property values for.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>Every target with at least one applicable rule.</returns>
+    /// <returns>Every target with at least one applicable check.</returns>
     Task<IReadOnlyList<ContentCheckResolvedTarget>> ResolveAsync(
         IContent content,
         string? culture = null,

@@ -30,8 +30,8 @@ public class ApplicableChecksMapDefinition : IMapDefinition
             (_, _) => new ApplicableCheckTargetResponseModel(), MapToResponse);
         mapper.Define<ContentCheckResolvedPolicyMatch, ApplicablePolicyMatchResponseModel>(
             (_, _) => new ApplicablePolicyMatchResponseModel(), MapMatchToResponse);
-        mapper.Define<ResolvedContentCheckRule, ApplicableRuleResponseModel>(
-            (_, _) => new ApplicableRuleResponseModel(), MapRuleToResponse);
+        mapper.Define<ResolvedContentCheck, ApplicableCheckResponseModel>(
+            (_, _) => new ApplicableCheckResponseModel(), MapCheckToResponse);
     }
 
     // Umbraco.Code.MapAll
@@ -50,16 +50,16 @@ public class ApplicableChecksMapDefinition : IMapDefinition
         target.PolicyName = source.Policy.Name;
         target.Provenance = source.Provenance;
         target.ContentTypeName = _contentTypeService.Get(source.Policy.ContentTypeKey)?.Name;
-        target.Rules = context.MapEnumerable<ResolvedContentCheckRule, ApplicableRuleResponseModel>(source.Rules);
+        target.Checks = context.MapEnumerable<ResolvedContentCheck, ApplicableCheckResponseModel>(source.Checks);
     }
 
     // Umbraco.Code.MapAll
-    private static void MapRuleToResponse(ResolvedContentCheckRule source, ApplicableRuleResponseModel target, MapperContext context)
+    private static void MapCheckToResponse(ResolvedContentCheck source, ApplicableCheckResponseModel target, MapperContext context)
     {
-        target.RuleKey = source.RuleKey;
-        target.CheckAlias = source.Check.Alias;
-        target.CheckName = source.Check.Name;
-        target.RuleName = source.Name;
+        target.CheckKey = source.CheckKey;
+        target.CheckTypeAlias = source.CheckType.Alias;
+        target.CheckTypeName = source.CheckType.Name;
+        target.CheckName = source.Name;
         target.RequirementLevel = source.RequirementLevel;
     }
 }

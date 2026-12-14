@@ -2,12 +2,12 @@ import type { UmbEntityModel } from "@umbraco-cms/backoffice/entity";
 import type { ContentCheckNotEvaluatedPolicy, RequirementLevel } from "../api/types.gen.js";
 
 /**
- * One rule within a policy.
+ * One check within a policy.
  */
-export interface ContentChecksPolicyRuleModel {
-    /** The rule's own durable identity. Empty for a rule not yet saved -- the server assigns one. */
+export interface ContentChecksPolicyCheckModel {
+    /** The check's own durable identity. Empty for a check not yet saved -- the server assigns one. */
     key: string;
-    checkAlias: string;
+    checkTypeAlias: string;
     /** An editor-supplied display title, e.g. "Meta description required" -- falls back to the check type's own name when not set. */
     name: string | null;
     config: Record<string, unknown> | null;
@@ -26,7 +26,7 @@ export interface ContentChecksPolicyDetailModel extends UmbEntityModel {
     contentTypeKey: string | null;
     startNodeKey: string | null;
     parentFolderKey: string | null;
-    rules: ContentChecksPolicyRuleModel[];
+    checks: ContentChecksPolicyCheckModel[];
 }
 
 /**

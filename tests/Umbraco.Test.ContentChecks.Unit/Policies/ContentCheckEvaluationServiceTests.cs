@@ -29,8 +29,8 @@ public class ContentCheckEvaluationServiceTests
             ContentCheckKind.Deterministic,
             _ => new ContentCheckResult { Status = ContentCheckStatus.Fail, Message = "missing" });
 
-        var rootPolicy = new ContentCheckPolicy { Alias = "root", Name = "Root", ContentTypeKey = Guid.NewGuid(), Rules = [] };
-        var testimonialPolicy = new ContentCheckPolicy { Alias = "testimonial", Name = "Testimonial", ContentTypeKey = Guid.NewGuid(), Rules = [] };
+        var rootPolicy = new ContentCheckPolicy { Alias = "root", Name = "Root", ContentTypeKey = Guid.NewGuid(), Checks = [] };
+        var testimonialPolicy = new ContentCheckPolicy { Alias = "testimonial", Name = "Testimonial", ContentTypeKey = Guid.NewGuid(), Checks = [] };
 
         var rootTarget = new ContentCheckResolvedTarget
         {
@@ -41,7 +41,7 @@ public class ContentCheckEvaluationServiceTests
                 {
                     Policy = rootPolicy,
                     Provenance = ContentCheckEffectiveCheckProvenance.Direct,
-                    Rules = [new ResolvedContentCheckRule { RuleKey = Guid.NewGuid(), Check = passingCheck, Config = new ContentCheckConfig(), RequirementLevel = RequirementLevel.Recommended }],
+                    Checks = [new ResolvedContentCheck { CheckKey = Guid.NewGuid(), CheckType = passingCheck, Config = new ContentCheckConfig(), RequirementLevel = RequirementLevel.Recommended }],
                 },
             ],
             Path = [],
@@ -58,7 +58,7 @@ public class ContentCheckEvaluationServiceTests
                 {
                     Policy = testimonialPolicy,
                     Provenance = ContentCheckEffectiveCheckProvenance.Cascading,
-                    Rules = [new ResolvedContentCheckRule { RuleKey = Guid.NewGuid(), Check = failingCheck, Config = new ContentCheckConfig(), RequirementLevel = RequirementLevel.Mandatory }],
+                    Checks = [new ResolvedContentCheck { CheckKey = Guid.NewGuid(), CheckType = failingCheck, Config = new ContentCheckConfig(), RequirementLevel = RequirementLevel.Mandatory }],
                 },
             ],
             Path = [testimonialStep],
@@ -78,10 +78,10 @@ public class ContentCheckEvaluationServiceTests
         Assert.That(report.ContentKey, Is.EqualTo(contentKey));
         Assert.That(report.Entries, Has.Count.EqualTo(2));
 
-        var rootEntry = report.Entries.Single(e => e.Entry.CheckAlias == "required-property");
+        var rootEntry = report.Entries.Single(e => e.Entry.CheckTypeAlias == "required-property");
         Assert.That(rootEntry.Path, Is.Empty);
 
-        var nestedEntry = report.Entries.Single(e => e.Entry.CheckAlias == "quote-required");
+        var nestedEntry = report.Entries.Single(e => e.Entry.CheckTypeAlias == "quote-required");
         Assert.That(nestedEntry.Path, Is.EqualTo(new[] { testimonialStep }));
 
         Assert.That(report.OverallStatus, Is.EqualTo(ContentCheckStatus.Fail));

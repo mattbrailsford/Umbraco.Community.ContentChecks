@@ -36,9 +36,9 @@ public class ContentCheckEffectiveChecksServiceTests
         var elementSource = new FakeContentCheckElementSource("Umbraco.BlockList", allowedElementTypeKeys: [zKey]);
 
         var policyService = new FakeContentCheckPolicyService();
-        var directPolicy = new ContentCheckPolicy { Alias = "direct", Name = "Direct", ContentTypeKey = xKey, Rules = [] };
-        var compositionPolicy = new ContentCheckPolicy { Alias = "composed", Name = "Composed", ContentTypeKey = yKey, Rules = [] };
-        var cascadingPolicy = new ContentCheckPolicy { Alias = "cascaded", Name = "Cascaded", ContentTypeKey = zKey, Rules = [] };
+        var directPolicy = new ContentCheckPolicy { Alias = "direct", Name = "Direct", ContentTypeKey = xKey, Checks = [] };
+        var compositionPolicy = new ContentCheckPolicy { Alias = "composed", Name = "Composed", ContentTypeKey = yKey, Checks = [] };
+        var cascadingPolicy = new ContentCheckPolicy { Alias = "cascaded", Name = "Cascaded", ContentTypeKey = zKey, Checks = [] };
         policyService.AddPolicy(directPolicy);
         policyService.AddPolicy(compositionPolicy);
         policyService.AddPolicy(cascadingPolicy);

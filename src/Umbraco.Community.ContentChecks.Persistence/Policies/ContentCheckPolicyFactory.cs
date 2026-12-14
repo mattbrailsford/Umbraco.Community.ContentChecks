@@ -17,7 +17,7 @@ internal sealed class ContentCheckPolicyFactory : IContentCheckPolicyFactory
         ContentTypeKey = entity.ContentTypeKey,
         StartNodeKey = entity.StartNodeKey,
         ParentFolderKey = entity.ParentFolderKey,
-        Rules = JsonSerializer.Deserialize<List<ContentCheckPolicyRule>>(entity.RulesJson) ?? [],
+        Checks = JsonSerializer.Deserialize<List<ContentCheckPolicyCheck>>(entity.ChecksJson) ?? [],
     };
 
     /// <inheritdoc />
@@ -29,7 +29,7 @@ internal sealed class ContentCheckPolicyFactory : IContentCheckPolicyFactory
         ContentTypeKey = policy.ContentTypeKey,
         StartNodeKey = policy.StartNodeKey,
         ParentFolderKey = policy.ParentFolderKey,
-        RulesJson = JsonSerializer.Serialize(policy.Rules),
+        ChecksJson = JsonSerializer.Serialize(policy.Checks),
     };
 
     /// <inheritdoc />
@@ -40,7 +40,7 @@ internal sealed class ContentCheckPolicyFactory : IContentCheckPolicyFactory
         entity.ContentTypeKey = policy.ContentTypeKey;
         entity.StartNodeKey = policy.StartNodeKey;
         entity.ParentFolderKey = policy.ParentFolderKey;
-        entity.RulesJson = JsonSerializer.Serialize(policy.Rules);
+        entity.ChecksJson = JsonSerializer.Serialize(policy.Checks);
     }
 
     /// <inheritdoc />

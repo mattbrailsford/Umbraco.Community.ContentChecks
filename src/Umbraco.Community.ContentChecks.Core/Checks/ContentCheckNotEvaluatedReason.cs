@@ -6,7 +6,7 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 public enum ContentCheckNotEvaluatedReason
 {
     /// <summary>
-    /// The runner short-circuited this rule because a <c>Blocking</c> <c>Free</c> rule already
+    /// The runner short-circuited this check because a <c>Blocking</c> <c>Free</c> check already
     /// failed — no expensive call was made.
     /// </summary>
     ShortCircuited,

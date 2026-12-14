@@ -5,7 +5,7 @@ namespace Umbraco.Community.ContentChecks.Web.Api.Management.CheckTypes.Models;
 
 /// <summary>
 /// One code-registered check type, as returned by the Management API — what the policy editor's
-/// rule list picks from.
+/// check list picks from.
 /// </summary>
 public class CheckTypeResponseModel
 {

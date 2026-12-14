@@ -18,7 +18,7 @@ internal sealed class ContentCheckEvaluationService : IContentCheckEvaluationSer
     /// Initializes a new instance of the <see cref="ContentCheckEvaluationService"/> class.
     /// </summary>
     /// <param name="resolutionService">Resolves every applicable target for a content item.</param>
-    /// <param name="runner">Runs one target's resolved rules against its snapshot.</param>
+    /// <param name="runner">Runs one target's resolved checks against its snapshot.</param>
     public ContentCheckEvaluationService(IContentCheckResolutionService resolutionService, IContentCheckRunner runner)
     {
         _resolutionService = resolutionService;
@@ -41,13 +41,13 @@ internal sealed class ContentCheckEvaluationService : IContentCheckEvaluationSer
 
         foreach (var target in targets)
         {
-            var rules = target.PolicyMatches.SelectMany(m => m.Rules).ToList();
+            var checks = target.PolicyMatches.SelectMany(m => m.Checks).ToList();
             var request = new ContentCheckRunRequest
             {
                 Content = target.Snapshot,
                 Culture = culture,
                 Segment = segment,
-                Rules = rules,
+                Checks = checks,
             };
 
             var report = await _runner.RunAsync(request, cancellationToken);

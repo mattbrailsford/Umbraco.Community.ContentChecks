@@ -6,13 +6,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Umbraco.Community.ContentChecks.Persistence.SqlServer.Migrations
 {
     /// <inheritdoc />
-    public partial class UmbracoCommunityContentChecks_AddContentCheckResultRuleKey : Migration
+    public partial class UmbracoCommunityContentChecks_AddContentCheckResultCheckKey : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<Guid>(
-                name: "RuleKey",
+                name: "CheckKey",
                 table: "umbracoCommunityContentChecksResult",
                 type: "uniqueidentifier",
                 nullable: false,
@@ -23,7 +23,7 @@ namespace Umbraco.Community.ContentChecks.Persistence.SqlServer.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "RuleKey",
+                name: "CheckKey",
                 table: "umbracoCommunityContentChecksResult");
         }
     }

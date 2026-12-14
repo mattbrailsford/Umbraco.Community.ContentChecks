@@ -62,11 +62,11 @@ public class ResultCacheFreshnessIntegrationTests : UmbracoIntegrationTest
             Alias = "requires-title",
             Name = "Requires title",
             ContentTypeKey = pageType.Key,
-            Rules =
+            Checks =
             [
-                new ContentCheckPolicyRule
+                new ContentCheckPolicyCheck
                 {
-                    CheckAlias = "required-property",
+                    CheckTypeAlias = "required-property",
                     Config = new ContentCheckConfig
                     {
                         Config = JsonSerializer.SerializeToElement(new { PropertyAlias = "title" }),
@@ -112,11 +112,11 @@ public class ResultCacheFreshnessIntegrationTests : UmbracoIntegrationTest
             Alias = "requires-title",
             Name = "Requires title",
             ContentTypeKey = pageType.Key,
-            Rules =
+            Checks =
             [
-                new ContentCheckPolicyRule
+                new ContentCheckPolicyCheck
                 {
-                    CheckAlias = "required-property",
+                    CheckTypeAlias = "required-property",
                     Config = new ContentCheckConfig
                     {
                         Config = JsonSerializer.SerializeToElement(new { PropertyAlias = "title" }),

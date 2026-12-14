@@ -11,7 +11,7 @@ import { tryExecute } from "@umbraco-cms/backoffice/resources";
 import { ApplicableChecksService, CheckResultsService, EvaluationService, PoliciesService } from "../api/sdk.gen.js";
 import type {
     ApplicableCheckTargetResponseModel,
-    ApplicableRuleResponseModel,
+    ApplicableCheckResponseModel,
     ApplicablePolicyMatchResponseModel,
     ContentCheckAggregateReport,
     ContentCheckReportEntry,
@@ -33,7 +33,7 @@ const FAILURE_HINT_UNIQUE = "content-checks-failures";
 const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 
 /**
- * How a rule's outcome rolls up for the summary bar and its row's dot colour. A Fail or Warn
+ * How a check's outcome rolls up for the summary bar and its row's dot colour. A Fail or Warn
  * splits by requirement level rather than landing in one shared "failed" bucket -- a Mandatory
  * failure is the one that actually blocks something, so it's the one that should read as urgent
  * (red); a Recommended/Optional one still needs fixing, just not as loudly (orange).
@@ -60,7 +60,7 @@ function pluralize(count: number, singular: string, plural = `${singular}s`) {
 }
 
 /**
- * A rule's config is a free-form JSON blob (`PolicyRuleModel.config`), shaped per check type. Only
+ * A check's config is a free-form JSON blob (`PolicyCheckModel.config`), shaped per check type. Only
  * checks built around a single target property (e.g. `RequiredPropertyCheck`) expose a
  * `propertyAlias` key -- other check kinds simply won't have one, which is fine, the meta line just
  * omits it.
@@ -93,7 +93,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     @state()
     private _isRunning = false;
 
-    /** Keyed by `${JSON.stringify(path)}::${ruleKey}` so a result can be matched back to its pending row. */
+    /** Keyed by `${JSON.stringify(path)}::${checkKey}` so a result can be matched back to its pending row. */
     @state()
     private _resultsByKey: Map<string, ContentCheckReportEntry> = new Map();
 
@@ -101,9 +101,9 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     @state()
     private _ranAtUtc?: string;
 
-    /** Keyed by `ruleKey`, sourced from each rule's policy config, e.g. `{ propertyAlias: "metaDescription" }`. */
+    /** Keyed by `checkKey`, sourced from each check's policy config, e.g. `{ propertyAlias: "metaDescription" }`. */
     @state()
-    private _propertyAliasByRuleKey: Map<string, string> = new Map();
+    private _propertyAliasByCheckKey: Map<string, string> = new Map();
 
     /** Ticks periodically so the "Last run X ago" label stays fresh without user interaction. */
     @state()
@@ -188,28 +188,28 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         const next = new Map<string, string>();
         for (const { data: policy } of policies) {
             if (!policy) continue;
-            for (const rule of policy.rules) {
-                const propertyAlias = extractPropertyAlias(rule.config);
-                if (propertyAlias) next.set(rule.key, propertyAlias);
+            for (const check of policy.checks) {
+                const propertyAlias = extractPropertyAlias(check.config);
+                if (propertyAlias) next.set(check.key, propertyAlias);
             }
         }
-        this._propertyAliasByRuleKey = next;
+        this._propertyAliasByCheckKey = next;
     }
 
     /**
-     * Keyed by `ruleKey`, not `checkAlias` -- two rules can run the same check at the same
-     * location with different config (e.g. two "required property" rules checking different
-     * properties), and `checkAlias` alone can't tell them apart.
+     * Keyed by `checkKey`, not `checkTypeAlias` -- two checks can run the same check type at the same
+     * location with different config (e.g. two "required property" checks testing different
+     * properties), and `checkTypeAlias` alone can't tell them apart.
      */
-    #resultKey(path: unknown, ruleKey: string) {
-        return `${JSON.stringify(path)}::${ruleKey}`;
+    #resultKey(path: unknown, checkKey: string) {
+        return `${JSON.stringify(path)}::${checkKey}`;
     }
 
     #statusOf(
         target: ApplicableCheckTargetResponseModel,
-        rule: ApplicableRuleResponseModel,
+        check: ApplicableCheckResponseModel,
     ): ContentCheckStatus | undefined {
-        return this._resultsByKey.get(this.#resultKey(target.path, rule.ruleKey))?.result.status;
+        return this._resultsByKey.get(this.#resultKey(target.path, check.checkKey))?.result.status;
     }
 
     async #onRun() {
@@ -312,7 +312,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     #applyReport(report: ContentCheckAggregateReport) {
         const next = new Map(this._resultsByKey);
         for (const entry of report.entries) {
-            next.set(this.#resultKey(entry.path, entry.entry.ruleKey), entry.entry);
+            next.set(this.#resultKey(entry.path, entry.entry.checkKey), entry.entry);
         }
         this._resultsByKey = next;
         if (report.ranAtUtc) {
@@ -363,8 +363,8 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
 
         for (const target of this._targets) {
             for (const match of target.policyMatches) {
-                for (const rule of match.rules) {
-                    const bucket = bucketOf(this.#statusOf(target, rule), rule.requirementLevel);
+                for (const check of match.checks) {
+                    const bucket = bucketOf(this.#statusOf(target, check), check.requirementLevel);
                     if (bucket === "mandatoryFailed") mandatoryFailed++;
                     else if (bucket === "recommendedFailed") recommendedFailed++;
                     else if (bucket === "passed") passed++;
@@ -409,7 +409,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
 
     #renderSummary() {
         const policyInstanceCount = this._targets.flatMap((t) => t.policyMatches).length;
-        const totalRuleCount = this._targets.flatMap((t) => t.policyMatches).flatMap((m) => m.rules).length;
+        const totalCheckCount = this._targets.flatMap((t) => t.policyMatches).flatMap((m) => m.checks).length;
         const hasRun = this._ranAtUtc !== undefined;
 
         let headline: string;
@@ -419,7 +419,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
             headline = "Not run yet";
             subtext = `${policyInstanceCount} ${pluralize(policyInstanceCount, "policy instance", "policy instances")} ${
                 policyInstanceCount === 1 ? "applies" : "apply"
-            } to this document. ${totalRuleCount} ${pluralize(totalRuleCount, "check")} will run.`;
+            } to this document. ${totalCheckCount} ${pluralize(totalCheckCount, "check")} will run.`;
         } else {
             const summary = this.#computeSummary();
             const failed = summary.mandatoryFailed + summary.recommendedFailed;
@@ -452,7 +452,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                         <uui-button
                             label=${hasRun ? "Run again" : "Run checks"}
                             look="primary"
-                            ?disabled=${this._isRunning || totalRuleCount === 0}
+                            ?disabled=${this._isRunning || totalCheckCount === 0}
                             @click=${this.#onRun}>
                             ${this._isRunning ? html`<uui-loader-circle></uui-loader-circle>` : hasRun ? "Run again" : "Run checks"}
                         </uui-button>
@@ -467,9 +467,9 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
      * A Warn always renders as its own "Warning" pill, regardless of requirement level -- it's a
      * different concept from a Fail (a check that ran and flagged a concern, not a hard failure).
      * A Fail keeps the word "Failed" either way; only its colour drops from red to orange for a
-     * Recommended/Optional rule, since that's the one that isn't actually blocking anything.
+     * Recommended/Optional check, since that's the one that isn't actually blocking anything.
      */
-    #renderRuleStatus(status: ContentCheckStatus | undefined, requirementLevel: RequirementLevel) {
+    #renderCheckStatus(status: ContentCheckStatus | undefined, requirementLevel: RequirementLevel) {
         if (!status) {
             return this._isRunning
                 ? html`<uui-loader-circle></uui-loader-circle>`
@@ -482,10 +482,10 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         return html`<span class="status-text muted">Not evaluated</span>`;
     }
 
-    #renderRule(target: ApplicableCheckTargetResponseModel, rule: ApplicableRuleResponseModel) {
-        const entry = this._resultsByKey.get(this.#resultKey(target.path, rule.ruleKey));
+    #renderCheck(target: ApplicableCheckTargetResponseModel, check: ApplicableCheckResponseModel) {
+        const entry = this._resultsByKey.get(this.#resultKey(target.path, check.checkKey));
         const status = entry?.result.status;
-        const bucket = bucketOf(status, rule.requirementLevel);
+        const bucket = bucketOf(status, check.requirementLevel);
 
         // For a nested target, name the actual property/element chain reached to find it (e.g.
         // "heroBlock #2 / seoSettings") rather than just its own type -- the type alone doesn't
@@ -495,20 +495,20 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
             target.path.length === 0
                 ? "On this document"
                 : `On ${target.path.map((step) => `${step.propertyAlias} #${step.index}`).join(" / ")}`;
-        const propertyAlias = this._propertyAliasByRuleKey.get(rule.ruleKey);
-        const meta = [rule.requirementLevel, propertyAlias].filter(Boolean).join(" · ");
+        const propertyAlias = this._propertyAliasByCheckKey.get(check.checkKey);
+        const meta = [check.requirementLevel, propertyAlias].filter(Boolean).join(" · ");
 
         const subtitle = entry ? entry.result.message : this._isRunning ? "Running…" : "Not evaluated yet";
 
         return html`
-            <div class="rule-row">
+            <div class="check-row">
                 <span class="status-dot ${bucket}"></span>
-                <div class="rule-body">
-                    <div class="rule-title">${rule.ruleName || rule.checkName}</div>
-                    <div class="rule-subtitle ${entry ? "" : "pending"}">${subtitle}</div>
-                    <div class="rule-meta">${meta} — ${scope}</div>
+                <div class="check-body">
+                    <div class="check-title">${check.checkName || check.checkTypeName}</div>
+                    <div class="check-subtitle ${entry ? "" : "pending"}">${subtitle}</div>
+                    <div class="check-meta">${meta} — ${scope}</div>
                 </div>
-                <div class="rule-status">${this.#renderRuleStatus(status, rule.requirementLevel)}</div>
+                <div class="check-status">${this.#renderCheckStatus(status, check.requirementLevel)}</div>
             </div>
         `;
     }
@@ -516,11 +516,11 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     #renderPolicyCount(target: ApplicableCheckTargetResponseModel, match: ApplicablePolicyMatchResponseModel) {
         if (this._ranAtUtc === undefined) {
             return html`<span class="policy-count muted"
-                >${match.rules.length} ${pluralize(match.rules.length, "check")}</span
+                >${match.checks.length} ${pluralize(match.checks.length, "check")}</span
             >`;
         }
 
-        const buckets = match.rules.map((rule) => bucketOf(this.#statusOf(target, rule), rule.requirementLevel));
+        const buckets = match.checks.map((check) => bucketOf(this.#statusOf(target, check), check.requirementLevel));
         const mandatoryFailed = buckets.filter((b) => b === "mandatoryFailed").length;
         const recommendedFailed = buckets.filter((b) => b === "recommendedFailed").length;
         const failed = mandatoryFailed + recommendedFailed;
@@ -531,9 +531,9 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         }
 
         const notEvaluated = buckets.filter((b) => b === "notEvaluated").length;
-        if (notEvaluated === match.rules.length) {
+        if (notEvaluated === match.checks.length) {
             return html`<span class="policy-count muted"
-                >${match.rules.length} ${pluralize(match.rules.length, "check")}</span
+                >${match.checks.length} ${pluralize(match.checks.length, "check")}</span
             >`;
         }
 
@@ -555,7 +555,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                 <uui-tag slot="header" look="outline">${match.provenance}</uui-tag>
                 <span slot="header" class="policy-scope">${verb} ${scopeLabel}</span>
                 <span slot="header-actions">${this.#renderPolicyCount(target, match)}</span>
-                ${match.rules.map((rule) => this.#renderRule(target, rule))}
+                ${match.checks.map((check) => this.#renderCheck(target, check))}
             </uui-box>
         `;
     }
@@ -687,19 +687,19 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
             .policy-count.muted {
                 color: var(--uui-color-text-alt);
             }
-            .rule-row {
+            .check-row {
                 display: flex;
                 align-items: flex-start;
                 gap: var(--uui-size-space-4);
                 padding: var(--uui-size-space-4) 0;
             }
-            .rule-row + .rule-row {
+            .check-row + .check-row {
                 border-top: 1px solid var(--uui-color-divider);
             }
-            .rule-row:last-child {
+            .check-row:last-child {
                 padding-bottom: 0;
             }
-            .rule-row:first-of-type {
+            .check-row:first-of-type {
                 padding-top: 0;
             }
             .status-dot {
@@ -710,28 +710,28 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                 flex-shrink: 0;
                 margin-top: 6px;
             }
-            .rule-body {
+            .check-body {
                 flex: 1;
                 min-width: 0;
             }
-            .rule-title {
+            .check-title {
                 font-weight: 600;
             }
-            .rule-subtitle {
+            .check-subtitle {
                 color: var(--uui-color-text-alt);
                 font-size: 0.9rem;
                 margin-top: 2px;
             }
-            .rule-subtitle.pending {
+            .check-subtitle.pending {
                 opacity: 0.65;
             }
-            .rule-meta {
+            .check-meta {
                 color: var(--uui-color-text-alt);
                 font-size: 0.8rem;
                 margin-top: var(--uui-size-space-2);
                 opacity: 0.6;
             }
-            .rule-status {
+            .check-status {
                 flex-shrink: 0;
                 padding-top: 2px;
             }

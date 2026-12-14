@@ -2,7 +2,7 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 
 /// <summary>
 /// One check's result from the most recently completed run, persisted so it can be shown without
-/// a live run in progress. Stored per rule, per resolved target (root item or nested element) —
+/// a live run in progress. Stored per check, per resolved target (root item or nested element) —
 /// the same granularity a run itself produces — even though today only the latest run is kept, so
 /// a later history feature doesn't need a shape change, only a new key (e.g. a run id) added
 /// alongside <see cref="ContentKey"/>.
@@ -41,17 +41,17 @@ public sealed class ContentCheckStoredResult
     public required IReadOnlyList<Policies.ContentCheckLocationStep> Path { get; init; }
 
     /// <summary>
-    /// The alias of the check that ran.
+    /// The alias of the check type that ran.
     /// </summary>
-    public required string CheckAlias { get; init; }
+    public required string CheckTypeAlias { get; init; }
 
     /// <summary>
-    /// <see cref="Policies.ContentCheckPolicyRule.Key"/> of the rule that produced this result —
-    /// distinguishes two rules that both ran <see cref="CheckAlias"/> at the same
-    /// <see cref="Path"/> with different config (e.g. two "required property" rules checking
-    /// different properties), which <see cref="CheckAlias"/> plus <see cref="Path"/> alone can't.
+    /// <see cref="Policies.ContentCheckPolicyCheck.Key"/> of the check that produced this result —
+    /// distinguishes two checks that both ran <see cref="CheckTypeAlias"/> at the same
+    /// <see cref="Path"/> with different config (e.g. two "required property" checks testing
+    /// different properties), which <see cref="CheckTypeAlias"/> plus <see cref="Path"/> alone can't.
     /// </summary>
-    public required Guid RuleKey { get; init; }
+    public required Guid CheckKey { get; init; }
 
     /// <summary>
     /// The result the check produced.

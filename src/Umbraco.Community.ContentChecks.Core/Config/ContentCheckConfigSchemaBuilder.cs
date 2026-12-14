@@ -14,28 +14,28 @@ namespace Umbraco.Community.ContentChecks.Core.Config;
 internal sealed class ContentCheckConfigSchemaBuilder : IContentCheckConfigSchemaBuilder
 {
     /// <inheritdoc />
-    public ContentCheckConfigSchema BuildForType<TConfig>(string checkAlias)
+    public ContentCheckConfigSchema BuildForType<TConfig>(string checkTypeAlias)
         where TConfig : class
-        => BuildForType(typeof(TConfig), checkAlias);
+        => BuildForType(typeof(TConfig), checkTypeAlias);
 
     /// <inheritdoc />
-    public ContentCheckConfigSchema BuildForType(Type configType, string checkAlias)
+    public ContentCheckConfigSchema BuildForType(Type configType, string checkTypeAlias)
     {
         var properties = configType.GetProperties(BindingFlags.Public | BindingFlags.Instance);
         var configInstance = Activator.CreateInstance(configType);
 
         var fields = properties
-            .Select(property => BuildFieldForProperty(property, checkAlias, configInstance))
+            .Select(property => BuildFieldForProperty(property, checkTypeAlias, configInstance))
             .ToList();
 
         return new ContentCheckConfigSchema(configType, fields);
     }
 
-    private static ContentCheckField BuildFieldForProperty(PropertyInfo property, string checkAlias, object? configInstance)
+    private static ContentCheckField BuildFieldForProperty(PropertyInfo property, string checkTypeAlias, object? configInstance)
     {
         var attr = property.GetCustomAttribute<ContentCheckFieldAttribute>();
         var key = ToCamelCase(property.Name);
-        var checkKey = ToCamelCase(checkAlias);
+        var checkKey = ToCamelCase(checkTypeAlias);
 
         object? defaultValue = null;
         if (configInstance is not null && property.CanRead)

@@ -8,7 +8,7 @@ public sealed class ContentCheckPublishGateResult
 {
     /// <summary>
     /// Every entry that counts as failing (a real <c>Fail</c>, or a <c>NotEvaluated</c> entry
-    /// whose rule is <see cref="ContentCheckNotEvaluatedPolicy.FailClosed"/>) and resolves to
+    /// whose check is <see cref="ContentCheckNotEvaluatedPolicy.FailClosed"/>) and resolves to
     /// <see cref="Checks.ContentCheckResponse.Block"/> for this user.
     /// </summary>
     public required IReadOnlyList<ContentCheckPublishGateEntry> BlockingEntries { get; init; }
@@ -35,12 +35,12 @@ public sealed class ContentCheckPublishGateResult
 public sealed class ContentCheckPublishGateEntry
 {
     /// <summary>
-    /// The alias of the check that produced this entry.
+    /// The alias of the check type behind this entry.
     /// </summary>
-    public required string CheckAlias { get; init; }
+    public required string CheckTypeAlias { get; init; }
 
     /// <summary>
-    /// How important this rule's failure is.
+    /// How important this check's failure is.
     /// </summary>
     public required Checks.RequirementLevel RequirementLevel { get; init; }
 

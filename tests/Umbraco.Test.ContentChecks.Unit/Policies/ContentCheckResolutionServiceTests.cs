@@ -28,7 +28,7 @@ public class ContentCheckResolutionServiceTests
             new Mock<IEntityService>().Object);
 
     [Test]
-    public async Task ResolveAsync_DirectMatch_ReturnsRootTargetWithItsRules()
+    public async Task ResolveAsync_DirectMatch_ReturnsRootTargetWithItsChecks()
     {
         var contentTypeKey = Guid.NewGuid();
         var contentType = ContentTestFactory.ContentType(contentTypeKey);
@@ -42,7 +42,7 @@ public class ContentCheckResolutionServiceTests
             Alias = "direct-policy",
             Name = "Direct policy",
             ContentTypeKey = contentTypeKey,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = check.Alias }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = check.Alias }],
         });
 
         var service = CreateService(policyService, [check], [], contentTypeService);
@@ -51,7 +51,7 @@ public class ContentCheckResolutionServiceTests
         var targets = await service.ResolveAsync(content.Object);
 
         Assert.That(targets, Has.Count.EqualTo(1));
-        Assert.That(targets[0].PolicyMatches.SelectMany(m => m.Rules).Select(r => r.Check.Alias), Is.EqualTo(new[] { "required-property" }));
+        Assert.That(targets[0].PolicyMatches.SelectMany(m => m.Checks).Select(r => r.CheckType.Alias), Is.EqualTo(new[] { "required-property" }));
         Assert.That(targets[0].PolicyMatches.Single().Provenance, Is.EqualTo(ContentCheckEffectiveCheckProvenance.Direct));
         Assert.That(targets[0].Path, Is.Empty);
     }
@@ -74,7 +74,7 @@ public class ContentCheckResolutionServiceTests
             Alias = "seo-baseline",
             Name = "SEO baseline",
             ContentTypeKey = seoKey,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = check.Alias }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = check.Alias }],
         });
 
         var service = CreateService(policyService, [check], [], contentTypeService);
@@ -83,7 +83,7 @@ public class ContentCheckResolutionServiceTests
         var targets = await service.ResolveAsync(content.Object);
 
         Assert.That(targets, Has.Count.EqualTo(1));
-        Assert.That(targets[0].PolicyMatches.SelectMany(m => m.Rules).Select(r => r.Check.Alias), Is.EqualTo(new[] { "seo-required" }));
+        Assert.That(targets[0].PolicyMatches.SelectMany(m => m.Checks).Select(r => r.CheckType.Alias), Is.EqualTo(new[] { "seo-required" }));
         var match = targets[0].PolicyMatches.Single();
         Assert.That(match.Provenance, Is.EqualTo(ContentCheckEffectiveCheckProvenance.Composition));
         Assert.That(match.Policy.ContentTypeKey, Is.EqualTo(seoKey));
@@ -109,14 +109,14 @@ public class ContentCheckResolutionServiceTests
             Alias = "seo-baseline",
             Name = "SEO baseline",
             ContentTypeKey = seoKey,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = seoCheck.Alias }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = seoCheck.Alias }],
         });
         policyService.AddPolicy(new ContentCheckPolicy
         {
             Alias = "blog-post-refinement",
             Name = "Blog Post refinement",
             ContentTypeKey = blogPostKey,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = titleCheck.Alias }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = titleCheck.Alias }],
         });
 
         var service = CreateService(policyService, [seoCheck, titleCheck], [], contentTypeService);
@@ -126,7 +126,7 @@ public class ContentCheckResolutionServiceTests
 
         Assert.That(targets, Has.Count.EqualTo(1));
         Assert.That(
-            targets[0].PolicyMatches.SelectMany(m => m.Rules).Select(r => r.Check.Alias),
+            targets[0].PolicyMatches.SelectMany(m => m.Checks).Select(r => r.CheckType.Alias),
             Is.EquivalentTo(new[] { "seo-required", "title-length" }));
     }
 
@@ -185,14 +185,14 @@ public class ContentCheckResolutionServiceTests
             Alias = "testimonial-policy",
             Name = "Testimonial",
             ContentTypeKey = testimonialKey,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = quoteCheck.Alias }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = quoteCheck.Alias }],
         });
         policyService.AddPolicy(new ContentCheckPolicy
         {
             Alias = "feature-card-policy",
             Name = "Feature Card",
             ContentTypeKey = featureCardKey,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = iconCheck.Alias }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = iconCheck.Alias }],
         });
 
         var service = CreateService(policyService, [quoteCheck, iconCheck], [elementSource], contentTypeService);
@@ -204,14 +204,14 @@ public class ContentCheckResolutionServiceTests
 
         Assert.That(targets, Has.Count.EqualTo(2));
 
-        var testimonialTarget = targets.Single(t => t.PolicyMatches.SelectMany(m => m.Rules).Any(r => r.Check.Alias == "quote-required"));
+        var testimonialTarget = targets.Single(t => t.PolicyMatches.SelectMany(m => m.Checks).Any(r => r.CheckType.Alias == "quote-required"));
         Assert.That(testimonialTarget.Path, Has.Count.EqualTo(1));
         Assert.That(testimonialTarget.Path[0].PropertyAlias, Is.EqualTo("content"));
         Assert.That(testimonialTarget.Path[0].ElementKey, Is.EqualTo(testimonialInstance.Key));
         Assert.That(testimonialTarget.Snapshot.ContentTypeAlias, Is.EqualTo("testimonial"));
         Assert.That(testimonialTarget.PolicyMatches.Single().Provenance, Is.EqualTo(ContentCheckEffectiveCheckProvenance.Cascading));
 
-        var featureCardTarget = targets.Single(t => t.PolicyMatches.SelectMany(m => m.Rules).Any(r => r.Check.Alias == "icon-required"));
+        var featureCardTarget = targets.Single(t => t.PolicyMatches.SelectMany(m => m.Checks).Any(r => r.CheckType.Alias == "icon-required"));
         Assert.That(featureCardTarget.Path, Has.Count.EqualTo(2));
         Assert.That(featureCardTarget.Path[0].PropertyAlias, Is.EqualTo("content"));
         Assert.That(featureCardTarget.Path[0].ElementKey, Is.EqualTo(testimonialInstance.Key));
@@ -223,11 +223,11 @@ public class ContentCheckResolutionServiceTests
     /// <summary>
     /// Guards docs/markup-checks-exploration.md §4.5/§5: a markup check is whole-page-only and
     /// must never resolve as a cascading match into a nested element instance, which has no URL
-    /// of its own. Without the fix, a markup rule in a cascading policy would resolve just like
-    /// any property rule.
+    /// of its own. Without the fix, a markup check in a cascading policy would resolve just like
+    /// any property check.
     /// </summary>
     [Test]
-    public async Task ResolveAsync_CascadingMatch_ExcludesMarkupCheckRules_ButKeepsPropertyCheckRules()
+    public async Task ResolveAsync_CascadingMatch_ExcludesMarkupChecks_ButKeepsPropertyChecks()
     {
         var pageKey = Guid.NewGuid();
         var testimonialKey = Guid.NewGuid();
@@ -267,10 +267,10 @@ public class ContentCheckResolutionServiceTests
             Alias = "testimonial-policy",
             Name = "Testimonial",
             ContentTypeKey = testimonialKey,
-            Rules =
+            Checks =
             [
-                new ContentCheckPolicyRule { CheckAlias = propertyCheck.Alias },
-                new ContentCheckPolicyRule { CheckAlias = markupCheck.Alias },
+                new ContentCheckPolicyCheck { CheckTypeAlias = propertyCheck.Alias },
+                new ContentCheckPolicyCheck { CheckTypeAlias = markupCheck.Alias },
             ],
         });
 
@@ -282,14 +282,14 @@ public class ContentCheckResolutionServiceTests
         var targets = await service.ResolveAsync(content.Object);
 
         var testimonialTarget = targets.Single(t => t.Snapshot.ContentTypeAlias == "testimonial");
-        var resolvedAliases = testimonialTarget.PolicyMatches.SelectMany(m => m.Rules).Select(r => r.Check.Alias).ToList();
+        var resolvedAliases = testimonialTarget.PolicyMatches.SelectMany(m => m.Checks).Select(r => r.CheckType.Alias).ToList();
 
         Assert.That(resolvedAliases, Does.Contain("icon-required"));
         Assert.That(resolvedAliases, Does.Not.Contain("markup-check"), "A markup check must never resolve as a cascading match.");
     }
 
     [Test]
-    public async Task ResolveAsync_DirectMatch_IncludesAMarkupCheckRule()
+    public async Task ResolveAsync_DirectMatch_IncludesAMarkupCheck()
     {
         var contentTypeKey = Guid.NewGuid();
         var contentType = ContentTestFactory.ContentType(contentTypeKey);
@@ -307,7 +307,7 @@ public class ContentCheckResolutionServiceTests
             Alias = "direct-policy",
             Name = "Direct policy",
             ContentTypeKey = contentTypeKey,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = markupCheck.Alias }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = markupCheck.Alias }],
         });
 
         var service = CreateService(policyService, [markupCheck], [], contentTypeService);
@@ -316,7 +316,7 @@ public class ContentCheckResolutionServiceTests
         var targets = await service.ResolveAsync(content.Object);
 
         Assert.That(targets, Has.Count.EqualTo(1));
-        Assert.That(targets[0].PolicyMatches.SelectMany(m => m.Rules).Select(r => r.Check.Alias), Is.EqualTo(new[] { "markup-check" }));
+        Assert.That(targets[0].PolicyMatches.SelectMany(m => m.Checks).Select(r => r.CheckType.Alias), Is.EqualTo(new[] { "markup-check" }));
     }
 
     [Test]
@@ -357,7 +357,7 @@ public class ContentCheckResolutionServiceTests
             Alias = "testimonial-policy",
             Name = "Testimonial",
             ContentTypeKey = testimonialKey,
-            Rules = [new ContentCheckPolicyRule { CheckAlias = quoteCheck.Alias, RequirementLevel = RequirementLevel.Optional }],
+            Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = quoteCheck.Alias, RequirementLevel = RequirementLevel.Optional }],
         });
 
         var service = CreateService(policyService, [quoteCheck], [elementSource], contentTypeService);
@@ -368,6 +368,6 @@ public class ContentCheckResolutionServiceTests
 
         Assert.That(targets, Has.Count.EqualTo(3));
         Assert.That(targets, Has.All.Matches<ContentCheckResolvedTarget>(
-            t => t.PolicyMatches.SelectMany(m => m.Rules).Any(r => r.Check.Alias == "quote-required")));
+            t => t.PolicyMatches.SelectMany(m => m.Checks).Any(r => r.CheckType.Alias == "quote-required")));
     }
 }

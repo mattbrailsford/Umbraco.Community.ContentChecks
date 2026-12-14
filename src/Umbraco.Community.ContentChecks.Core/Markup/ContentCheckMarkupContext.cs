@@ -37,7 +37,7 @@ public sealed class ContentCheckMarkupContext
 
     /// <summary>
     /// The parsed <see cref="Markup"/>, built at most once per check run and shared across every
-    /// markup rule in it — the same "fetch once per run" principle
+    /// markup check in it — the same "fetch once per run" principle
     /// <see cref="Checks.ContentCheckRunner"/> already applies to the raw HTTP fetch itself
     /// (docs/markup-checks-exploration.md §4.2), extended one level up so two structural checks
     /// in the same run don't each re-parse the same HTML. Only actually parses on first access

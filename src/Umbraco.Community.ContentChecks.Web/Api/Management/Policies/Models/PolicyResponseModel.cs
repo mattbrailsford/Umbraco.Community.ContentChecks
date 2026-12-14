@@ -43,7 +43,7 @@ public class PolicyResponseModel
     public Guid? ParentFolderKey { get; set; }
 
     /// <summary>
-    /// The rules this policy runs.
+    /// The checks this policy runs.
     /// </summary>
-    public IReadOnlyList<PolicyRuleModel> Rules { get; set; } = [];
+    public IReadOnlyList<PolicyCheckModel> Checks { get; set; } = [];
 }

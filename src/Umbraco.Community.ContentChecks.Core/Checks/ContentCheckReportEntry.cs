@@ -1,31 +1,30 @@
 namespace Umbraco.Community.ContentChecks.Core.Checks;
 
 /// <summary>
-/// A log row describing what happened when one rule ran. Not the same concept as the rule
-/// itself — a report is a list of entries, so this keeps "Entry" rather than picking up the
-/// "Rule" naming.
+/// A log row describing what happened when one check ran. Not the same concept as the check
+/// itself — a report is a list of entries, so this is named for the entry, not the check.
 /// </summary>
 public sealed class ContentCheckReportEntry
 {
     /// <summary>
-    /// The alias of the check that ran.
+    /// The alias of the check type that ran.
     /// </summary>
-    public required string CheckAlias { get; init; }
+    public required string CheckTypeAlias { get; init; }
 
     /// <summary>
-    /// <see cref="ResolvedContentCheckRule.RuleKey"/> for the rule that produced this entry —
-    /// distinguishes two rules that both ran <see cref="CheckAlias"/> at the same location with
-    /// different config (e.g. two "required property" rules checking different properties).
+    /// <see cref="ResolvedContentCheck.CheckKey"/> for the check that produced this entry —
+    /// distinguishes two checks that both ran <see cref="CheckTypeAlias"/> at the same location with
+    /// different config (e.g. two "required property" checks testing different properties).
     /// </summary>
-    public required Guid RuleKey { get; init; }
+    public required Guid CheckKey { get; init; }
 
     /// <summary>
-    /// How important this rule's failure is.
+    /// How important this check's failure is.
     /// </summary>
     public required RequirementLevel RequirementLevel { get; init; }
 
     /// <summary>
-    /// How a <see cref="ContentCheckStatus.NotEvaluated"/> result from this rule should be treated
+    /// How a <see cref="ContentCheckStatus.NotEvaluated"/> result from this check should be treated
     /// by a gate — see docs/guard-spec.md.
     /// </summary>
     public Policies.ContentCheckNotEvaluatedPolicy NotEvaluatedPolicy { get; init; } = Policies.ContentCheckNotEvaluatedPolicy.FailOpen;

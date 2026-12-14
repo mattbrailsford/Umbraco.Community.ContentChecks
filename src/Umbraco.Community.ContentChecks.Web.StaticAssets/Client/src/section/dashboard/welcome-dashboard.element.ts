@@ -26,7 +26,7 @@ export class CcWelcomeDashboardElement extends UmbLitElement {
                         repeatable quality bar, not a one-off review.
                     </p>
                     <p>
-                        Use the menu on the left to browse existing policies, or create your first one to attach a rule
+                        Use the menu on the left to browse existing policies, or create your first one to attach a check
                         to a content type.
                     </p>
                     <uui-button look="primary" color="positive" label="Create a Policy" href=${createPolicyPath}>
