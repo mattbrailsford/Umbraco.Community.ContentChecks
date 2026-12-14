@@ -57,3 +57,6 @@
 - **14-12-2026** All passed and No checks are the card alone until T16 adds the passed line (feature-build, task T15, agent)
 - **14-12-2026** Summary re-read when document persistedData is replaced (save); a future checked-at reads as now (feature-build, task T15, agent)
 - **14-12-2026** New unsaved document shows the Couldn't load card; wording needs human sign-off, a Save first card is a design call (feature-build, task T15, agent)
+- **14-12-2026** Admins see the foot with Show details even on pages where nothing passed (line shows only the button), and on all-passed pages; VIEW-3 'no passed line' now holds for non-admins only (feature-build, task 16, agent)
+- **14-12-2026** Seeded an AI rubric check 'Pricing in plain numbers' on Home's demo policy and an extra 'Pricing demo' Home-type page that passes mandatory checks, so the What's checked toggle can be seen live; AI check is skipped on Home while mandatory checks fail (feature-build, task 16, user)
+- **14-12-2026** Open question: a check skipped because a blocking check failed is counted in '1 couldn't be checked right now' with Try again, which cannot help; wording left unchanged (feature-build, task 16, agent)

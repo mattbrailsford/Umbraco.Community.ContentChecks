@@ -78,7 +78,7 @@
   Acceptance: VIEW-3 specs go green.
   depends-on: T13. parallel-group: D
 
-- [ ] **T16** - story: VIEW-4 (all). Add `components/checks-details.element.ts`: the admin table from the existing results endpoint, with no box round it. Show details on the "other checks look good" line, only for users with the Content Checks section; Try again right-aligned on the "couldn't be checked" line, with "Publishing is blocked until this can be checked." when `blocksPublish` is true (VIEW-1 AC9). Matches `mockups/checks-all-pass-details.html`.
+- [x] **T16** - story: VIEW-4 (all). Add `components/checks-details.element.ts`: the admin table from the existing results endpoint, with no box round it. Show details on the "other checks look good" line, only for users with the Content Checks section; Try again right-aligned on the "couldn't be checked" line, with "Publishing is blocked until this can be checked." when `blocksPublish` is true (VIEW-1 AC9). Matches `mockups/checks-all-pass-details.html`.
   Acceptance: VIEW-4 specs go green.
   depends-on: T15
 
