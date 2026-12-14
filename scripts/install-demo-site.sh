@@ -152,6 +152,9 @@ PY
 # Step 3.8: Give the Administrators group the Content Checks section on first startup.
 cp "$SCRIPT_DIR/templates/ContentChecksAdminSectionSeed.cs" "$DEMO_SITE_DIR/ContentChecksAdminSectionSeed.cs"
 
+# Step 3.9: Seed a content check policy on the Home document type on first startup.
+cp "$SCRIPT_DIR/templates/ContentChecksPolicySeed.cs" "$DEMO_SITE_DIR/ContentChecksPolicySeed.cs"
+
 # Step 4: Reference the local Content Checks projects
 CC_PROJECTS=(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj"

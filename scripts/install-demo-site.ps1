@@ -122,6 +122,9 @@ $devSettings | ConvertTo-Json -Depth 20 | Set-Content -Path $devSettingsPath
 # Give the Administrators group the Content Checks section on first startup.
 Copy-Item "$ScriptDir/templates/ContentChecksAdminSectionSeed.cs" "$demoSiteDir/ContentChecksAdminSectionSeed.cs"
 
+# Seed a content check policy on the Home document type on first startup.
+Copy-Item "$ScriptDir/templates/ContentChecksPolicySeed.cs" "$demoSiteDir/ContentChecksPolicySeed.cs"
+
 $ccProjects = @(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj",
     "src/Umbraco.Community.ContentChecks.Web/Umbraco.Community.ContentChecks.Web.csproj",

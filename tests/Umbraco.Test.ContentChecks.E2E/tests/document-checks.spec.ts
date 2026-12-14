@@ -16,3 +16,34 @@ test("opens the Checks view on a document", async ({ page }) => {
     await expect(page).toHaveURL(/\/content-checks$/);
     await expect(page.locator("cc-document-checks-workspace-view")).toBeVisible();
 });
+
+const CHECKS_TAB = "workspace:view-link:ContentChecks.WorkspaceView.DocumentChecks";
+const SUMMARY_URL = "/content-checks/management/api/v1/check-summary/";
+
+test("shows the failure count on the Checks tab badge after a run, red when something must be fixed", async ({
+    page,
+}) => {
+    const umbracoUi = new UiHelpers(page);
+    await umbracoUi.goToBackOffice();
+    await umbracoUi.content.goToSection("Content");
+
+    // Home, which the demo seed gives a failing Mandatory and a failing Recommended check.
+    await page.locator("umb-document-tree-item").first().getByRole("link").first().click();
+
+    const checksTab = page.getByTestId(CHECKS_TAB);
+    await checksTab.click();
+
+    // Start a run, so the result doesn't depend on what an earlier run left stored. The badge
+    // reads the summary again when the run ends.
+    await page.locator("cc-document-checks-workspace-view").getByRole("button", { name: /Run/ }).click();
+    const summaryAfterRun = await page.waitForResponse((r) => r.url().includes(SUMMARY_URL));
+    expect(summaryAfterRun.status()).toBe(200);
+
+    // The badge isn't drawn on the active tab, so go back to the Content tab.
+    await page.getByTestId("workspace:view-link:Umb.WorkspaceView.Document.Edit").click();
+
+    const badge = checksTab.locator("umb-badge");
+    await expect(badge).toHaveText("2");
+    // Umbraco only sets `attention` on the red "invalid" badge colour.
+    await expect(badge).toHaveAttribute("attention", "");
+});

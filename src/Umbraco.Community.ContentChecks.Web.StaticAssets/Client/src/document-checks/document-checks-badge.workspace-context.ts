@@ -3,70 +3,70 @@ import type { UmbControllerHost } from "@umbraco-cms/backoffice/controller-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
 import type { UmbHintController } from "@umbraco-cms/backoffice/hint";
 import { tryExecute } from "@umbraco-cms/backoffice/resources";
-import { CheckResultsService } from "../api/sdk.gen.js";
-import type { ContentCheckAggregateReportEntry } from "../api/types.gen.js";
-import {
-    CONTENT_CHECKS_DOCUMENT_CHECKS_BADGE_WORKSPACE_CONTEXT_ALIAS,
-    CONTENT_CHECKS_DOCUMENT_CHECKS_WORKSPACE_VIEW_ALIAS,
-} from "./constants.js";
+import { CheckSummaryService } from "../api/sdk.gen.js";
+import { badgeFromSummary } from "./document-checks-badge.js";
+import { CC_DOCUMENT_CHECKS_BADGE_CONTEXT } from "./document-checks-badge.context-token.js";
+import { CONTENT_CHECKS_DOCUMENT_CHECKS_WORKSPACE_VIEW_ALIAS } from "./constants.js";
 
 const FAILURE_HINT_UNIQUE = "content-checks-failures";
 
-function countFailures(entries: ContentCheckAggregateReportEntry[]) {
-    let mandatoryFailed = 0;
-    let recommendedFailed = 0;
-    for (const { entry } of entries) {
-        if (entry.result.status !== "Fail" && entry.result.status !== "Warn") continue;
-        if (entry.requirementLevel === "Mandatory") mandatoryFailed++;
-        else recommendedFailed++;
-    }
-    return { mandatoryFailed, recommendedFailed };
-}
-
 /**
- * Puts the same failure-count badge on the "Checks" tab that `cc-document-checks-workspace-view`
- * puts on itself once opened -- but from a `workspaceContext`, which (unlike a `workspaceView`
- * element) is alive for the document workspace's whole lifetime regardless of which tab is active.
- * Without this, the badge only ever appeared after a user had visited the Checks tab at least once
- * in the current session, since that's the only thing that triggered the check-results fetch.
+ * Puts the badge on the "Checks" tab from a `workspaceContext`, which (unlike the `workspaceView`
+ * element) is alive for the document workspace's whole lifetime, so the badge shows on open
+ * without visiting the tab. The count comes from the same summary the Checks view lists.
  */
 export class CcDocumentChecksBadgeWorkspaceContext extends UmbContextBase {
+    #contentKey?: string;
+    #hints?: UmbHintController;
+    #loadId = 0;
+
     constructor(host: UmbControllerHost) {
-        super(host, CONTENT_CHECKS_DOCUMENT_CHECKS_BADGE_WORKSPACE_CONTEXT_ALIAS);
+        super(host, CC_DOCUMENT_CHECKS_BADGE_CONTEXT);
 
         this.consumeContext(UMB_DOCUMENT_WORKSPACE_CONTEXT, (context) => {
+            this.#hints = context?.view.hints;
             this.observe(
                 context?.unique,
                 (unique) => {
-                    if (unique) {
-                        this.#load(unique, context!.view.hints);
-                    } else {
-                        context?.view.hints.removeOne(FAILURE_HINT_UNIQUE);
-                    }
+                    // Clear at once so the last document's badge doesn't linger while this one loads.
+                    this.#hints?.removeOne(FAILURE_HINT_UNIQUE);
+                    this.#contentKey = unique ?? undefined;
+                    void this.refresh();
                 },
                 "_observeUnique",
             );
         });
     }
 
-    async #load(contentKey: string, hints: UmbHintController) {
-        const { data: report } = await tryExecute(
+    /** Reads the summary again and redraws the badge. Call it when results change. */
+    async refresh() {
+        const contentKey = this.#contentKey;
+        const hints = this.#hints;
+        const loadId = ++this.#loadId;
+        if (!hints) return;
+
+        if (!contentKey) {
+            hints.removeOne(FAILURE_HINT_UNIQUE);
+            return;
+        }
+
+        const { data: summary } = await tryExecute(
             this,
-            CheckResultsService.getCheckResultsByContentKey({ path: { contentKey } }),
+            CheckSummaryService.getCheckSummaryByContentKey({ path: { contentKey } }),
+            { disableNotifications: true },
         );
 
-        hints.removeOne(FAILURE_HINT_UNIQUE);
-        if (!report) return;
+        // A newer refresh, or another document, took over while this one was loading.
+        if (loadId !== this.#loadId) return;
 
-        const { mandatoryFailed, recommendedFailed } = countFailures(report.entries);
-        const failed = mandatoryFailed + recommendedFailed;
-        if (failed === 0) return;
+        hints.removeOne(FAILURE_HINT_UNIQUE);
+        const badge = summary ? badgeFromSummary(summary) : undefined;
+        if (!badge) return;
 
         hints.addOne({
             unique: FAILURE_HINT_UNIQUE,
             path: [CONTENT_CHECKS_DOCUMENT_CHECKS_WORKSPACE_VIEW_ALIAS],
-            text: String(failed),
-            color: mandatoryFailed > 0 ? "invalid" : "warning",
+            ...badge,
         });
     }
 }
