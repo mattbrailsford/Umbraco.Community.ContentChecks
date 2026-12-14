@@ -1,7 +1,7 @@
 namespace Umbraco.Community.ContentChecks.Web.Summary;
 
 /// <summary>
-/// One row in the summary's Must fix or Suggestions list: one stored result, not merged with any other.
+/// One row in the summary's Must fix or Suggestions list.
 /// </summary>
 internal sealed class CheckSummaryRow
 {
@@ -19,4 +19,29 @@ internal sealed class CheckSummaryRow
     /// Gets the alias of the check type that produced the result.
     /// </summary>
     public required string CheckTypeAlias { get; init; }
+
+    /// <summary>
+    /// Gets what the editor should do, in plain words. Never empty.
+    /// </summary>
+    public required string Instruction { get; init; }
+
+    /// <summary>
+    /// Gets reference text the editor can open, such as a rubric. Null when there is none.
+    /// </summary>
+    public string? Guidance { get; init; }
+
+    /// <summary>
+    /// Gets where the problem is, as names: tab, property, block labels. Never aliases unless a name is missing.
+    /// </summary>
+    public IReadOnlyList<string> Where { get; init; } = [];
+
+    /// <summary>
+    /// Gets the places the row points at. Empty when <see cref="IsWholePage"/> is true.
+    /// </summary>
+    public IReadOnlyList<CheckSummaryPlace> Places { get; init; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether the result names no property, so it is about the page as a whole.
+    /// </summary>
+    public bool IsWholePage { get; init; }
 }

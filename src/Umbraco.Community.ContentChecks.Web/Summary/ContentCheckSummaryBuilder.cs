@@ -1,6 +1,8 @@
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Core.Policies.Elements;
 
 namespace Umbraco.Community.ContentChecks.Web.Summary;
 
@@ -10,6 +12,9 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private readonly IContentCheckResultService _resultService;
     private readonly IContentCheckResolutionService _resolutionService;
     private readonly IGuardResolutionService _guardResolutionService;
+    private readonly IContentTypeService _contentTypeService;
+    private readonly IDataTypeService _dataTypeService;
+    private readonly ContentCheckElementSourceCollection _elementSources;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckSummaryBuilder"/> class.
@@ -17,14 +22,23 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     /// <param name="resultService">The stored check results.</param>
     /// <param name="resolutionService">Resolves the live checks of a document.</param>
     /// <param name="guardResolutionService">Resolves whether a missed check blocks a user.</param>
+    /// <param name="contentTypeService">Looks up tab, property and element type names.</param>
+    /// <param name="dataTypeService">Reads block label templates from block configuration.</param>
+    /// <param name="elementSources">Reads blocks out of a block property's value.</param>
     public ContentCheckSummaryBuilder(
         IContentCheckResultService resultService,
         IContentCheckResolutionService resolutionService,
-        IGuardResolutionService guardResolutionService)
+        IGuardResolutionService guardResolutionService,
+        IContentTypeService contentTypeService,
+        IDataTypeService dataTypeService,
+        ContentCheckElementSourceCollection elementSources)
     {
         _resultService = resultService;
         _resolutionService = resolutionService;
         _guardResolutionService = guardResolutionService;
+        _contentTypeService = contentTypeService;
+        _dataTypeService = dataTypeService;
+        _elementSources = elementSources;
     }
 
     /// <inheritdoc />
@@ -42,7 +56,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
                 .SelectMany(m => m.Checks)
                 .Select(check => (PathKey: PathKey(target.Path), Check: check)))
             .GroupBy(x => (x.PathKey, x.Check.CheckKey))
-            .ToDictionary(g => g.Key, g => g.Select(x => x.Check.RequirementLevel).MinBy(LevelRank));
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Check).MinBy(c => LevelRank(c.RequirementLevel))!);
 
         // The stamp of the content as saved now, as the publish gate takes it. Not read from a root
         // target: none exists when every policy sits on block element types.
@@ -70,8 +84,23 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         var latest = matched.MaxBy(r => r.RanAtUtc)!;
 
         var rows = matched
-            .Select(r => (Result: r, Level: liveChecks[(PathKey(r.Path), r.CheckKey)]))
+            .Select(r =>
+            {
+                var check = liveChecks[(PathKey(r.Path), r.CheckKey)];
+                return (Result: r, Check: check, Level: check.RequirementLevel);
+            })
             .ToList();
+
+        var names = await CheckSummaryNames.CreateAsync(_contentTypeService, _dataTypeService, _elementSources, content);
+        var mustFix = await RowsForAsync(
+            names,
+            rows.Where(x => x.Result.Result.Status == ContentCheckStatus.Fail && x.Level == RequirementLevel.Mandatory));
+        var suggestions = await RowsForAsync(
+            names,
+            rows
+                .Where(x => x.Result.Result.Status == ContentCheckStatus.Warn
+                    || (x.Result.Result.Status == ContentCheckStatus.Fail && x.Level != RequirementLevel.Mandatory))
+                .OrderBy(x => LevelRank(x.Level)));
 
         return new CheckSummary
         {
@@ -80,11 +109,8 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             // EF Core round-trips DateTime columns with Kind = Unspecified; callers need UTC.
             CheckedAtUtc = DateTime.SpecifyKind(latest.RanAtUtc, DateTimeKind.Utc),
             IsStale = latest.ContentStamp != currentStamp,
-            MustFix = RowsFor(rows.Where(x => x.Result.Result.Status == ContentCheckStatus.Fail && x.Level == RequirementLevel.Mandatory)),
-            Suggestions = RowsFor(rows
-                .Where(x => x.Result.Result.Status == ContentCheckStatus.Warn
-                    || (x.Result.Result.Status == ContentCheckStatus.Fail && x.Level != RequirementLevel.Mandatory))
-                .OrderBy(x => LevelRank(x.Level))),
+            MustFix = mustFix,
+            Suggestions = suggestions,
             PassedCount = matched.Count(r => r.Result.Status is ContentCheckStatus.Pass or ContentCheckStatus.NotApplicable),
             NotEvaluatedCount = matched.Count(r => r.Result.Status == ContentCheckStatus.NotEvaluated),
             TotalCount = matched.Count,
@@ -103,13 +129,76 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         _ => 2,
     };
 
-    private static List<CheckSummaryRow> RowsFor(IEnumerable<(ContentCheckStoredResult Result, RequirementLevel Level)> rows) =>
-        rows.Select(x => new CheckSummaryRow
+    private static async Task<List<CheckSummaryRow>> RowsForAsync(
+        CheckSummaryNames names,
+        IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check, RequirementLevel Level)> rows)
+    {
+        var result = new List<CheckSummaryRow>();
+        foreach (var (stored, check, _) in rows)
         {
-            Key = x.Result.CheckKey.ToString(),
-            CheckKey = x.Result.CheckKey,
-            CheckTypeAlias = x.Result.CheckTypeAlias,
-        }).ToList();
+            foreach (var finding in FindingsOf(stored, check))
+            {
+                result.Add(await RowForAsync(names, stored, finding));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// What one result says. A result is one finding today; reading it through this seam lets a later
+    /// layer that yields several findings per result add rows without changing the row building.
+    /// </summary>
+    private static IEnumerable<Finding> FindingsOf(ContentCheckStoredResult stored, ResolvedContentCheck check)
+    {
+        yield return new Finding(
+            Instruction: FirstNonBlank(stored.Result.Instruction, check.Name, check.CheckType.Name, check.CheckType.Alias)!,
+            Guidance: stored.Result.Guidance,
+            Targets: stored.Result.Targets ?? []);
+    }
+
+    private static async Task<CheckSummaryRow> RowForAsync(CheckSummaryNames names, ContentCheckStoredResult stored, Finding finding)
+    {
+        // A target with no property says nothing about where; a result with none is about the page.
+        var places = new List<(CheckSummaryPlace Place, IReadOnlyList<string> Where)>();
+        foreach (var target in finding.Targets.Where(t => !string.IsNullOrEmpty(t.PropertyAlias)))
+        {
+            places.Add(await names.DescribeAsync(stored.Path, target));
+        }
+
+        return new CheckSummaryRow
+        {
+            Key = stored.CheckKey.ToString(),
+            CheckKey = stored.CheckKey,
+            CheckTypeAlias = stored.CheckTypeAlias,
+            Instruction = finding.Instruction,
+            Guidance = string.IsNullOrWhiteSpace(finding.Guidance) ? null : finding.Guidance,
+            Where = CommonPrefix(places.Select(p => p.Where).ToList()),
+            Places = places.Select(p => p.Place).ToList(),
+            IsWholePage = places.Count == 0,
+        };
+    }
+
+    private static IReadOnlyList<string> CommonPrefix(IReadOnlyList<IReadOnlyList<string>> lists)
+    {
+        if (lists.Count == 0)
+        {
+            return [];
+        }
+
+        var prefix = lists[0].ToList();
+        foreach (var list in lists.Skip(1))
+        {
+            var length = prefix.Zip(list).TakeWhile(pair => pair.First == pair.Second).Count();
+            prefix.RemoveRange(length, prefix.Count - length);
+        }
+
+        return prefix;
+    }
+
+    private static string? FirstNonBlank(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+
+    private sealed record Finding(string Instruction, string? Guidance, IReadOnlyList<ContentCheckTarget> Targets);
 
     /// <summary>
     /// True when a fail-closed live check is not evaluated, or has no fresh result, and the guard
@@ -156,6 +245,11 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         return false;
     }
 
-    private static string PathKey(IReadOnlyList<ContentCheckLocationStep> path) =>
+    /// <summary>
+    /// Identifies a location by its steps, so results, live checks and snapshots can be matched.
+    /// </summary>
+    /// <param name="path">The location's steps.</param>
+    /// <returns>A key for the path.</returns>
+    internal static string PathKey(IEnumerable<ContentCheckLocationStep> path) =>
         string.Join('/', path.Select(step => $"{step.PropertyAlias}:{step.ElementKey}"));
 }

@@ -1,9 +1,11 @@
 using Moq;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Checks.Examples;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Core.Policies.Elements;
 using Umbraco.Community.ContentChecks.Tests.Unit.Checks;
 using Umbraco.Community.ContentChecks.Tests.Unit.Policies;
 
@@ -52,8 +54,26 @@ internal static class SummaryTestData
     public static RequiredPropertyCheck RequiredPropertyCheck()
         => new(new ContentCheckInfrastructure(new ContentCheckConfigSchemaBuilder(), new ContentCheckConfigResolver()));
 
-    public static ContentCheckLocationStep Step(string propertyAlias, int index = 1)
-        => new() { PropertyAlias = propertyAlias, ElementKey = Guid.NewGuid(), Index = index };
+    public static ContentCheckLocationStep Step(string propertyAlias, int index = 1, Guid? elementKey = null)
+        => new() { PropertyAlias = propertyAlias, ElementKey = elementKey ?? Guid.NewGuid(), Index = index };
+
+    /// <summary>
+    /// A block of <paramref name="elementType"/> as the document's block value holds it, with these
+    /// property values (alias, raw value, editor alias).
+    /// </summary>
+    public static ContentCheckElementInstance Instance(
+        Mock<IContentType> elementType,
+        Guid key,
+        params (string Alias, object? Value, string EditorAlias)[] values)
+        => new()
+        {
+            Key = key,
+            ContentTypeKey = elementType.Object.Key,
+            ContentTypeAlias = "element",
+            Values = values
+                .Select(v => new ContentCheckElementPropertyValue { Alias = v.Alias, Value = v.Value, PropertyEditorAlias = v.EditorAlias })
+                .ToList(),
+        };
 
     public static ContentCheckResolvedTarget Target(
         IContentCheckSnapshot snapshot,
@@ -82,7 +102,9 @@ internal static class SummaryTestData
         string? propertyAlias = "title",
         string? message = null,
         string? contentStamp = null,
-        DateTime? ranAtUtc = null)
+        DateTime? ranAtUtc = null,
+        string? instruction = null,
+        string? guidance = null)
         => new()
         {
             ContentKey = contentKey,
@@ -95,9 +117,43 @@ internal static class SummaryTestData
             {
                 Status = status,
                 Message = message ?? $"{status} on '{propertyAlias}'.",
+                Instruction = instruction,
+                Guidance = guidance,
                 Targets = propertyAlias is null ? null : [new ContentCheckTarget { PropertyAlias = propertyAlias }],
             },
         };
+
+    public static Mock<IPropertyType> NamedPropertyType(
+        string alias, string name, string editorAlias = "Umbraco.TextBox", Guid dataTypeKey = default)
+    {
+        var propertyType = ContentTestFactory.PropertyType(alias, editorAlias, dataTypeKey);
+        propertyType.SetupGet(p => p.Name).Returns(name);
+        return propertyType;
+    }
+
+    /// <summary>
+    /// A content type with these property types, optionally grouped on tabs: each tab is its alias, its
+    /// name and the aliases of the property types it holds.
+    /// </summary>
+    public static Mock<IContentType> NamedContentType(
+        string name,
+        IEnumerable<Mock<IPropertyType>> propertyTypes,
+        params (string Alias, string Name, string[] PropertyAliases)[] tabs)
+    {
+        var types = propertyTypes.ToList();
+        var contentType = ContentTestFactory.ContentType(Guid.NewGuid(), propertyTypes: types.Select(t => t.Object));
+        contentType.SetupGet(t => t.Name).Returns(name);
+        contentType.SetupGet(t => t.CompositionPropertyGroups).Returns(tabs
+            .Select(tab => new PropertyGroup(new PropertyTypeCollection(
+                true, types.Where(t => tab.PropertyAliases.Contains(t.Object.Alias)).Select(t => t.Object)))
+            {
+                Alias = tab.Alias,
+                Type = PropertyGroupType.Tab,
+                Name = tab.Name,
+            })
+            .ToList());
+        return contentType;
+    }
 
     public static Mock<IContentCheckResolutionService> ResolutionServiceReturning(params ContentCheckResolvedTarget[] targets)
     {

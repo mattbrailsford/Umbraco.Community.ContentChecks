@@ -1,7 +1,10 @@
 using Moq;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Tests.Unit.Policies;
 using Umbraco.Community.ContentChecks.Web.Summary;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Summary;
@@ -44,6 +47,23 @@ public abstract class SummaryScenario
     protected Mock<IGuardResolutionService> GuardService { get; private set; } = null!;
 
     /// <summary>
+    /// The content types the summary reads names from. Knows no content type until a fixture adds one
+    /// with <see cref="RootType"/> or <see cref="ElementType"/>.
+    /// </summary>
+    protected Mock<IContentTypeService> ContentTypeService { get; private set; } = null!;
+
+    /// <summary>
+    /// The data types the summary reads block label templates from. Knows none until a fixture adds one
+    /// with <see cref="BlockConfiguration"/>.
+    /// </summary>
+    protected Mock<IDataTypeService> DataTypeService { get; private set; } = null!;
+
+    /// <summary>
+    /// The block value reader: answers a block property's raw value with the blocks set by <see cref="BlockValue"/>.
+    /// </summary>
+    protected Mock<IContentCheckElementSource> BlockSource { get; private set; } = null!;
+
+    /// <summary>
     /// The summary <see cref="Arrange"/> built.
     /// </summary>
     internal CheckSummary Summary { get; private set; } = null!;
@@ -54,7 +74,54 @@ public abstract class SummaryScenario
         Root = SummaryTestData.RootSnapshot(ContentKey, title);
         Content = SummaryTestData.Content(ContentKey);
         GuardService = new Mock<IGuardResolutionService>();
+        ContentTypeService = new Mock<IContentTypeService>();
+        DataTypeService = new Mock<IDataTypeService>();
+        BlockSource = new Mock<IContentCheckElementSource>();
+        BlockSource.SetupGet(b => b.PropertyEditorAlias).Returns("Umbraco.BlockList");
         GuardResolves(ContentCheckResponse.Warn);
+    }
+
+    /// <summary>
+    /// Makes the document's content type this one. Call it after <see cref="NewDocument"/> and before <see cref="Arrange"/>.
+    /// </summary>
+    protected void RootType(Mock<IContentType> contentType)
+        => ContentTypeService.Setup(s => s.GetAsync(Content.Object.ContentType.Key)).ReturnsAsync(contentType.Object);
+
+    /// <summary>
+    /// Makes this an element type the summary can look up by key. Call it after <see cref="NewDocument"/> and before <see cref="Arrange"/>.
+    /// </summary>
+    protected void ElementType(Mock<IContentType> contentType)
+        => ContentTypeService.Setup(s => s.GetAsync(contentType.Object.Key)).ReturnsAsync(contentType.Object);
+
+    /// <summary>
+    /// Puts a block property on the document with this raw value, which <see cref="BlockSource"/> reads as
+    /// <paramref name="blocks"/>. A nested block property is the same raw value held in an instance's values.
+    /// </summary>
+    protected void BlockValue(string rawValue, params ContentCheckElementInstance[] blocks)
+        => BlockSource.Setup(b => b.GetElementInstances(rawValue)).Returns(blocks);
+
+    /// <summary>
+    /// Puts <paramref name="propertyType"/> on the document holding <paramref name="rawValue"/>.
+    /// </summary>
+    protected void DocumentProperty(Mock<IPropertyType> propertyType, string rawValue)
+    {
+        Content.SetupGet(c => c.Properties).Returns(new PropertyCollection([ContentTestFactory.Property(propertyType.Object)]));
+        Content.SetupGetValue(propertyType.Object.Alias, rawValue);
+    }
+
+    /// <summary>
+    /// Gives a Block List data type this configuration: each block's element type and label template.
+    /// </summary>
+    protected void BlockConfiguration(Guid dataTypeKey, params (Guid ElementTypeKey, string Label)[] blocks)
+    {
+        var dataType = new Mock<IDataType>();
+        dataType.SetupGet(d => d.ConfigurationData).Returns(new Dictionary<string, object>
+        {
+            ["blocks"] = blocks
+                .Select(b => new Dictionary<string, object> { ["contentElementTypeKey"] = b.ElementTypeKey, ["label"] = b.Label })
+                .ToList(),
+        });
+        DataTypeService.Setup(s => s.GetAsync(dataTypeKey)).ReturnsAsync(dataType.Object);
     }
 
     /// <summary>
@@ -72,7 +139,13 @@ public abstract class SummaryScenario
         ResultService = SummaryTestData.ResultServiceReturning(results);
 
         // Sync over async: [SetUp] methods across all the summary fixtures call this synchronously.
-        Summary = new ContentCheckSummaryBuilder(ResultService.Object, ResolutionService.Object, GuardService.Object)
+        Summary = new ContentCheckSummaryBuilder(
+                ResultService.Object,
+                ResolutionService.Object,
+                GuardService.Object,
+                ContentTypeService.Object,
+                DataTypeService.Object,
+                new ContentCheckElementSourceCollection(() => [BlockSource.Object]))
             .BuildAsync(Content.Object, culture: null, segment: null, currentUserKey: null, CancellationToken.None)
             .GetAwaiter()
             .GetResult();
@@ -86,8 +159,10 @@ public abstract class SummaryScenario
         ContentCheckStatus status,
         IReadOnlyList<ContentCheckLocationStep>? path = null,
         string? propertyAlias = "title",
-        string? message = null)
-        => SummaryTestData.Stored(ContentKey, check, status, path, propertyAlias, message, CurrentStamp);
+        string? message = null,
+        string? instruction = null,
+        string? guidance = null)
+        => SummaryTestData.Stored(ContentKey, check, status, path, propertyAlias, message, CurrentStamp, instruction: instruction, guidance: guidance);
 
     /// <summary>
     /// One block at <paramref name="index"/> in <paramref name="propertyAlias"/>, the check resolved

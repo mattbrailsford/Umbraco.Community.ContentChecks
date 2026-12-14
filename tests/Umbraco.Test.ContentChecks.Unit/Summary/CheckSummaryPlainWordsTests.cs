@@ -6,9 +6,8 @@ using static Umbraco.Community.ContentChecks.Tests.Unit.Summary.SummaryTestData;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Summary;
 
-// Tab, property and element type names come from content type data (R6). How the builder reads
-// it (IContentTypeService or a cache over it) is T6's call, so each scenario below names the
-// content type it needs in a comment; T6 adds that stub to the scenario's SetUp.
+// Tab, property and element type names come from content type data (R6), read through
+// IContentTypeService; each scenario that needs a name stubs the content type it reads.
 public class CheckSummaryPlainWordsTests
 {
     // ---------------------------------------------------------------- Happy path
@@ -21,16 +20,31 @@ public class CheckSummaryPlainWordsTests
             NewDocument();
             var check = Check(RequirementLevel.Mandatory, name: "Title is required");
 
-            // T2 adds ContentCheckResult.Instruction; set it to "Add a title" on this stored result.
-            Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.Fail));
+            Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.Fail, instruction: "Add a title"));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRowsInstructionIsThatText()
         {
-            // Assert.That(Summary.MustFix.Single().Instruction, Is.EqualTo("Add a title"));
-            Assert.Fail("Pending: the row's instruction is \"Add a title\"");
+            Assert.That(Summary.MustFix.Single().Instruction, Is.EqualTo("Add a title"));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAFailedResultWithGuidance : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            var check = Check(RequirementLevel.Recommended);
+            Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.Fail, guidance: "The tone should be friendly."));
+        }
+
+        [Test]
+        public void TheRowsGuidanceIsThatText()
+        {
+            Assert.That(Summary.Suggestions.Single().Guidance, Is.EqualTo("The tone should be friendly."));
         }
     }
 
@@ -40,19 +54,20 @@ public class CheckSummaryPlainWordsTests
         [SetUp]
         public void SetUp()
         {
-            // Content type: tab alias "seo" named "SEO", holding property "metaDescription" named "Search description".
             NewDocument();
+            RootType(NamedContentType(
+                "Page",
+                [NamedPropertyType("metaDescription", "Search description")],
+                ("seo", "SEO", ["metaDescription"])));
             Root.SetValue("metaDescription", string.Empty);
             var check = Check(RequirementLevel.Recommended);
             Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.Fail, propertyAlias: "metaDescription"));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void WhereIsTheTabNameThenThePropertyName()
         {
-            // Assert.That(Summary.Suggestions.Single().Where, Is.EqualTo(new[] { "SEO", "Search description" }));
-            Assert.Fail("Pending: the row's where is [\"SEO\", \"Search description\"]");
+            Assert.That(Summary.Suggestions.Single().Where, Is.EqualTo(new[] { "SEO", "Search description" }));
         }
     }
 
@@ -62,9 +77,19 @@ public class CheckSummaryPlainWordsTests
         [SetUp]
         public void SetUp()
         {
-            // Content type: block list property "faq" on tab "Content"; element type "FAQ item" with short text "question".
             NewDocument();
+            var dataTypeKey = Guid.NewGuid();
+            var faqProperty = NamedPropertyType("faq", "FAQ", "Umbraco.BlockList", dataTypeKey);
+            RootType(NamedContentType("Page", [faqProperty], ("content", "Content", ["faq"])));
+            var faqItem = NamedContentType(
+                "FAQ item",
+                [NamedPropertyType("question", "Question"), NamedPropertyType("answer", "Answer")]);
+            ElementType(faqItem);
+            BlockConfiguration(dataTypeKey, (faqItem.Object.Key, "{{question}}"));
+
             var step = Step("faq", index: 1);
+            DocumentProperty(faqProperty, "raw:faq");
+            BlockValue("raw:faq", Instance(faqItem, step.ElementKey, ("question", "Pricing questions", "Umbraco.TextBox"), ("answer", string.Empty, "Umbraco.TextBox")));
             var block = new InMemoryContentCheckSnapshot(step.ElementKey, "faqItem")
                 .SetValue("question", "Pricing questions")
                 .SetValue("answer", string.Empty);
@@ -75,11 +100,65 @@ public class CheckSummaryPlainWordsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheBlockStepOfWhereIsPricingQuestions()
         {
-            // Assert.That(Summary.Suggestions.Single().Where, Does.Contain("Pricing questions"));
-            Assert.Fail("Pending: the row's where has the block step \"Pricing questions\"");
+            Assert.That(Summary.Suggestions.Single().Where, Does.Contain("Pricing questions"));
+        }
+
+        [Test]
+        public void WhereEndsAtTheBlockWithoutThePropertyInsideIt()
+        {
+            Assert.That(Summary.Suggestions.Single().Where, Is.EqualTo(new[] { "Content", "FAQ", "Pricing questions" }));
+        }
+
+        [Test]
+        public void TheBlockStepsLabelTemplateIsTheOneInTheBlockConfiguration()
+        {
+            Assert.That(Summary.Suggestions.Single().Places.Single().Path.Single().LabelTemplate, Is.EqualTo("{{question}}"));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAFailureInsideABlockInsideABlockWhereOnlyTheInnerBlockHasAPolicy : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            var sectionsProperty = NamedPropertyType("sections", "Sections", "Umbraco.BlockList");
+            RootType(NamedContentType("Page", [sectionsProperty], ("content", "Content", ["sections"])));
+            var cardsProperty = NamedPropertyType("cards", "Cards", "Umbraco.BlockList");
+            var section = NamedContentType("Section", [NamedPropertyType("heading", "Heading"), cardsProperty]);
+            var card = NamedContentType("Card", [NamedPropertyType("title", "Title"), NamedPropertyType("text", "Text")]);
+            ElementType(section);
+            ElementType(card);
+
+            var outer = Step("sections", index: 1);
+            var inner = Step("cards", index: 2);
+            DocumentProperty(sectionsProperty, "raw:sections");
+            BlockValue("raw:sections", Instance(section, outer.ElementKey, ("cards", "raw:cards", "Umbraco.BlockList")));
+            BlockValue("raw:cards", Instance(card, inner.ElementKey));
+
+            // Only the inner block's type has a policy, so only it resolves as a target.
+            var block = new InMemoryContentCheckSnapshot(inner.ElementKey, "card").SetValue("text", null);
+            var check = Check(RequirementLevel.Recommended);
+            Arrange(
+                [Target(Root, []), Target(block, [outer, inner], check)],
+                StoredFor(check, ContentCheckStatus.Fail, path: [outer, inner], propertyAlias: "text"));
+        }
+
+        [Test]
+        public void TheOuterBlocksFallbackLabelIsItsElementTypeNameAndIndex()
+        {
+            Assert.That(Summary.Suggestions.Single().Places.Single().Path[0].FallbackLabel, Is.EqualTo("Section 1"));
+        }
+
+        [Test]
+        public void WhereUsesNamesForEveryStep()
+        {
+            Assert.That(
+                Summary.Suggestions.Single().Where,
+                Is.EqualTo(new[] { "Content", "Sections", "Section 1", "Cards", "Card 2" }));
         }
     }
 
@@ -95,19 +174,15 @@ public class CheckSummaryPlainWordsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRowIsWholePage()
         {
-            // Assert.That(Summary.Suggestions.Single().IsWholePage, Is.True);
-            Assert.Fail("Pending: the row's isWholePage is true");
+            Assert.That(Summary.Suggestions.Single().IsWholePage, Is.True);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRowHasNoPlaces()
         {
-            // Assert.That(Summary.Suggestions.Single().Places, Is.Empty);
-            Assert.Fail("Pending: the row's places is empty");
+            Assert.That(Summary.Suggestions.Single().Places, Is.Empty);
         }
     }
 
@@ -124,11 +199,9 @@ public class CheckSummaryPlainWordsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRowsInstructionIsTheChecksName()
         {
-            // Assert.That(Summary.Suggestions.Single().Instruction, Is.EqualTo("Quote must name a person"));
-            Assert.Fail("Pending: the row's instruction is \"Quote must name a person\"");
+            Assert.That(Summary.Suggestions.Single().Instruction, Is.EqualTo("Quote must name a person"));
         }
     }
 
@@ -144,11 +217,9 @@ public class CheckSummaryPlainWordsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheRowsInstructionIsTheChecksName()
         {
-            // Assert.That(Summary.Suggestions.Single().Instruction, Is.EqualTo("Required property"));
-            Assert.Fail("Pending: the row's instruction is \"Required property\"");
+            Assert.That(Summary.Suggestions.Single().Instruction, Is.EqualTo("Required property"));
         }
     }
 
@@ -161,8 +232,16 @@ public class CheckSummaryPlainWordsTests
         public void SetUp()
         {
             NewDocument();
+            var faqProperty = NamedPropertyType("faq", "FAQ", "Umbraco.BlockList");
+            RootType(NamedContentType("Page", [faqProperty]));
+            var faqItem = NamedContentType(
+                "FAQ item",
+                [NamedPropertyType("question", "Question"), NamedPropertyType("answer", "Answer")]);
+            ElementType(faqItem);
             _longText = new string('a', 30) + new string('b', 30);
             var step = Step("faq", index: 1);
+            DocumentProperty(faqProperty, "raw:faq");
+            BlockValue("raw:faq", Instance(faqItem, step.ElementKey, ("question", _longText, "Umbraco.TextBox")));
             var block = new InMemoryContentCheckSnapshot(step.ElementKey, "faqItem")
                 .SetValue("question", _longText)
                 .SetValue("answer", string.Empty);
@@ -173,11 +252,9 @@ public class CheckSummaryPlainWordsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ItsFallbackLabelIsTheFirstFortyCharactersThenAnEllipsis()
         {
-            // Assert.That(Summary.Suggestions.Single().Places.Single().Path.Single().FallbackLabel, Is.EqualTo(_longText[..40] + "…"));
-            Assert.Fail("Pending: the block step's fallbackLabel is the first 40 characters followed by \"…\"");
+            Assert.That(Summary.Suggestions.Single().Places.Single().Path.Single().FallbackLabel, Is.EqualTo(_longText[..40] + "…"));
         }
     }
 
@@ -187,9 +264,14 @@ public class CheckSummaryPlainWordsTests
         [SetUp]
         public void SetUp()
         {
-            // Content type: element type alias "testimonial" named "Testimonial".
             NewDocument();
+            var testimonialsProperty = NamedPropertyType("testimonials", "Testimonials", "Umbraco.BlockList");
+            RootType(NamedContentType("Page", [testimonialsProperty]));
+            var testimonial = NamedContentType("Testimonial", [NamedPropertyType("quote", "Quote")]);
+            ElementType(testimonial);
             var step = Step("testimonials", index: 3);
+            DocumentProperty(testimonialsProperty, "raw:testimonials");
+            BlockValue("raw:testimonials", Instance(testimonial, step.ElementKey, ("quote", null, "Umbraco.TextBox")));
             var block = new InMemoryContentCheckSnapshot(step.ElementKey, "testimonial").SetValue("quote", null);
             var check = Check(RequirementLevel.Recommended);
             Arrange(
@@ -198,11 +280,9 @@ public class CheckSummaryPlainWordsTests
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ItsFallbackLabelIsTestimonialThree()
         {
-            // Assert.That(Summary.Suggestions.Single().Places.Single().Path.Single().FallbackLabel, Is.EqualTo("Testimonial 3"));
-            Assert.Fail("Pending: the block step's fallbackLabel is \"Testimonial 3\"");
+            Assert.That(Summary.Suggestions.Single().Places.Single().Path.Single().FallbackLabel, Is.EqualTo("Testimonial 3"));
         }
     }
 }
