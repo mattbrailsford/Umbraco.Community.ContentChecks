@@ -65,12 +65,15 @@ public static class ContentChecksWebBuilderExtensions
         // so this package registers its own requirement/handler of the same shape instead.
         builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksSectionAccessHandler>();
         builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksSettingsSectionAccessHandler>();
+        builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksDocumentBrowseHandler>();
         builder.Services.AddAuthorization(o =>
         {
             o.AddPolicy(ContentChecksAuthorizationPolicies.SectionAccessContentChecks, policy =>
                 policy.Requirements.Add(new ContentChecksSectionAccessRequirement()));
             o.AddPolicy(ContentChecksAuthorizationPolicies.SectionAccessSettings, policy =>
                 policy.Requirements.Add(new ContentChecksSettingsSectionAccessRequirement()));
+            o.AddPolicy(ContentChecksAuthorizationPolicies.DocumentBrowse, policy =>
+                policy.Requirements.Add(new ContentChecksDocumentBrowseRequirement()));
         });
 
         // The live-run mechanism: a singleton tracker holding run state, a singleton queue

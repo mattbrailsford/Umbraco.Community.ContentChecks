@@ -18,4 +18,10 @@ public static class ContentChecksAuthorizationPolicies
     /// site-configuration concern layered on top of section access, not a replacement for it.
     /// </summary>
     public const string SectionAccessSettings = nameof(SectionAccessSettings);
+
+    /// <summary>
+    /// Requires the current backoffice user to have Browse permission on the document whose key is
+    /// in the route's <c>contentKey</c> value, with no Content Checks section access needed.
+    /// </summary>
+    public const string DocumentBrowse = nameof(DocumentBrowse);
 }

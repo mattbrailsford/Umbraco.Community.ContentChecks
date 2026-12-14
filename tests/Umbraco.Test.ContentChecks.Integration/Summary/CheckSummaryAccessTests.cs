@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Umbraco.Cms.Api.Management.Controllers.Security;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Actions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Tests.Common.Builders;
@@ -67,21 +68,28 @@ public class CheckSummaryAccessTests
         }
 
         /// <summary>
-        /// Signs <c>Client</c> in as a user whose only group grants the Content Checks section, the
-        /// section access the endpoint is on for now.
+        /// Signs <c>Client</c> in as a user in a new group with the given sections, and Browse on
+        /// <see cref="Document"/> only when <paramref name="withBrowse"/> is set.
         /// </summary>
-        protected async Task AuthenticateWithContentChecksSectionAsync()
+        protected async Task AuthenticateAsync(string[] sections, bool withBrowse)
         {
             var group = new UserGroupBuilder()
-                .WithAlias("contentChecksEditors")
-                .WithName("Content Checks editors")
-                .WithAllowedSections([ContentChecksConstants.Sections.ContentChecks])
+                .WithAlias(withBrowse ? "browseGroup" : "noBrowseGroup")
+                .WithName("Test group")
+                .WithAllowedSections(sections)
+                .WithPermissions(withBrowse ? new HashSet<string> { ActionBrowse.ActionLetter } : new HashSet<string>())
                 .Build();
             var created = await GetRequiredService<IUserGroupService>().CreateAsync(group, Constants.Security.SuperUserKey);
             Assert.That(created.Success, Is.True, created.Status.ToString());
 
-            await AuthenticateClientAsync(Client, "checks@example.com", "1234567890", created.Result.Key);
+            await AuthenticateClientAsync(Client, "user@example.com", "1234567890", created.Result.Key);
         }
+
+        /// <summary>A user with Browse on the document and only the Content section, not Content Checks.</summary>
+        protected Task AuthenticateBrowseOnlyAsync() => AuthenticateAsync([Constants.Applications.Content], withBrowse: true);
+
+        /// <summary>A user with the Content Checks section but no Browse permission at all.</summary>
+        protected Task AuthenticateSectionOnlyAsync() => AuthenticateAsync([ContentChecksConstants.Sections.ContentChecks], withBrowse: false);
 
         /// <summary>
         /// A saved "Home" page with a Mandatory "required title" check on its type.
@@ -126,16 +134,14 @@ public class CheckSummaryAccessTests
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
 
-            // T9: authenticate Client as a user with Browse on Document and no Content Checks section.
+            await AuthenticateBrowseOnlyAsync();
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void TheResponseIs200()
+        public async Task TheResponseIs200()
         {
-            // var response = await Client.GetAsync(SummaryUrl(Document.Key));
-            // Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-            Assert.Fail("Pending: GET check-summary/{key} as a Browse-only user returns 200");
+            var response = await Client.GetAsync(SummaryUrl(Document.Key));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
         }
     }
 
@@ -191,16 +197,14 @@ public class CheckSummaryAccessTests
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
 
-            // T9: authenticate Client as a user with the Content Checks section and no Browse on Document.
+            await AuthenticateSectionOnlyAsync();
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void TheResponseIs403()
+        public async Task TheResponseIs403()
         {
-            // var response = await Client.GetAsync(SummaryUrl(Document.Key));
-            // Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.Fail("Pending: GET check-summary/{key} without Browse returns 403");
+            var response = await Client.GetAsync(SummaryUrl(Document.Key));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         }
     }
 
@@ -235,7 +239,7 @@ public class CheckSummaryAccessTests
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
             _unknownKey = Guid.NewGuid();
-            await AuthenticateWithContentChecksSectionAsync();
+            await AuthenticateBrowseOnlyAsync();
         }
 
         [Test]
@@ -256,7 +260,7 @@ public class CheckSummaryAccessTests
         public async Task SetUp()
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
-            await AuthenticateWithContentChecksSectionAsync();
+            await AuthenticateBrowseOnlyAsync();
         }
 
         [Test]
@@ -310,7 +314,7 @@ public class CheckSummaryAccessTests
             await GetRequiredService<IContentCheckResultService>()
                 .ReplaceForContentAsync(Document.Key, culture: null, segment: null, stored);
 
-            await AuthenticateWithContentChecksSectionAsync();
+            await AuthenticateBrowseOnlyAsync();
 
             var response = await Client.GetAsync(SummaryUrl(Document.Key));
             var json = await response.Content.ReadAsStringAsync();
@@ -357,16 +361,14 @@ public class CheckSummaryAccessTests
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
 
-            // T9: authenticate Client as a user with Browse on Document and no Content Checks section.
+            await AuthenticateBrowseOnlyAsync();
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void TheResponseIs403()
+        public async Task TheResponseIs403()
         {
-            // var response = await Client.GetAsync(ResultsUrl(Document.Key));
-            // Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.Fail("Pending: GET check-results/{key} as a Browse-only user returns 403");
+            var response = await Client.GetAsync(ResultsUrl(Document.Key));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         }
     }
 }
