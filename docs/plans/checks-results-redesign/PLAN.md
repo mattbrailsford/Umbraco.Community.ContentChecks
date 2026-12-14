@@ -62,7 +62,7 @@
 
 ## Backoffice
 
-- [ ] **T12** - story: VIEW-5 (all). Change `document-checks/document-checks-badge.workspace-context.ts` to read counts from the summary: Must fix rows plus Suggestion rows, red if any Must fix, else orange, hidden at 0.
+- [x] **T12** - story: VIEW-5 (all). Change `document-checks/document-checks-badge.workspace-context.ts` to read counts from the summary: Must fix rows plus Suggestion rows, red if any Must fix, else orange, hidden at 0.
   Acceptance: VIEW-5 specs go green.
   depends-on: T11. parallel-group: C
 

@@ -39,3 +39,6 @@
 - **14-12-2026** Section handler now reads user from principal via IAuthorizationHelper so it works inside the hub (feature-build, task T10, agent)
 - **14-12-2026** Fixed T10's duplicate 403 ProducesResponseType on StartEvaluationController as part of T11, since it made the OpenAPI document return 500 and blocked client generation; added an OpenAPI document integration test (feature-build, task 11, agent)
 - **14-12-2026** PLAN.md name getCheckSummaryByContentKey was already correct, no rename needed (feature-build, task 11, agent)
+- **14-12-2026** Badge refreshes on open, document change and run end, not on save, since save only changes isStale (feature-build, task 12, agent)
+- **14-12-2026** Added demo seed ContentChecksPolicySeed.cs (Home policy: failing Mandatory and Recommended required-property checks) so screen tasks have real results (feature-build, task 12, user)
+- **14-12-2026** Checks view must keep calling badgeContext.refresh() when a run ends; T13 rewrite has to preserve it (feature-build, task 12, agent)
