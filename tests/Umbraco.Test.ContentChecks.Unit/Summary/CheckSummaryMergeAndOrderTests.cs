@@ -14,13 +14,15 @@ public class CheckSummaryMergeAndOrderTests
     [TestFixture]
     public class GivenTheSameRecommendedCheckFailingInThreeTestimonialBlocks : SummaryScenario
     {
+        private ResolvedContentCheck _check = null!;
+
         [SetUp]
         public void SetUp()
         {
             NewDocument();
-            var check = Check(RequirementLevel.Recommended, name: "Quote must name a person");
+            _check = Check(RequirementLevel.Recommended, name: "Quote must name a person");
             var blocks = new[] { 1, 2, 3 }
-                .Select(i => FailingBlock(check, "testimonials", "testimonial", i))
+                .Select(i => FailingBlock(_check, "testimonials", "testimonial", i))
                 .ToList();
             Arrange([Target(Root, []), .. blocks.Select(b => b.Target)], [.. blocks.Select(b => b.Stored)]);
         }
@@ -39,6 +41,14 @@ public class CheckSummaryMergeAndOrderTests
         {
             // Assert.That(Summary.Suggestions.Single().Places, Has.Count.EqualTo(3));
             Assert.Fail("Pending: the row has 3 places");
+        }
+
+        [Test]
+        [Ignore("Pending")]
+        public void TheRowsKeyEqualsTheCheckKey()
+        {
+            // Assert.That(Summary.Suggestions.Single().Key, Is.EqualTo(_check.CheckKey.ToString()));
+            Assert.Fail("Pending: the row's Key equals the check key");
         }
     }
 

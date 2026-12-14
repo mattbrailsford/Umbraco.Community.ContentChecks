@@ -3,9 +3,9 @@
 > [!IMPORTANT]
 > **7 guesses need your OK.**
 >
-> 1. Mandatory failures are Must fix. Recommended and Optional failures are Suggestions, Recommended first. Warn counts as a failure.\
+> 1. Must fix is a Fail on a Mandatory check. Suggestions are a Fail on a Recommended or Optional check, plus a Warn on any check (any level), Recommended first. This matches what the publish gate blocks (`ContentCheckPublishGateService.IsCountedAsFailing`). NotEvaluated stays out of both lists (guess 6).\
 >    *If not:* Optional moves to "Show details" only.
-> 2. Rows merge by check: the same check failing in 2+ places is one row that expands to list the places. Same for Must fix and Suggestions.\
+> 2. Rows merge by row `key` (the check today; check + criterion once criteria exist): the same check failing in 2+ places is one row that expands to list the places. Same for Must fix and Suggestions.\
 >    *If not:* Must fix rows never merge, so each problem is its own line.
 > 3. Rows are in page order: tab order, then property order, then block order. Rows with no property ("Whole page") go last in their list.\
 >    *If not:* sort by check name.
@@ -35,9 +35,11 @@ CheckSummaryResponseModel
   suggestions: CheckSummaryItem[]
   passedCount: int
   notEvaluatedCount: int
+  blocksPublish: bool               # publish would be blocked: see R11
   totalCount: int
 
 CheckSummaryItem
+  key: string                       # row identity; today the checkKey, later check + criterion
   checkKey: guid
   checkTypeAlias: string
   instruction: string               # plain words, never empty (R5)
@@ -59,13 +61,14 @@ CheckSummaryPlace
 - **R1** `state` is `NoChecks` when resolution finds no checks for the document, `NeverChecked` when checks exist but nothing is stored, else `Checked`.
 - **R2** Stored results whose check no longer resolves are dropped, as today.
 - **R3** Must fix and Suggestions follow guess 1. Pass and NotApplicable count toward `passedCount`.
-- **R4** Merging follows guess 2. A merged item's `where` is the common part of its targets' paths.
+- **R4** Merging follows guess 2; rows with the same `key` merge, each target becomes a place. A merged item's `where` is the common part of its targets' paths.
 - **R5** `instruction` is the result's `Instruction`, else per guess 5.
 - **R6** `where` uses tab and property names from the content type and element types, and the block's `fallbackLabel` for block steps. Never aliases, unless a name is missing.
 - **R7** `fallbackLabel` is the block's first non-empty short text value (40 characters, cut with "…"), else "{element type name} {index}".
 - **R8** Order follows guess 3.
 - **R9** `isStale` is true when the saved document's stamp differs from the stored run's.
 - **R10** Users without Browse on the document get 403, even with section access.
+- **R11** `blocksPublish` is true when the check couldn't be checked (NotEvaluated, or no fresh result), its `NotEvaluatedPolicy` is FailClosed, and the Guard resolves Block for the current user at the check's requirement level. Reuse `IGuardResolutionService` (or the gate service); do not re-derive the rule. Level alone decides nothing: with no guard, or no BlockAt on the matching rule, it is false.
 
 ## Checks view: failing
 Opens from the "Checks" view tab on any document.
@@ -84,7 +87,7 @@ Opens from the "Checks" view tab on any document.
 | Show details | Admins only; opens the details table below |
 
 - Rows have no buttons. Opening the field is left to the "suggest a fix" feature.
-- Summary box at the foot: "N other checks look good" carries Show details (admins only), right-aligned. "N couldn't be checked" carries Try again, right-aligned, and only shows when N > 0.
+- Summary box at the foot: "N other checks look good" carries Show details (admins only), right-aligned. "N couldn't be checked" carries Try again, right-aligned, and only shows when N > 0. When `blocksPublish` is true it adds "Publishing is blocked until this can be checked."
 - "Whole page" rows never expand (ARCHITECTURE guess 3).
 - An empty list hides its panel. No Must fix: the card reads "No must-fix problems" with the suggestion count.
 - Block names in rows are drawn by the block label renderer; until it renders, the fallback name shows.
@@ -95,6 +98,7 @@ A row merged from 2+ places. Expands in place; no new screen.
 - Collapsed by default. The toggle shows "N places" and an expand arrow; the whole line toggles.
 - Expanded: one line per place, named by its block label (or the field's name for a top-level property), with its `advice` underneath when there is one.
 - Places are in page order, as rows are (guess 3).
+- Places are never deduped or keyed by field path alone; two places in the same field stay two places (Wave 1 adds an element locator).
 - Expanded rows stay open after Check again if the row is still there.
 
 ## Show details

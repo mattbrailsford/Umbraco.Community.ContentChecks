@@ -17,7 +17,7 @@ A new server endpoint turns a document's stored results into a ready-to-show sum
 ## Decisions
 - **A server-side summary model**, not grouping in the browser. Grouping, merging, ordering and label lookup are testable in C# and shared with the tab badge.
 - **A new endpoint next to the old ones**, not a changed response. The existing results endpoint stays as the admin "Show details" source and for the AI tools.
-- **An optional `Instruction` on `ContentCheckResult`**, not a rewrite of `Message`. `Message` stays the technical line for details; `Instruction` is what an editor should do. Stored as part of the result JSON, so no migration.
+- **An optional `Instruction` on `ContentCheckResult`**, not a rewrite of `Message`. `Message` stays the technical line for details; `Instruction` is what an editor should do. Stored as part of the result JSON, so no migration. Wave 1 criterion results carry their own `Instruction`. The builder reads instruction, message and targets per finding, so criterion results become rows without a summary rewrite.
 - **All passed and No checks are a plain status card**, built only from what the main screen already needs. Nothing on the server exists just for them, so a later redesign of those two states adds rather than removes.
 - **No Fix button yet.** Opening the field waits for "suggest a fix", so we build it once, for that. The deep-link spike result stays on file for it. `places` keeps each place's full path so it can be added without a server change.
 - **Merged rows expand in place**, not in a sidebar modal. Less to build, and no panel to lock in before "suggest a fix" is designed.

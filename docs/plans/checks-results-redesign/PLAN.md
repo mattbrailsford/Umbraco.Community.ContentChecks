@@ -16,11 +16,11 @@
 
 ## Core
 
-- [ ] **T2** - story: CORE-1 (AC5, AC6, AC7). Add `Instruction` (`string?`) to `ContentCheckResult` in `src/Umbraco.Community.ContentChecks.Core/Checks/ContentCheckResult.cs`, documented as the plain-words line for editors, with `Message` kept as the technical line. Stored as part of the result JSON, no migration (ARCHITECTURE Decisions).
+- [ ] **T2** - story: CORE-1 (AC5, AC6, AC7). Add `Instruction` (`string?`) to `ContentCheckResult` in `src/Umbraco.Community.ContentChecks.Core/Checks/ContentCheckResult.cs`, documented as the plain-words line for whoever fixes it (editors today), with `Message` kept as the technical line. Stored as part of the result JSON, no migration (ARCHITECTURE Decisions).
   Acceptance: CORE-1 AC5 to AC7 specs go green; a stored result without the field deserializes with `Instruction` null.
   depends-on: none. parallel-group: A
 
-- [ ] **T3** - story: CORE-1 (AC1, AC2, AC3). Fill `Instruction` on failure in `Checks/Examples/RequiredPropertyCheck.cs`, `Markup/Checks/ImageAltTextCheck.cs` and `Markup/Checks/H1HeadingCheck.cs`, in the wording the criteria give.
+- [ ] **T3** - story: CORE-1 (AC1, AC2, AC3). Fill `Instruction` on failure in `Checks/Examples/RequiredPropertyCheck.cs`, `Markup/Checks/ImageAltTextCheck.cs` and `Markup/Checks/H1HeadingCheck.cs`, in the wording CORE-1's AC give.
   Acceptance: CORE-1 AC1 to AC3 specs go green.
   depends-on: T2. parallel-group: B
 
@@ -30,21 +30,21 @@
 
 ## Server: the summary
 
-- [ ] **T5** - story: SUM-1 (all), SUM-2 (all). Add internal `IContentCheckSummaryBuilder` and `ContentCheckSummaryBuilder` in `src/Umbraco.Community.ContentChecks.Web/Summary/`: state (R1), dropped results (R2), Must fix and Suggestions by live level (R3, SPEC guess 1), Warn as failure, `passedCount`, `notEvaluatedCount` (SPEC guess 6), `totalCount`, `checkedAtUtc` and `isStale` (R9, SPEC guess 4). Rows are unmerged for now, one per result. Specs in `tests/Umbraco.Test.ContentChecks.Unit/Summary/` (`CheckSummaryStateTests.cs` for SUM-1, `CheckSummaryListsTests.cs` for SUM-2), activated from pending.
+- [ ] **T5** - story: SUM-1 (all), SUM-2 (all). Add internal `IContentCheckSummaryBuilder` and `ContentCheckSummaryBuilder` in `src/Umbraco.Community.ContentChecks.Web/Summary/`: state (R1), dropped results (R2), Must fix and Suggestions by live level (R3, SPEC guess 1), Warn as a suggestion on any level, `passedCount`, `notEvaluatedCount` (SPEC guess 6), `blocksPublish` (SPEC R11: couldn't be checked, fail closed, and the Guard resolves Block for the current user at the check's level; reuse `IGuardResolutionService` or the gate service), `totalCount`, `checkedAtUtc` and `isStale` (R9, SPEC guess 4). Rows are unmerged for now, one per result. Specs in `tests/Umbraco.Test.ContentChecks.Unit/Summary/` (`CheckSummaryStateTests.cs` for SUM-1, `CheckSummaryListsTests.cs` for SUM-2), activated from pending.
   Acceptance: SUM-1 and SUM-2 specs go green.
   depends-on: T2
 
-- [ ] **T6** - story: SUM-3 (all). Add plain-words fields to the builder: `instruction` with fallback (R5, SPEC guess 5), `where` from tab, property and element type names via `IContentTypeService` (R6), `fallbackLabel` (R7), `labelTemplate`, `isWholePage` and empty `places` for untargeted results.
+- [ ] **T6** - story: SUM-3 (all). Add plain-words fields to the builder: `instruction` with fallback (R5, SPEC guess 5), read from one internal finding per result (one per result today), `where` from tab, property and element type names via `IContentTypeService` (R6), `fallbackLabel` (R7), `labelTemplate`, `isWholePage` and empty `places` for untargeted results.
   Acceptance: SUM-3 specs go green (`CheckSummaryPlainWordsTests.cs`, activated from pending).
   depends-on: T5
 
-- [ ] **T7** - story: SUM-4 (all). Merge rows by check at 2+ places in both lists (R4, SPEC guess 2), `where` as the shared path, per-place `advice`, and page order for rows and places with whole-page rows last (R8, SPEC guess 3).
+- [ ] **T7** - story: SUM-4 (all). Merge rows by `key` at 2+ places in both lists (R4, SPEC guess 2), `where` as the shared path, per-place `advice`, and page order for rows and places with whole-page rows last (R8, SPEC guess 3). Places are never deduped by field path; two places in one field stay two.
   Acceptance: SUM-4 specs go green (`CheckSummaryMergeAndOrderTests.cs`, activated from pending).
   depends-on: T6
 
 ## Management API
 
-- [ ] **T8** - story: SUM-1 (AC1 to AC3), SUM-5 (AC6). Add `GET /check-summary/{contentKey}?culture=&segment=` in `Api/Management/CheckSummary/`: `CheckSummaryControllerBase`, `ByContentKeyCheckSummaryController`, `CheckSummaryResponseModel`, `CheckSummaryItemResponseModel`, `CheckSummaryPlaceResponseModel` (shapes in SPEC), route and group in `Constants.cs`. For now it uses the existing section-access policy; T9 changes that. Returns 404 for an unknown document.
+- [ ] **T8** - story: SUM-1 (AC1 to AC3), SUM-5 (AC6). Add `GET /check-summary/{contentKey}?culture=&segment=` in `Api/Management/CheckSummary/`: `CheckSummaryControllerBase`, `ByContentKeyCheckSummaryController`, `CheckSummaryResponseModel` (with `blocksPublish`), `CheckSummaryItemResponseModel` (with `key`), `CheckSummaryPlaceResponseModel` (shapes in SPEC), route and group in `Constants.cs`. For now it uses the existing section-access policy; T9 changes that. Returns 404 for an unknown document.
   Acceptance: SUM-5 AC6 spec goes green; an integration test on `UmbracoTestServerTestBase` gets 200 with the SPEC shape for a checked document.
   depends-on: T7
 
@@ -70,7 +70,7 @@
   Acceptance: VIEW-1 specs go green.
   depends-on: T11. parallel-group: C
 
-- [ ] **T14** - story: VIEW-2 (all). Make `checks-row.element.ts` expand in place when it has 2+ places: "N places" toggle, whole row clickable, Enter and Space, places with name and advice, open state kept across reloads by check key.
+- [ ] **T14** - story: VIEW-2 (all). Make `checks-row.element.ts` expand in place when it has 2+ places: "N places" toggle, whole row clickable, Enter and Space, places with name and advice, open state kept across reloads by row `key`.
   Acceptance: VIEW-2 specs go green.
   depends-on: T13. parallel-group: D
 
@@ -78,7 +78,7 @@
   Acceptance: VIEW-3 specs go green.
   depends-on: T13. parallel-group: D
 
-- [ ] **T16** - story: VIEW-4 (all). Add `components/checks-details.element.ts`: the admin table from the existing results endpoint, with no box round it. Show details on the "other checks look good" line, only for users with the Content Checks section; Try again right-aligned on the "couldn't be checked" line. Matches `mockups/checks-all-pass-details.html`.
+- [ ] **T16** - story: VIEW-4 (all). Add `components/checks-details.element.ts`: the admin table from the existing results endpoint, with no box round it. Show details on the "other checks look good" line, only for users with the Content Checks section; Try again right-aligned on the "couldn't be checked" line, with "Publishing is blocked until this can be checked." when `blocksPublish` is true (VIEW-1 AC9). Matches `mockups/checks-all-pass-details.html`.
   Acceptance: VIEW-4 specs go green.
   depends-on: T15
 

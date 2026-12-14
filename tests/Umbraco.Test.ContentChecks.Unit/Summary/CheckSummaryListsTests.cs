@@ -97,10 +97,10 @@ public class CheckSummaryListsTests
 
         [Test]
         [Ignore("Pending")]
-        public void ItIsInMustFix()
+        public void ItIsInSuggestionsNotMustFix()
         {
-            // Assert.That(Summary.MustFix.Select(i => i.CheckKey), Is.EqualTo(new[] { _check.CheckKey }));
-            Assert.Fail("Pending: summary.MustFix holds exactly the Warn result's row");
+            // Assert.That(Summary.Suggestions.Select(i => i.CheckKey), Is.EqualTo(new[] { _check.CheckKey }));
+            Assert.Fail("Pending: summary.Suggestions holds exactly the Warn result's row");
         }
     }
 

@@ -1,6 +1,6 @@
 # Stories: Checks results redesign
 
-**11 stories, 77 criteria.** Story ids are used by `PLAN.md` and the spec files, so never renumber them.
+**11 stories, 79 acceptance criteria.** Story ids are used by `PLAN.md` and the spec files, so never renumber them.
 
 > [!IMPORTANT]
 > **3 guesses need your OK.**
@@ -14,35 +14,35 @@
 
 **Core**
 
-- [CORE-1](#core-1-checks-say-what-to-do) Checks say what to do, 7 criteria
+- [CORE-1](#core-1-checks-say-what-to-do) Checks say what to do, 7 AC
 
 **Server: the summary**
 
-- [SUM-1](#sum-1-the-summary-knows-the-pages-state) The summary knows the page's state, 7 criteria
-- [SUM-2](#sum-2-failures-are-split-into-must-fix-and-suggestions) Failures are split into Must fix and Suggestions, 8 criteria
-- [SUM-3](#sum-3-each-row-reads-in-plain-words) Each row reads in plain words, 8 criteria
-- [SUM-4](#sum-4-the-same-problem-shows-once-in-page-order) The same problem shows once, in page order, 7 criteria
-- [SUM-5](#sum-5-editors-can-see-and-run-checks-on-pages-they-can-browse) Editors can see and run checks on pages they can browse, 7 criteria
+- [SUM-1](#sum-1-the-summary-knows-the-pages-state) The summary knows the page's state, 7 AC
+- [SUM-2](#sum-2-failures-are-split-into-must-fix-and-suggestions) Failures are split into Must fix and Suggestions, 9 AC
+- [SUM-3](#sum-3-each-row-reads-in-plain-words) Each row reads in plain words, 8 AC
+- [SUM-4](#sum-4-the-same-problem-shows-once-in-page-order) The same problem shows once, in page order, 7 AC
+- [SUM-5](#sum-5-editors-can-see-and-run-checks-on-pages-they-can-browse) Editors can see and run checks on pages they can browse, 7 AC
 
 **Backoffice: the Checks view**
 
-- [VIEW-1](#view-1-the-checks-view-shows-what-to-fix) The Checks view shows what to fix, 8 criteria
-- [VIEW-2](#view-2-merged-rows-expand-to-list-their-places) Merged rows expand to list their places, 5 criteria
-- [VIEW-3](#view-3-every-state-looks-like-the-same-screen) Every state looks like the same screen, 12 criteria
-- [VIEW-4](#view-4-admins-can-see-the-technical-detail) Admins can see the technical detail, 4 criteria
-- [VIEW-5](#view-5-the-tab-badge-matches-the-list) The tab badge matches the list, 4 criteria
+- [VIEW-1](#view-1-the-checks-view-shows-what-to-fix) The Checks view shows what to fix, 9 AC
+- [VIEW-2](#view-2-merged-rows-expand-to-list-their-places) Merged rows expand to list their places, 5 AC
+- [VIEW-3](#view-3-every-state-looks-like-the-same-screen) Every state looks like the same screen, 12 AC
+- [VIEW-4](#view-4-admins-can-see-the-technical-detail) Admins can see the technical detail, 4 AC
+- [VIEW-5](#view-5-the-tab-badge-matches-the-list) The tab badge matches the list, 4 AC
 
 <details>
 <summary>Ready and Done</summary>
 
 **Ready**
 - Role, capability and value are all stated, and the value isn't hollow.
-- Given/When/Then criteria cover the happy path.
+- Given/When/Then acceptance criteria cover the happy path.
 - What's out of scope is written down.
-- It passes INVEST (small enough to list every criterion, and testable).
+- It passes INVEST (small enough to list every AC, and testable).
 
 **Done**
-- Every criterion passes as an executable spec (via `bdd-specs`), sad paths included.
+- Every AC passes as an executable spec (via `bdd-specs`), sad paths included.
 - Reviewed by the reviewer agent.
 - Works on the demo site through the real Checks tab.
 
@@ -55,6 +55,8 @@
 As a content editor,
 I want each failed check to tell me what to do in plain words,
 so that I can fix it without reading a technical message.
+
+ImageAltTextCheck and H1HeadingCheck wording is interim; Wave 1's Images and Headings topics replace both (docs/ootb-check-suite.md).
 
 **Happy path**
 
@@ -153,7 +155,7 @@ so that I know what blocks publishing.
 **Happy path**
 
 AC1: Mandatory failures are Must fix
-  Given a failed result on a Mandatory check
+  Given a Fail result on a Mandatory check
   When the summary is requested
   Then it is in `mustFix`
 
@@ -167,10 +169,10 @@ AC3: Optional failures are Suggestions, after Recommended
   When the summary is requested
   Then `suggestions` lists the Recommended one first
 
-AC4: Warn counts as a failure
+AC4: Warn is a suggestion on any check
   Given a Warn result on a Mandatory check
   When the summary is requested
-  Then it is in `mustFix`
+  Then it is in `suggestions`, not `mustFix`
 
 AC5: Passed and not applicable are counted as passed
   Given 3 Pass results and 1 NotApplicable result
@@ -193,6 +195,11 @@ AC8: The level is the live one
   Given a stored failure on a check that has since changed from Recommended to Mandatory
   When the summary is requested
   Then it is in `mustFix`
+
+AC9: A fail-closed check the Guard blocks on blocks publishing
+  Given a NotEvaluated result (or no fresh result) on a check set to fail closed, and the Guard resolves Block for this user at its level
+  When the summary is requested
+  Then `blocksPublish` is true, and false when no guard blocks this user
 
 ---
 
@@ -391,6 +398,11 @@ AC8: Fallback name shows until the label renders
   Given a row inside a block whose label has not rendered yet
   When the Checks view draws it
   Then the row shows the block's `fallbackLabel`
+
+AC9: The foot says when publishing is blocked
+  Given a summary with `notEvaluatedCount` 1 and `blocksPublish` true
+  When the Checks view draws the foot
+  Then the "couldn't be checked" line also reads "Publishing is blocked until this can be checked."
 
 ---
 

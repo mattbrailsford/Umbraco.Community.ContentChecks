@@ -192,4 +192,46 @@ public class CheckSummaryStateTests
             Assert.Fail("Pending: summary.TotalCount is 1");
         }
     }
+
+    [TestFixture]
+    public class GivenANotEvaluatedFailClosedCheckThatTheGuardBlocksForThisUser : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            // The guard resolves Block for the current user at the check's level (stub IGuardResolutionService in T5).
+            NewDocument();
+            var check = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
+            Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.NotEvaluated));
+        }
+
+        [Test]
+        [Ignore("Pending")]
+        public void BlocksPublishIsTrue()
+        {
+            // Assert.That(Summary.BlocksPublish, Is.True);
+            Assert.Fail("Pending: summary.BlocksPublish is true");
+        }
+    }
+
+    [TestFixture]
+    public class GivenANotEvaluatedFailClosedCheckAndNoGuardBlocksThisUser : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            // No guard, or no BlockAt on the matching rule: IGuardResolutionService does not resolve Block.
+            NewDocument();
+            var check = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
+            Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.NotEvaluated));
+        }
+
+        [Test]
+        [Ignore("Pending")]
+        public void BlocksPublishIsFalse()
+        {
+            // Assert.That(Summary.BlocksPublish, Is.False);
+            Assert.Fail("Pending: summary.BlocksPublish is false");
+        }
+    }
 }
