@@ -3,6 +3,8 @@ import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UmbTextStyles } from "@umbraco-cms/backoffice/style";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
 import { UMB_ENTITY_CONTEXT } from "@umbraco-cms/backoffice/entity";
+import { UMB_CURRENT_USER_CONTEXT } from "@umbraco-cms/backoffice/current-user";
+import { CONTENT_CHECKS_SECTION_ALIAS } from "../section/constants.js";
 import { CC_DOCUMENT_CHECKS_BADGE_CONTEXT } from "./document-checks-badge.context-token.js";
 import type {
     CcDocumentChecksBadgeWorkspaceContext,
@@ -12,6 +14,7 @@ import { cardStateOf, showsLastResults } from "./document-checks-card-state.js";
 import type { RunProgress } from "./document-checks-run.js";
 import type { CheckSummary } from "./document-checks-summary.types.js";
 import { countPlaces } from "./summary-counts.js";
+import "./components/checks-details.element.js";
 import "./components/checks-foot.element.js";
 import "./components/checks-panel.element.js";
 import "./components/checks-status-card.element.js";
@@ -43,6 +46,13 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     @state()
     private _hasUnsavedChanges = false;
 
+    /** The user has the Content Checks section, so they can open the technical details. */
+    @state()
+    private _canShowDetails = false;
+
+    @state()
+    private _detailsOpen = false;
+
     /** Ticks periodically so the "Checked X ago" label stays fresh without user interaction. */
     @state()
     private _now = Date.now();
@@ -70,6 +80,15 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
             };
             this.observe(context?.data, update, "_observeDocumentData");
             this.observe(context?.persistedData, update, "_observePersistedData");
+        });
+        this.consumeContext(UMB_CURRENT_USER_CONTEXT, (context) => {
+            this.observe(
+                context?.currentUser,
+                (user) => {
+                    this._canShowDetails = user?.allowedSections?.includes(CONTENT_CHECKS_SECTION_ALIAS) ?? false;
+                },
+                "_observeCurrentUser",
+            );
         });
         this.consumeContext(CC_DOCUMENT_CHECKS_BADGE_CONTEXT, (context) => {
             this.#badgeContext = context;
@@ -126,6 +145,10 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         void this.#badgeContext?.refresh();
     }
 
+    #onToggleDetails() {
+        this._detailsOpen = !this._detailsOpen;
+    }
+
     #getPropertyValue = (alias: string) => this.#documentContext?.getPropertyValue(alias);
 
     override render() {
@@ -134,6 +157,9 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         if (cardState === "loading") return html`<uui-loader-bar></uui-loader-bar>`;
 
         const lastResults = summary && showsLastResults(cardState, summary) ? summary : undefined;
+        // All passed is the card alone, except an admin also gets the passed line to open details from.
+        const passedOnly = cardState === "allPassed" && this._canShowDetails ? summary : undefined;
+        const foot = lastResults ?? passedOnly;
 
         return html`
             <div class="checked">
@@ -163,11 +189,28 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                                   .items=${lastResults.suggestions}
                                   .openScope=${this._contentKey ?? ""}
                                   .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>
-                              <cc-checks-foot
-                                  .passedCount=${lastResults.passedCount}
-                                  .notEvaluatedCount=${lastResults.notEvaluatedCount}
-                                  ?blocksPublish=${lastResults.blocksPublish}></cc-checks-foot>
                           `
+                        : nothing
+                }
+                ${
+                    foot
+                        ? html`<cc-checks-foot
+                                  .passedCount=${foot.passedCount}
+                                  .notEvaluatedCount=${foot.notEvaluatedCount}
+                                  ?blocksPublish=${foot.blocksPublish}
+                                  ?allPassed=${cardState === "allPassed"}
+                                  ?canShowDetails=${this._canShowDetails}
+                                  ?detailsOpen=${this._detailsOpen}
+                                  ?isRunning=${this._isRunning}
+                                  @toggle-details=${this.#onToggleDetails}
+                                  @check-again=${this.#onRun}></cc-checks-foot>
+                              ${
+                                  this._canShowDetails && this._detailsOpen
+                                      ? html`<cc-checks-details
+                                            .contentKey=${this._contentKey ?? ""}
+                                            .checkedAtUtc=${foot.checkedAtUtc}></cc-checks-details>`
+                                      : nothing
+                              }`
                         : nothing
                 }
             </div>

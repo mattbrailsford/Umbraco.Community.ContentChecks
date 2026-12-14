@@ -14,19 +14,49 @@ export class CcChecksFootElement extends UmbLitElement {
     @property({ type: Boolean })
     blocksPublish = false;
 
+    /** Every check passed, so the line reads "N checks passed" rather than "N other checks look good". */
+    @property({ type: Boolean })
+    allPassed = false;
+
+    /** The user has the Content Checks section, so the passed line carries Show details. */
+    @property({ type: Boolean })
+    canShowDetails = false;
+
+    @property({ type: Boolean })
+    detailsOpen = false;
+
+    /** A run is in progress, so Try again waits like Check again does. */
+    @property({ type: Boolean })
+    isRunning = false;
+
+    #fire(name: "toggle-details" | "check-again") {
+        this.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true }));
+    }
+
     override render() {
-        if (this.passedCount === 0 && this.notEvaluatedCount === 0) return nothing;
+        if (this.passedCount === 0 && this.notEvaluatedCount === 0 && !this.canShowDetails) return nothing;
 
         return html`
             <uui-box>
                 ${
-                    this.passedCount > 0
+                    this.passedCount > 0 || this.canShowDetails
                         ? html`<div class="line">
-                              <span class="dot positive"></span>
-                              <span
-                                  >${this.passedCount} other ${plural(this.passedCount, "check looks", "checks look")}
-                                  good</span
-                              >
+                              ${
+                                  this.passedCount > 0
+                                      ? html`<span class="dot positive"></span>
+                                            <span class="text">${this.#passedText()}</span>`
+                                      : nothing
+                              }
+                              <span class="grow"></span>
+                              ${
+                                  this.canShowDetails
+                                      ? html`<uui-button
+                                            compact
+                                            label=${this.detailsOpen ? "Hide details" : "Show details"}
+                                            aria-expanded=${this.detailsOpen ? "true" : "false"}
+                                            @click=${() => this.#fire("toggle-details")}></uui-button>`
+                                      : nothing
+                              }
                           </div>`
                         : nothing
                 }
@@ -34,17 +64,29 @@ export class CcChecksFootElement extends UmbLitElement {
                     this.notEvaluatedCount > 0
                         ? html`<div class="line">
                               <span class="dot none"></span>
-                              <span
+                              <span class="text"
                                   >${this.notEvaluatedCount} couldn't be checked right
                                   now.${
                                       this.blocksPublish ? " Publishing is blocked until this can be checked." : nothing
                                   }</span
                               >
+                              <span class="grow"></span>
+                              <uui-button
+                                  compact
+                                  label="Try again"
+                                  ?disabled=${this.isRunning}
+                                  @click=${() => this.#fire("check-again")}></uui-button>
                           </div>`
                         : nothing
                 }
             </uui-box>
         `;
+    }
+
+    #passedText() {
+        return this.allPassed
+            ? `${this.passedCount} ${plural(this.passedCount, "check")} passed`
+            : `${this.passedCount} other ${plural(this.passedCount, "check looks", "checks look")} good`;
     }
 
     static override styles = css`
@@ -56,6 +98,9 @@ export class CcChecksFootElement extends UmbLitElement {
             align-items: center;
             gap: var(--uui-size-space-3);
             padding: var(--uui-size-space-4) var(--uui-size-space-5);
+        }
+        .grow {
+            flex: 1;
         }
         .line + .line {
             border-top: 1px solid var(--uui-color-divider);

@@ -4,6 +4,7 @@ import { UmbContextBase } from "@umbraco-cms/backoffice/class-api";
 import type { UmbControllerHost } from "@umbraco-cms/backoffice/controller-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
 import { UMB_ENTITY_CONTEXT } from "@umbraco-cms/backoffice/entity";
+import { UMB_CURRENT_USER_CONTEXT } from "@umbraco-cms/backoffice/current-user";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UMB_NOTIFICATION_CONTEXT } from "@umbraco-cms/backoffice/notification";
 import { UmbBasicState } from "@umbraco-cms/backoffice/observable-api";
@@ -16,6 +17,7 @@ import { CcCheckRun, type RunDeps, type RunHub } from "./document-checks-run.js"
 import type { CheckSummary, CheckSummaryItem } from "./document-checks-summary.types.js";
 import "./document-checks-workspace-view.element.js";
 import type { CcDocumentChecksWorkspaceViewElement } from "./document-checks-workspace-view.element.js";
+import type { CcChecksFootElement } from "./components/checks-foot.element.js";
 import type { CcChecksStatusCardElement } from "./components/checks-status-card.element.js";
 
 @customElement("cc-test-states-host")
@@ -25,6 +27,14 @@ class FakeEntityContext extends UmbContextBase {
     unique = new UmbBasicState<string | undefined>("doc-1").asObservable();
     constructor(host: UmbControllerHost) {
         super(host, UMB_ENTITY_CONTEXT);
+    }
+}
+
+class FakeCurrentUserContext extends UmbContextBase {
+    currentUser;
+    constructor(host: UmbControllerHost, allowedSections: string[]) {
+        super(host, UMB_CURRENT_USER_CONTEXT);
+        this.currentUser = new UmbBasicState({ allowedSections }).asObservable();
     }
 }
 
@@ -127,8 +137,13 @@ const summaryOf = (overrides: Partial<CheckSummary> = {}): CheckSummary => ({
 const withFailures = (overrides: Partial<CheckSummary> = {}) =>
     summaryOf({ mustFix: [item("a")], suggestions: [item("b")], passedCount: 5, totalCount: 7, ...overrides });
 
-async function open(summary: CheckSummary | undefined, status: CheckSummaryStatus = "loaded") {
+async function open(
+    summary: CheckSummary | undefined,
+    status: CheckSummaryStatus = "loaded",
+    allowedSections?: string[],
+) {
     const host = await fixture<TestHostElement>(html`<cc-test-states-host></cc-test-states-host>`);
+    if (allowedSections) new FakeCurrentUserContext(host, allowedSections);
     new FakeEntityContext(host);
     const document = new FakeDocumentContext(host);
     const notifications = new FakeNotificationContext(host);
@@ -593,5 +608,97 @@ describe("VIEW-3: a run stopped before its connection exists", () => {
 
         expect(hub.stopCount).to.equal(1);
         expect(hub.invocations.length).to.equal(0);
+    });
+});
+
+const footOf = (view: CcDocumentChecksWorkspaceViewElement) =>
+    view.shadowRoot!.querySelector<CcChecksFootElement>("cc-checks-foot");
+const footButtons = (view: CcDocumentChecksWorkspaceViewElement) =>
+    [...(footOf(view)?.shadowRoot!.querySelectorAll("uui-button") ?? [])].map((b) => b.getAttribute("label"));
+
+describe("VIEW-4: admins can see the technical detail", () => {
+    describe("AC1: Show details is on the passed line", () => {
+        it("sits on the 'other checks look good' line for a user with the Content Checks section", async () => {
+            const { view } = await open(withFailures(), "loaded", ["content", "contentChecks"]);
+            await settle(view);
+            const line = footOf(view)!.shadowRoot!.querySelector(".line")!;
+            expect(line.querySelector("uui-button")!.getAttribute("label")).to.equal("Show details");
+            expect(line.textContent).to.contain("5 other checks look good");
+        });
+
+        it("also sits on the passed line when everything passed", async () => {
+            const { view } = await open(summaryOf({ passedCount: 67, totalCount: 67 }), "loaded", ["contentChecks"]);
+            await settle(view);
+            expect(text(footOf(view)!, ".text")).to.equal("67 checks passed");
+            expect(footButtons(view)).to.deep.equal(["Show details"]);
+        });
+    });
+
+    describe("AC2: Show details opens the table", () => {
+        it("draws the details under the foot when clicked, and hides them again", async () => {
+            const { view } = await open(withFailures(), "loaded", ["contentChecks"]);
+            await settle(view);
+            expect(view.shadowRoot!.querySelector("cc-checks-details")).to.equal(null);
+            footOf(view)!.shadowRoot!.querySelector<HTMLElement>("uui-button")!.click();
+            await waitUntil(() => view.shadowRoot!.querySelector("cc-checks-details"));
+            await footOf(view)!.updateComplete;
+            expect(footButtons(view)).to.deep.equal(["Hide details"]);
+            footOf(view)!.shadowRoot!.querySelector<HTMLElement>("uui-button")!.click();
+            await waitUntil(() => !view.shadowRoot!.querySelector("cc-checks-details"));
+        });
+    });
+
+    describe("AC1: any checked page", () => {
+        it("gives an admin Show details even when every check failed", async () => {
+            const { view } = await open(withFailures({ passedCount: 0, totalCount: 2 }), "loaded", ["contentChecks"]);
+            await settle(view);
+            expect(footButtons(view)).to.deep.equal(["Show details"]);
+            expect(footOf(view)!.shadowRoot!.querySelector(".text")).to.equal(null);
+        });
+
+        it("gives an editor no foot on a page where every check failed", async () => {
+            const { view } = await open(withFailures({ passedCount: 0, totalCount: 2 }), "loaded", ["content"]);
+            await settle(view);
+            await footOf(view)!.updateComplete;
+            expect(footOf(view)!.shadowRoot!.querySelector("uui-box") === null).to.equal(true);
+        });
+    });
+
+    describe("AC4: editors don't see it", () => {
+        it("has no Show details button for a user without the Content Checks section", async () => {
+            const { view } = await open(withFailures(), "loaded", ["content", "media"]);
+            await settle(view);
+            expect(footButtons(view)).to.not.include("Show details");
+        });
+
+        it("has no Show details button when the current user isn't known", async () => {
+            const { view } = await open(withFailures());
+            await settle(view);
+            expect(footButtons(view)).to.not.include("Show details");
+        });
+
+        it("draws no passed line at all on an all-passed page", async () => {
+            const { view } = await open(summaryOf({ passedCount: 67, totalCount: 67 }), "loaded", ["content"]);
+            await settle(view);
+            expect(footOf(view)).to.equal(null);
+        });
+    });
+});
+
+describe("VIEW-1: Try again on the couldn't-be-checked line", () => {
+    it("waits while a run is in progress", async () => {
+        const { view } = await open(withFailures({ notEvaluatedCount: 1 }));
+        await settle(view);
+        footOf(view)!.shadowRoot!.querySelector<HTMLElement>("uui-button[label='Try again']")!.click();
+        await waitUntil(() =>
+            footOf(view)!.shadowRoot!.querySelector("uui-button[label='Try again']")!.hasAttribute("disabled"),
+        );
+    });
+
+    it("starts a run when clicked", async () => {
+        const { view, hub } = await open(withFailures({ notEvaluatedCount: 1 }));
+        await settle(view);
+        footOf(view)!.shadowRoot!.querySelector<HTMLElement>("uui-button[label='Try again']")!.click();
+        await waitUntil(() => hub.handlers.has("complete"));
     });
 });

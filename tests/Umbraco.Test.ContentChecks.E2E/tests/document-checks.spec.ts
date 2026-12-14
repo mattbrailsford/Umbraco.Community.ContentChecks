@@ -53,3 +53,23 @@ test("shows the failure count on the Checks tab badge after a run, red when some
     // Umbraco only sets `attention` on the red "invalid" badge colour.
     await expect(badge).toHaveAttribute("attention", "");
 });
+
+test("an admin opens the details table from Show details on the Checks tab", async ({ page }) => {
+    const umbracoUi = new UiHelpers(page);
+    await umbracoUi.goToBackOffice();
+    await umbracoUi.content.goToSection("Content");
+    await page.locator("umb-document-tree-item").first().getByRole("link").first().click();
+    await page.getByTestId(CHECKS_TAB).click();
+
+    const view = page.locator("cc-document-checks-workspace-view");
+    const foot = view.locator("cc-checks-foot");
+    await expect(foot.getByRole("button", { name: "Show details" })).toBeVisible();
+    await expect(view.locator("cc-checks-details")).toHaveCount(0);
+
+    await foot.getByRole("button", { name: "Show details" }).click();
+
+    const details = view.locator("cc-checks-details");
+    await expect(details.locator("uui-table-head-cell")).toHaveText(["Check", "Where", "Level", "Result"]);
+    await expect(details.locator("uui-table-row").first()).toBeVisible();
+    await expect(details.locator("uui-box")).toHaveCount(0);
+});

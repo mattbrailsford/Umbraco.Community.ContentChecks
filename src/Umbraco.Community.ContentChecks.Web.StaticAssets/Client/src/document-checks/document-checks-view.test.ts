@@ -1,11 +1,14 @@
-import { expect, fixture, html } from "@open-wc/testing";
+import { expect, fixture, html, waitUntil } from "@open-wc/testing";
 import type { CheckSummaryItem, CheckSummaryStep } from "./document-checks-summary.types.js";
 import "./components/block-label.element.js";
+import "./components/checks-details.element.js";
 import "./components/checks-foot.element.js";
 import "./components/checks-panel.element.js";
 import "./components/checks-row.element.js";
 import "./components/checks-status-card.element.js";
 import type { CcBlockLabelElement } from "./components/block-label.element.js";
+import type { CcChecksDetailsElement } from "./components/checks-details.element.js";
+import type { CheckResultRow } from "./document-checks-results.types.js";
 import type { CcChecksFootElement } from "./components/checks-foot.element.js";
 import type { CcChecksPanelElement } from "./components/checks-panel.element.js";
 import type { CcChecksRowElement } from "./components/checks-row.element.js";
@@ -178,7 +181,7 @@ describe("VIEW-1: the Checks view shows what to fix", () => {
             const foot = await fixture<CcChecksFootElement>(
                 html`<cc-checks-foot .passedCount=${61} .notEvaluatedCount=${1}></cc-checks-foot>`,
             );
-            const lines = [...foot.shadowRoot!.querySelectorAll(".line")].map((l) =>
+            const lines = [...foot.shadowRoot!.querySelectorAll(".line .text")].map((l) =>
                 l.textContent!.replace(/\s+/g, " ").trim(),
             );
             expect(lines).to.deep.equal(["61 other checks look good", "1 couldn't be checked right now."]);
@@ -218,7 +221,7 @@ describe("VIEW-1: the Checks view shows what to fix", () => {
             const foot = await fixture<CcChecksFootElement>(
                 html`<cc-checks-foot .passedCount=${0} .notEvaluatedCount=${1} blocksPublish></cc-checks-foot>`,
             );
-            expect(foot.shadowRoot!.querySelector(".line")!.textContent!.replace(/\s+/g, " ").trim()).to.equal(
+            expect(foot.shadowRoot!.querySelector(".line .text")!.textContent!.replace(/\s+/g, " ").trim()).to.equal(
                 "1 couldn't be checked right now. Publishing is blocked until this can be checked.",
             );
         });
@@ -428,5 +431,141 @@ describe("VIEW-2: merged rows expand to list their places", () => {
             await element.updateComplete;
             expect(element.shadowRoot!.querySelector(".guidance")).to.not.equal(null);
         });
+    });
+});
+
+describe("VIEW-4: the details table", () => {
+    const rows: CheckResultRow[] = [
+        {
+            checkType: "Required property",
+            policyName: "Home policy",
+            checkName: "title",
+            where: "Page",
+            level: "Mandatory",
+            status: "Pass",
+            message: "'title' has a value.",
+        },
+        {
+            checkType: "Rubric (AI-judged)",
+            where: "contentRows #2 › quote",
+            level: "Recommended",
+            status: "Fail",
+            message: "Scored 0.12 against a threshold of 0.70.",
+        },
+    ];
+
+    const draw = async (result: { data?: CheckResultRow[]; error?: unknown }) => {
+        const element = await fixture<CcChecksDetailsElement>(
+            html`<cc-checks-details
+                .contentKey=${"doc-1"}
+                .source=${{ read: async () => result }}></cc-checks-details>`,
+        );
+        await waitUntil(
+            () => element.shadowRoot!.querySelector("uui-table") || element.shadowRoot!.querySelector(".note"),
+        );
+        return element;
+    };
+
+    describe("AC2: a table of every result", () => {
+        it("has the columns Check, Where, Level and Result", async () => {
+            const element = await draw({ data: rows });
+            const heads = [...element.shadowRoot!.querySelectorAll("uui-table-head-cell")].map((c) => c.textContent);
+            expect(heads).to.deep.equal(["Check", "Where", "Level", "Result"]);
+        });
+
+        it("has a row per result with the check type, where, level, status and message", async () => {
+            const element = await draw({ data: rows });
+            const cells = [
+                ...element.shadowRoot!.querySelectorAll("uui-table-row")[1].querySelectorAll("uui-table-cell"),
+            ].map((c) => c.textContent!.replace(/\s+/g, " ").trim());
+            expect(cells).to.deep.equal([
+                "Rubric (AI-judged)",
+                "contentRows #2 › quote",
+                "Recommended",
+                "Fail Scored 0.12 against a threshold of 0.70.",
+            ]);
+        });
+
+        it("names the policy and check under the check type when it knows them", async () => {
+            const element = await draw({ data: rows });
+            const first = element.shadowRoot!.querySelector("uui-table-row uui-table-cell")!;
+            expect(first.textContent).to.contain("Required property");
+            expect(first.querySelector(".meta")!.textContent).to.equal("Home policy · title");
+        });
+
+        it("says so when there are no results", async () => {
+            const element = await draw({ data: [] });
+            expect(element.shadowRoot!.querySelector("uui-table")).to.equal(null);
+            expect(element.shadowRoot!.querySelector(".note")!.textContent).to.equal("No results to show.");
+        });
+
+        it("says so when the results can't be read", async () => {
+            const element = await draw({ error: new Error("no") });
+            expect(element.shadowRoot!.querySelector("uui-table")).to.equal(null);
+            expect(element.shadowRoot!.querySelector(".note")!.textContent).to.contain("couldn't load the details");
+        });
+    });
+
+    describe("AC3: the table has no box round it", () => {
+        it("draws no box and no heading", async () => {
+            const element = await draw({ data: rows });
+            expect(element.shadowRoot!.querySelector("uui-box")).to.equal(null);
+            expect(element.shadowRoot!.querySelector("h1, h2, h3, [slot=headline]")).to.equal(null);
+        });
+    });
+});
+
+describe("VIEW-4: the foot's buttons", () => {
+    const buttons = (foot: CcChecksFootElement) =>
+        [...foot.shadowRoot!.querySelectorAll("uui-button")].map((b) => b.getAttribute("label"));
+
+    it("AC1: puts Show details on the passed line, right-aligned after a spacer", async () => {
+        const foot = await fixture<CcChecksFootElement>(
+            html`<cc-checks-foot .passedCount=${61} .notEvaluatedCount=${1} canShowDetails></cc-checks-foot>`,
+        );
+        const passed = foot.shadowRoot!.querySelector(".line")!;
+        expect(passed.querySelector("uui-button")!.getAttribute("label")).to.equal("Show details");
+        expect(passed.querySelector(".grow")!.nextElementSibling!.tagName).to.equal("UUI-BUTTON");
+    });
+
+    it("AC4: has no Show details button unless the user may see it", async () => {
+        const foot = await fixture<CcChecksFootElement>(
+            html`<cc-checks-foot .passedCount=${61} .notEvaluatedCount=${1}></cc-checks-foot>`,
+        );
+        expect(buttons(foot)).to.deep.equal(["Try again"]);
+    });
+
+    it("says Hide details while the details are open", async () => {
+        const foot = await fixture<CcChecksFootElement>(
+            html`<cc-checks-foot .passedCount=${61} canShowDetails detailsOpen></cc-checks-foot>`,
+        );
+        expect(buttons(foot)).to.deep.equal(["Hide details"]);
+    });
+
+    it("AC1: gives an admin Show details with no passed text when nothing passed", async () => {
+        const foot = await fixture<CcChecksFootElement>(
+            html`<cc-checks-foot .passedCount=${0} .notEvaluatedCount=${0} canShowDetails></cc-checks-foot>`,
+        );
+        expect(buttons(foot)).to.deep.equal(["Show details"]);
+        expect(foot.shadowRoot!.querySelector(".text")).to.equal(null);
+    });
+
+    it("AC4: draws nothing when nothing passed and the user can't see details", async () => {
+        const foot = await fixture<CcChecksFootElement>(html`<cc-checks-foot .passedCount=${0}></cc-checks-foot>`);
+        expect(foot.shadowRoot!.querySelector("uui-box")).to.equal(null);
+    });
+
+    it("VIEW-1 AC9: puts Try again on the couldn't-be-checked line only", async () => {
+        const foot = await fixture<CcChecksFootElement>(
+            html`<cc-checks-foot .passedCount=${61} .notEvaluatedCount=${1} blocksPublish></cc-checks-foot>`,
+        );
+        const lines = foot.shadowRoot!.querySelectorAll(".line");
+        expect(lines[0].querySelector("uui-button")).to.equal(null);
+        expect(lines[1].querySelector("uui-button")!.getAttribute("label")).to.equal("Try again");
+    });
+
+    it("VIEW-1 AC9: draws no Try again when everything could be checked", async () => {
+        const foot = await fixture<CcChecksFootElement>(html`<cc-checks-foot .passedCount=${61}></cc-checks-foot>`);
+        expect(buttons(foot)).to.deep.equal([]);
     });
 });

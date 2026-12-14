@@ -27,7 +27,7 @@ export function cardStateOf(input: {
 
 /**
  * The last results (the panels and the foot) show under the card in these states. All passed and No
- * checks are the card alone; the later "show details" work adds the passed line under All passed.
+ * checks are the card alone; the view adds the passed line (with Show details) under All passed for admins.
  */
 export function showsLastResults(state: CheckCardState, summary?: CheckSummary) {
     return summary?.state === "Checked" && ["checked", "changed", "checking"].includes(state);

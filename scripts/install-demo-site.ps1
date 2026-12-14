@@ -128,6 +128,9 @@ Copy-Item "$ScriptDir/templates/ContentChecksPolicySeed.cs" "$demoSiteDir/Conten
 # Fill the Home page with realistic blocks (testimonials, nested FAQs) and block checks.
 Copy-Item "$ScriptDir/templates/ContentChecksBlocksSeed.cs" "$demoSiteDir/ContentChecksBlocksSeed.cs"
 
+# A second Home page whose content passes every Mandatory check, so the AI rubric check runs on it.
+Copy-Item "$ScriptDir/templates/ContentChecksPricingPageSeed.cs" "$demoSiteDir/ContentChecksPricingPageSeed.cs"
+
 $ccProjects = @(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj",
     "src/Umbraco.Community.ContentChecks.Web/Umbraco.Community.ContentChecks.Web.csproj",

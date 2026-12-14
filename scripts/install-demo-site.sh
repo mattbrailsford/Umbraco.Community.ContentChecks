@@ -158,6 +158,9 @@ cp "$SCRIPT_DIR/templates/ContentChecksPolicySeed.cs" "$DEMO_SITE_DIR/ContentChe
 # Step 3.9.1: Fill the Home page with realistic blocks (testimonials, nested FAQs) and block checks.
 cp "$SCRIPT_DIR/templates/ContentChecksBlocksSeed.cs" "$DEMO_SITE_DIR/ContentChecksBlocksSeed.cs"
 
+# Step 3.9.2: A second Home page whose content passes every Mandatory check, so the AI rubric check runs on it.
+cp "$SCRIPT_DIR/templates/ContentChecksPricingPageSeed.cs" "$DEMO_SITE_DIR/ContentChecksPricingPageSeed.cs"
+
 # Step 4: Reference the local Content Checks projects
 CC_PROJECTS=(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj"
