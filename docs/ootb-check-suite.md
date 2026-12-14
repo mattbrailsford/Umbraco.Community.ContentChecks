@@ -52,6 +52,8 @@ These apply to every check, so they get settled once here.
 - A check is a topic. A criterion is one thing inside it ("no skipped heading levels").
 - Each criterion has: an on/off setting, a default status, and a **fixer tag** (`Editor`, `Template`, `Both`).
 - Each result names the criterion that produced it, so the message stays specific even though the check is broad.
+- **One criterion result per criterion, with many places — agreed with the results redesign 14-12-2026.** "3 images have no description" is one criterion result pointing at 3 places, not 3 results. Editors get one row per problem type, not a flood of identical rows. The redesign keys its summary rows by check plus criterion, and its "same problem shows once" grouping holds.
+- **Places point at the element, not just the field.** Today a place is a field path, so two images in one rich text field look the same. Wave 1 adds an optional element locator to a place (an additive JSON property, no database change). The redesign has agreed not to dedupe or key places by field path alone.
 - The fixer tag lets the UI show editors only what they can act on.
 - **Decided 14-12-2026: the suite is for content, not templates.** We assume developers ran their own template accessibility and SEO checks before launch. So we don't ship criteria whose only fixer is the template, and template failures found by content criteria are hidden from editors (§3.2). Criteria tagged `E/T` stay, because editors can cause them too.
 
@@ -66,7 +68,7 @@ From the earlier discussion, now backed by research:
   1. Inside the content area → editor.
   2. Outside the content area, but matches a value on this content item (a picked image, link or node) → editor.
   3. Anything else → template.
-- **Content area, found automatically:** `<main>`, then `[role="main"]`, then the whole page with a one-time "no main area found" note.
+- **Content area, found automatically:** `<main>`, then `[role="main"]`, then the whole page. When no main area is found, that goes to the log only, like template failures, never to editors (agreed with the results redesign 14-12-2026).
 - **Settings (site level, overridable per check):** an include selector (default `main`) and exclude selectors (default `header, footer, nav, [data-contentchecks-ignore]`).
 - **Opt-out attribute:** `data-contentchecks-ignore` on any element skips it and its children. Silktide (`data-silktide="ignore"`) and Siteimprove (`SI-CONTENT-NO`) both ship this, so developers will expect it.
 - **Template failures are dropped and logged — Decided 14-12-2026.** They never reach the result, the editor UI or the stored results, and they don't affect the check's status. They go to the Umbraco log at `Information` level as one entry per content item per run (not one per element), listing each failure's check, criterion and element location, plus the content key and culture. That keeps a template problem repeated on every page from flooding the log. Attribution still matters: without it, a template problem would land on the editor.
@@ -158,6 +160,8 @@ public interface IContentCheckCriterion<TItem, TConfig>
 - **Item shapes become public API.** Once released, changing what a "link" or "image" carries is a breaking change under semver. Add properties freely; never remove or rename them within a major.
 - **Cross-topic criteria don't fit.** A criterion about images inside links belongs to one topic and reads that topic's items only. If that becomes common, a topic could expose related items, but not in v1.
 - **Status is the criterion's default, the admin's choice.** The topic rolls up its criterion results into one result, using the worst status, and lists each criterion result with its criterion.
+- **Warn never blocks, whatever the requirement level.** The publish gate only blocks on `Fail` (or `NotEvaluated` set to fail closed). The results redesign now matches: Must fix = `Fail` on a Mandatory check; `Warn` on any check is a Suggestion (agreed 14-12-2026). So a Mandatory Headings topic can hold warn-level criteria like "more than one H1" without making them Must fix.
+- **Results UI in Wave 1:** the redesign's "Show details" table needs a criterion column, and its tab badge will count one row per criterion. Both agreed as Wave 1 work, no redesign change now.
 
 **Rollout:**
 - Build Wave 1 topics this way from the start (§6).
