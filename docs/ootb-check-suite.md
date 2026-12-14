@@ -55,7 +55,7 @@ These apply to every check, so they get settled once here.
 - The fixer tag lets the UI show editors only what they can act on.
 - **Decided 14-12-2026: the suite is for content, not templates.** We assume developers ran their own template accessibility and SEO checks before launch. So we don't ship criteria whose only fixer is the template, and template failures found by content criteria are hidden from editors (§3.2). Criteria tagged `E/T` stay, because editors can cause them too.
 
-> Open: does the fixer tag belong on the result (so one criterion can return `Editor` for one element and `Template` for another, see §3.2), or only on the criterion? Results look like the right place.
+- Each criterion declares a default fixer tag, and each criterion result can override it (a link criterion that finds a link in the template returns `Template`). See §3.2 and §8 question 3.
 
 ### 3.2 Scope and attribution for markup checks
 
@@ -69,7 +69,7 @@ From the earlier discussion, now backed by research:
 - **Content area, found automatically:** `<main>`, then `[role="main"]`, then the whole page with a one-time "no main area found" note.
 - **Settings (site level, overridable per check):** an include selector (default `main`) and exclude selectors (default `header, footer, nav, [data-contentchecks-ignore]`).
 - **Opt-out attribute:** `data-contentchecks-ignore` on any element skips it and its children. Silktide (`data-silktide="ignore"`) and Siteimprove (`SI-CONTENT-NO`) both ship this, so developers will expect it.
-- **Template failures are hidden from editors by default** (§3.1). Attribution still matters: without it, a template problem would land on the editor. Whether to keep them anywhere at all (a log, a developer view) is open (§8).
+- **Template failures are dropped and logged — Decided 14-12-2026.** They never reach the result, the editor UI or the stored results, and they don't affect the check's status. They go to the Umbraco log at `Information` level as one entry per content item per run (not one per element), listing each failure's check, criterion and element location, plus the content key and culture. That keeps a template problem repeated on every page from flooding the log. Attribution still matters: without it, a template problem would land on the editor.
 
 Siteimprove and Silktide skip header, footer and navigation automatically for readability. Acquia makes admins add CSS selector exclusions by hand. Ours sits between the two: automatic by default, overridable.
 
@@ -83,11 +83,21 @@ Siteimprove and Silktide skip header, footer and navigation automatically for re
 | Clear data errors (link to trashed content, placeholder text, invalid JSON-LD, CPR number) | `Fail` |
 | AI judgement | `Warn` |
 
-> Conflict with what's built: `H1HeadingCheck` currently **fails** on more than one H1 by default. axe-core treats this as best practice, and Google says multiple H1s are fine for search. Proposal: `Warn` by default.
+**Decided 14-12-2026:** more than one H1 **warns**; no H1 still fails. axe-core treats it as best practice, and Google says multiple H1s are fine for search. `H1HeadingCheck` as built still fails on more than one, Left as is on purpose: the Headings topic (§4.3, Wave 1) replaces it, so it isn't changed twice.
 
 ### 3.4 Language-aware word lists
 
-Several criteria use phrase lists: generic link text, alt-text prefixes ("image of", "billede af"), placeholder text, banned terms. Lists are **per culture**, and we ship **English and Danish**. Admins can add to them. The check picks the list from the content's culture.
+Several criteria use phrase lists: generic link text, alt-text prefixes ("image of", "billede af"), placeholder text, banned terms. Lists are **per culture**. Admins can add to them. The check picks the list from the content's culture.
+
+**Decided 14-12-2026: ship English and Danish, and let admins keep a list for every installed language.**
+- **One list per installed language.** The settings show a list for each language set up in Umbraco (Settings > Languages). English and Danish lists start filled with the built-in phrases; the rest start empty. Admins can add to or remove from any of them.
+- **Picking a list:** use the content's culture. If its list is empty, follow that language's own fallback language in Umbraco, then English. So a site that sets Norwegian to fall back to Danish gets Danish phrases until it fills in Norwegian ones.
+- **Match on the full culture first, then the language** (`da-DK`, then `da`), so regional variants share a list unless an admin splits them.
+- **Built-in lists ship in code and update with the package.** Admins' changes are stored as additions and removals on top, so a package update still delivers new built-in phrases.
+- **To settle when building:**
+  - **Where lists live.** Check settings belong to one configured check in one policy, so storing lists there repeats them in every policy. A shared site-level list per topic, with optional per-check additions, is likely better.
+  - **The settings editor.** Check settings use Umbraco property editor UIs, and none fits a "list per installed language," so this needs a small custom one.
+- More built-in languages can come later as contributions.
 
 ### 3.5 Where each check gets its data
 
@@ -102,7 +112,14 @@ Only `Free` checks block publish synchronously ([Triggers](triggers-spec.md)), s
 
 ### 3.6 Site-wide checks are out of scope for now
 
-Duplicate titles, duplicate descriptions, near-duplicate pages and orphan pages all need an index across the whole site. Our model checks one content item at a time. Park these until we decide whether a site index belongs in this package (§8).
+Duplicate titles, duplicate descriptions, near-duplicate pages and orphan pages all need to know about the rest of the site. Our model checks one content item at a time.
+
+**Decided 14-12-2026: in scope later, built on what Umbraco already has, not our own index.**
+- **Duplicate titles and descriptions:** query Examine (Umbraco's search index) from the item being checked: "does another published page in this culture have this value?"
+- **Orphan pages:** ask Umbraco's reference tracking whether anything links to this item.
+- **Near-duplicate body text:** likely out of reach without our own index. Revisit only if asked for.
+- **Not verified yet:** whether the default indexes hold the right fields (SEO title and description are often custom properties), and whether reference tracking covers rich text links, pickers and blocks. Start with a small spike.
+- Planned for Wave 4 (§6).
 
 ### 3.7 Topics collect items, criteria judge them — **Decided 14-12-2026**
 
@@ -234,7 +251,7 @@ Settings: timeout, cache time, ignored domains. Treat 403 and 429 as "unknown", 
 
 WCAG 3.1.2. Missing `lang` on a foreign-language passage is an AI rubric (§5). Page-level `<html lang>` (WCAG 3.1.1) is a template criterion, so it's dropped (§3.1). Small enough that it may fold into another check.
 
-### 4.8 Readability (property, optionally markup)
+### 4.8 Readability (property, page as fallback)
 
 | Criterion | Detects | Fixer | Default |
 |---|---|---|---|
@@ -244,7 +261,10 @@ WCAG 3.1.2. Missing `lang` on a foreign-language passage is an AI rubric (§5). 
 
 Skip texts under about 100 words; the formulas are unreliable on short text. Readability is WCAG 3.1.5 (AAA), so it's advice, never a fail. The UK Government Digital Service says scores help triage but don't show how to improve. LIX 40 is "medium for adults" (lex.dk); we did not find official Danish public-sector bands.
 
-> Open: run on chosen text fields (works headless, needs setup) or on the content area of the page (no setup, needs a fetch)? Leaning toward fields, with the page as a fallback.
+**Where it reads text — Decided 14-12-2026: fields first, page as fallback.**
+- **Fields:** a setting lists the text and rich text fields to read. Rich text is stripped to plain text first. Text inside blocks is reached through the normal element cascade ([Policy Resolution](policy-resolution-spec.md)).
+- **Page fallback:** when no fields are chosen, read the page's content area (§3.2), with the usual header, footer and navigation exclusions.
+- **To settle when building:** a check type's cost is fixed today (`Free` or `Metered`), but this check is `Free` on fields and `Metered` on the page. Either cost becomes something the configured check can report, or the page fallback is a separate check type. The first keeps one "Readability" for admins; the second needs no contract change.
 
 ### 4.9 Placeholder text (property)
 
@@ -375,7 +395,6 @@ Shipped as ready-made rubric templates for `RubricContentCheck`. These cover wha
 
 | Rubric | Judges | Source |
 |---|---|---|
-| Alt text describes the image | Whether alt fits the image; whether "decorative" is right; complex images needing a longer description | WCAG 1.1.1. **Needs a vision-capable model**; check Umbraco.AI supports images |
 | Link purpose in context | Whether link text makes sense where it sits | WCAG 2.4.4 |
 | Headings describe their sections | | WCAG 2.4.6 |
 | Plain language | Jargon, clarity, audience fit | WCAG 3.1.5, plain-language guidance |
@@ -386,6 +405,8 @@ Shipped as ready-made rubric templates for `RubricContentCheck`. These cover wha
 | Answers on its own | Self-contained answers, not hidden in tabs, not only in a PDF | Microsoft/Bing AI search guidance (a vendor blog, not formal docs) |
 | Structured data matches the page | Marked-up values are visible on the page | Google structured data policies |
 
+**Later: "Alt text describes the image."** Judges whether alt fits the image, whether "decorative" is right, and whether a complex image (a chart) needs a longer description (WCAG 1.1.1). Left out of the first set on 14-12-2026 because it needs the model to see the image. Checked against Umbraco.AI `v18/dev` (`1750d74c8`, 30-11-2026): the Decision API our rubric check uses takes text only (`AIDecisionRequest` has a text `State` and text questions; context items are text). Umbraco.AI's chat path does take images (`DataContent`). Pick this up once the Decision API accepts images, or build it on the chat path if that comes first.
+
 ---
 
 ## 6. Suggested build order
@@ -395,7 +416,7 @@ Shipped as ready-made rubric templates for `RubricContentCheck`. These cover wha
 | 1 | Topic and criterion layers (§3.7), scope and attribution (§3.2), fixer tags (§3.1), Images, Headings, Links, Link targets, Placeholder text, Search appearance | Highest real-world failure rates (WebAIM), editor-fixable, cheap. Proves the cross-cutting pieces |
 | 2 | Media, Language, Tables and lists, Media and embeds, Personal data, Readability, default AI rubrics | Fills out accessibility; adds GDPR and plain-language value |
 | 3 | Terms, Social sharing, Structured data, Multilingual, Freshness | Useful, narrower audiences |
-| 4 | External links, Pattern check, site-wide checks | Needs background work, a site index, or a decision from §8 |
+| 4 | External links, Pattern check, site-wide checks (spike Examine and reference tracking first, §3.6) | Needs background work or a spike first |
 
 ---
 
@@ -418,13 +439,11 @@ From Google's own guidance. Where a plugin uses one of these, we either warn wit
 
 ## 8. Open questions
 
-1. ~~**Developer policy (§4.19)**~~ **Decided 14-12-2026:** not shipped. The suite targets content; developers are assumed to have checked their templates. Follow-up: do hidden template failures go anywhere (a log, a developer view), or are they dropped?
-2. **Readability (§4.8): fields or page?**
-3. **Fixer tag on the result or the criterion (§3.1)?** With §3.7, the criterion declares a default and each criterion result can override it (e.g. a link criterion finding a template link). Likely settled; confirm when building.
-4. **Multiple H1s: change `H1HeadingCheck`'s default to `Warn` (§3.3)?**
-5. **Site index (§3.6):** do duplicate titles, duplicates and orphan pages belong in this package?
-6. **Word lists (§3.4):** English and Danish only to start?
-7. **Vision model for the alt text rubric (§5):** does Umbraco.AI's Decision API accept images?
+1. ~~**Developer policy (§4.19)**~~ **Decided 14-12-2026:** not shipped. The suite t7. ~~**Vision model for the alt text rubric (§5)**~~ **Decided 14-12-2026:** left out for now; see §5's "Later" note.rion finding a template link). Likely settled; confirm when building.
+4. ~~**Multiple H1s (§3.3)**~~ **Decided 14-12-2026:** `Warn`. No H1 still fails.
+5. ~~**Site index (§3.6)**~~ **Decided 14-12-2026:** yes, later, using Examine and reference tracking instead of our own index. Needs a spike first.
+6. ~~**Word lists (§3.4)**~~ **Decided 14-12-2026:** English and Danish; other cultures fall back to English plus admin additions.
+7. **Vision model for the alt text rubric (§5):** does Umbraco.AI's Decision API accept images? **Checked 14-12-2026 against Umbraco.AI `v18/dev` (`1750d74c8`, 30-11-2026): no.** `AIDecisionRequest` carries only a text `State` and text questions, and context items are text too. Umbraco.AI's chat path does handle images (`DataContent`, via `AIRuntimeContext` multimodal contents). Still open: build this rubric on the chat path, or add image input to the Decision API first.
 8. **EN 301 549 V4.1.1 legal-effect date (§2):** needs checking by a person before we mention it in docs or marketing.
 
 ---
