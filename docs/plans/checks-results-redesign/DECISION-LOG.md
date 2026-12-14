@@ -33,3 +33,5 @@
 - **14-12-2026** Made Summary types (IContentCheckSummaryBuilder, CheckSummary, Row, Place, PathStep, State) public so a public controller can use them; builder stays internal (feature-build, task 8, agent)
 - **14-12-2026** Reworked integration test global setup, appsettings.Tests.json and a deps.json copy target so UmbracoTestServerTestBase boots; ManagementApiTest<BackOfficeController> used as base (feature-build, task 8, agent)
 - **14-12-2026** Summary builder was already registered in AddContentChecksWeb, so no DI change here; T11 only needs the client regeneration (feature-build, task 8, agent)
+- **14-12-2026** Split the controller base in two so the summary controller drops the section policy; a derived controller cannot remove a base [Authorize] (feature-build, task 9, agent)
+- **14-12-2026** Handler reads the contentKey route value and fails closed (403) on a missing or non-GUID key; unknown key reaches the controller and 404s, as the CMS does (feature-build, task 9, agent)

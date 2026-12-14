@@ -48,7 +48,7 @@
   Acceptance: SUM-5 AC6 spec goes green; an integration test on `UmbracoTestServerTestBase` gets 200 with the SPEC shape for a checked document.
   depends-on: T7
 
-- [ ] **T9** - story: SUM-5 (AC1, AC4, AC7). Add a document Browse requirement and handler in `Authorization/`, and put the summary endpoint on it instead of section access (ARCHITECTURE guess 1, R10). Everything else stays on section access.
+- [x] **T9** - story: SUM-5 (AC1, AC4, AC7). Add a document Browse requirement and handler in `Authorization/`, and put the summary endpoint on it instead of section access (ARCHITECTURE guess 1, R10). Everything else stays on section access.
   Acceptance: SUM-5 AC1, AC4 and AC7 specs go green as integration tests with a Browse-only user and a section-only user.
   depends-on: T8
 
