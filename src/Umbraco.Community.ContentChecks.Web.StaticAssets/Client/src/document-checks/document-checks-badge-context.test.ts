@@ -163,4 +163,37 @@ describe("VIEW-3: the badge context behind the Checks view", () => {
             await waitUntil(() => source.pending.length === 2);
         });
     });
+
+    describe("starting a run (Check now)", () => {
+        it("is running at once, before the start request has answered", async () => {
+            const source = controlledSource();
+            const host = await fixture<TestHostElement>(html`<cc-test-badge-host></cc-test-badge-host>`);
+            const document = new FakeDocumentContext(host);
+            // A start request and a hub that never answer: the slowest a server can be.
+            class SlowStartContext extends CcDocumentChecksBadgeWorkspaceContext {
+                protected override _createDataSource() {
+                    return source;
+                }
+                protected override _createRunDeps() {
+                    return {
+                        startRun: () => new Promise<string | undefined>(() => {}),
+                        createHub: async () => undefined,
+                    };
+                }
+            }
+            const context = new SlowStartContext(host);
+            document.setUnique("doc-1");
+            await waitUntil(() => source.pending.length === 1);
+
+            void context.startRun();
+
+            const isRunning = await new Promise<boolean>((resolve) => {
+                const sub = context.isRunning.subscribe((value) => {
+                    resolve(value);
+                    queueMicrotask(() => sub.unsubscribe());
+                });
+            });
+            expect(isRunning).to.equal(true);
+        });
+    });
 });

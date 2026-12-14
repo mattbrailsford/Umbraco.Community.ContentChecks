@@ -73,3 +73,24 @@ test("an admin opens the details table from Show details on the Checks tab", asy
     await expect(details.locator("uui-table-row").first()).toBeVisible();
     await expect(details.locator("uui-box")).toHaveCount(0);
 });
+
+test("lists the to-do rows on the Checks tab, and a row with several places opens in place", async ({ page }) => {
+    const umbracoUi = new UiHelpers(page);
+    await umbracoUi.goToBackOffice();
+    await umbracoUi.content.goToSection("Content");
+    await page.locator("umb-document-tree-item").first().getByRole("link").first().click();
+    await page.getByTestId(CHECKS_TAB).click();
+
+    const view = page.locator("cc-document-checks-workspace-view");
+    const rows = view.locator("cc-checks-row");
+    await expect(rows.first()).toBeVisible();
+    await expect(rows.first().locator(".instruction")).not.toBeEmpty();
+
+    // A row with 2+ places is a button that opens in place to list them.
+    const toggle = rows.locator(".summary.expandable").first();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
