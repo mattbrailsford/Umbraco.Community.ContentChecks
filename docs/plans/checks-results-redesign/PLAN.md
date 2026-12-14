@@ -38,7 +38,7 @@
   Acceptance: SUM-3 specs go green (`CheckSummaryPlainWordsTests.cs`, activated from pending).
   depends-on: T5
 
-- [ ] **T7** - story: SUM-4 (all). Merge rows by `key` at 2+ places in both lists (R4, SPEC guess 2), `where` as the shared path, per-place `advice`, and page order for rows and places with whole-page rows last (R8, SPEC guess 3). Places are never deduped by field path; two places in one field stay two.
+- [x] **T7** - story: SUM-4 (all). Merge rows by `key` at 2+ places in both lists (R4, SPEC guess 2), `where` as the shared path, per-place `advice`, and page order for rows and places with whole-page rows last (R8, SPEC guess 3). Places are never deduped by field path; two places in one field stay two.
   Acceptance: SUM-4 specs go green (`CheckSummaryMergeAndOrderTests.cs`, activated from pending).
   depends-on: T6
 

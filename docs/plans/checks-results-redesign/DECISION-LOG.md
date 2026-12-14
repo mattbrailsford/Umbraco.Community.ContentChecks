@@ -27,3 +27,6 @@
 - **14-12-2026** labelTemplate read from raw IDataTypeService ConfigurationData blocks[].label, since typed block configs have no Label (feature-build, task 6, agent)
 - **14-12-2026** where drops the leaf property name for block places, keeps it for top-level properties, per SPEC example (feature-build, task 6, agent)
 - **14-12-2026** Per-place advice left null until T7 (feature-build, task 6, agent)
+- **14-12-2026** Merged row's guidance is kept only when every merged result has the same text; place advice is the result message, null when blank or equal to the instruction (feature-build, task 7, agent)
+- **14-12-2026** Row order is best level first, then whole-page last, then page order (tab, group, property, block index), so SUM-2 AC3 Recommended-first holds over page order (feature-build, task 7, agent)
+- **14-12-2026** Open edge: a whole-page result of a check that also has property results merges into that row and adds no place; SPEC is silent (feature-build, task 7, agent)
