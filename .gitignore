@@ -150,6 +150,8 @@ ipch/
 
 # Visual Studio Trace Files
 *.e2e
+# ...but not the e2e test project (git matches case-insensitively on macOS)
+!tests/Umbraco.Test.ContentChecks.E2E/
 
 # TFS 2012 Local Workspace
 $tf/
@@ -440,3 +442,12 @@ demos/
 # Umbraco-generated JSON schema files (emitted into project dirs on build)
 **/appsettings-schema*.json
 **/umbraco-package-schema.json
+
+# macOS
+.DS_Store
+
+# Playwright MCP output
+.playwright-mcp/
+
+# Personal Claude settings
+CLAUDE.local.md

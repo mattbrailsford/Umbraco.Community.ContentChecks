@@ -1,0 +1,14 @@
+{
+    "name": "umbraco-community-contentchecks-e2e",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test": "playwright test"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.66.0",
+        "@umbraco-cms/acceptance-test-helpers": "^18.3.1",
+        "dotenv": "^18.0.10",
+        "worktree-dev-port": "^0.4.1"
+    }
+}

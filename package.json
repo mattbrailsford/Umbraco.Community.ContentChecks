@@ -13,7 +13,12 @@
     "scripts": {
         "build": "npm run build -w @umbraco-community/content-checks",
         "watch": "npm run watch -w @umbraco-community/content-checks",
-        "generate-client": "npm run generate-client -w @umbraco-community/content-checks"
+        "generate-client": "npm run generate-client -w @umbraco-community/content-checks",
+        "lint": "npm run lint -w @umbraco-community/content-checks",
+        "lint:fix": "npm run lint:fix -w @umbraco-community/content-checks",
+        "format": "npm run format -w @umbraco-community/content-checks",
+        "format:fix": "npm run format:fix -w @umbraco-community/content-checks",
+        "test": "npm run test -w @umbraco-community/content-checks"
     },
     "devDependencies": {
         "@umbraco-cms/backoffice": "^18.3.1"

@@ -1,10 +1,17 @@
 import chalk from "chalk";
 import { createClient, defaultPlugins } from "@hey-api/openapi-ts";
+import { getPort } from "worktree-dev-port";
 
-const swaggerUrl = process.argv[2];
+// Default to this worktree's demo site (port from Umbraco.Community.WorktreeDevPort; start the
+// site first). Pass a URL to use another site.
+let swaggerUrl = process.argv[2];
 if (swaggerUrl === undefined) {
-    console.error(chalk.red("ERROR: Missing URL to OpenAPI spec"));
-    process.exit(1);
+    try {
+        swaggerUrl = `https://localhost:${getPort()}/umbraco/openapi/content-checks-management.json`;
+    } catch {
+        console.error(chalk.red("ERROR: This worktree has no demo site port yet. Start the demo site first, or pass the OpenAPI spec URL."));
+        process.exit(1);
+    }
 }
 
 // Local dev server uses a self-signed certificate.
