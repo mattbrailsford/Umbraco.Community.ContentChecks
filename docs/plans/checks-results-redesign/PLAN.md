@@ -142,3 +142,14 @@
 - [x] **T18** - story: SUM-5 (AC1). Add the summary endpoint and the Browse permission change to `docs/management-api-ui-spec.md`.
   Acceptance: the doc names the endpoint, its responses, and who can call it.
   depends-on: T11
+
+## Agent tools
+
+- [ ] **T19** - user request after the UI work: help AI agents understand results the way the redesign helps editors, so an agent that changes content checks its work and only publishes when every must-fix check passes and no guard rule would block it. In `src/Umbraco.Community.ContentChecks.AI/Tools/`:
+  1. `run_content_checks` entries add, additively: `checkKey`, `checkName`, `instruction`, `guidance` (rubric text), `notEvaluatedReason` (so skipped and broken differ), and a location that names each step's block (element key plus property alias, with the editor-facing field name where known), so an agent can find the exact FAQ item.
+  2. The result adds `mustFixCount`, `suggestionCount`, and `publishBlocked` for the calling backoffice user, from the shared publish-gate rule (`ContentCheckLocations` and the guard resolution the gate uses), never a copy. With no user or no guard, it says so rather than guessing.
+  3. Both tool descriptions tell the agent the loop: run after every change; fix must-fix (Mandatory fails) first, then suggestions where sensible; content is ready only when there are no must-fix items and `publishBlocked` is false; never publish while blocked; stop at the round cap and hand the rest to a human.
+  4. `list_content_check_policies` adds each check's instruction (if set), so an agent can see what will be asked of it before writing.
+  5. Update `docs/ai-integration-spec.md` to match.
+  Acceptance: unit tests for the new fields, the block location and `publishBlocked` (blocked, not blocked, no guard), proving it agrees with the publish gate; an integration test calling the tool through the Umbraco.AI tool pipeline if the project has one, else the smoke calls it on the demo site for Home.
+  depends-on: T16g
