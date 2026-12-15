@@ -122,7 +122,7 @@
   2. Result moves to the first column.
   3. The check's configured name ("FAQ answer required") is the main line; the check type ("Required property") is the small secondary line.
   4. Passed rows are folded behind a "Show N passed checks" toggle (keyboard-operable, Enter and Space).
-  5. Level becomes a small tag in the check cell; the Level column goes.
+  5. Level gets its own narrow column right after Result, so it never moves: Mandatory a solid tag, Recommended an outlined tag, Optional plain grey text (user, replacing the tag in the check cell after seeing it).
   Text stays at 12px or more (T16d). Where stays the raw path (an admin view).
   Acceptance: component tests for order, columns, the fold and the tag; on the demo site Home's details show failures first and passes folded.
   depends-on: T16d
