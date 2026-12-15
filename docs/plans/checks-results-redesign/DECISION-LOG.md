@@ -100,3 +100,6 @@
 - **15-12-2026** SQLite saves take turns via a static semaphore and retry on SQLITE_BUSY/LOCKED up to 12 times; SQL Server unchanged (feature-build, task T20, agent)
 - **15-12-2026** (feature-build, task T21, user) Starting a check (UI or agent tool) needs Update on the page; Browse-only users see saved results only
 - **15-12-2026** (feature-build, task T21, agent) Single-page start needs Update alone (no section); runs over several pages need Update on all plus Content Checks section access. Summary response gets canRun for the UI; types.gen.ts hand-edited, regenerate before merge
+- **15-12-2026** 404 vs 403 order: authorize first then 404, matching the CMS content permission check which lets unknown keys through (feature-build, task T22, agent)
+- **15-12-2026** 403 not declared via ProducesResponseType because the CMS security transformer adds it for controllers injecting IAuthorizationService (feature-build, task T22, agent)
+- **15-12-2026** Added package localization section contentChecksLabels with wholePage key; Umbraco has no equivalent key (feature-build, task T22, agent)
