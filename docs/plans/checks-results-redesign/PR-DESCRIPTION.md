@@ -1,60 +1,53 @@
-[Plan folder](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/tree/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign) | [Build log](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/BUILD-LOG.md)
+[Plan folder](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/tree/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign) | [Build log](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/BUILD-LOG.md)
 
 > [!IMPORTANT]
-> **7 choices were made without you.** Please check each one.
+> **6 choices were made without you.** Please check each one.
 >
 > **1. Design: summary types are public API**\
 > Plan said: `IContentCheckSummaryBuilder` is internal\
-> Built: [`CheckSummary`, its row, place, path step and state types, and the builder interface are public](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/src/Umbraco.Community.ContentChecks.Web/Summary/CheckSummary.cs#L6), because the public controller takes them. The builder class stays internal.
+> Built: [`CheckSummary`, its row, place, path step and state types, and the builder interface are public](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/src/Umbraco.Community.ContentChecks.Web/Summary/CheckSummary.cs#L6), because the public controller takes them. The builder class stays internal.
 >
 > - **A. Keep them public, and treat them as public API from the first release** *(recommended)*
 > - B. Keep them public but mark them "may change" in their docs until v19
 >
 > **2. Design: new member on `IContentCheckSnapshot`**\
 > Plan said: Nothing about the snapshot interface\
-> Built: [`GetPropertyName(alias)`, with a default that returns null](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/src/Umbraco.Community.ContentChecks.Core/Checks/IContentCheckSnapshot.cs#L74), so "Add a pageTitle" can read "Add page title". Existing implementers don't break.
+> Built: [`GetPropertyName(alias)`, with a default that returns null](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/src/Umbraco.Community.ContentChecks.Core/Checks/IContentCheckSnapshot.cs#L74), so "Add a pageTitle" can read "Add page title". Existing implementers don't break.
 >
 > - **A. Keep it** *(recommended)*
 > - B. Remove it and look the name up inside `RequiredPropertyCheck` from the content type
 >
 > **3. Design: four response fields the spec doesn't list**\
 > Plan said: `blocksPublish` and `notEvaluatedCount` only\
-> Built: [`skippedCount`, `skippedMandatoryCount`, `blocksPublishFromSkipped`, `blocksPublishFromNotEvaluated`](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/src/Umbraco.Community.ContentChecks.Web/Api/Management/CheckSummary/Models/CheckSummaryResponseModel.cs#L51), all additive, for your skipped-check wording. `docs/management-api-ui-spec.md` lists only `skippedCount`.
+> Built: [`skippedCount`, `skippedMandatoryCount`, `blocksPublishFromSkipped`, `blocksPublishFromNotEvaluated`](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/src/Umbraco.Community.ContentChecks.Web/Api/Management/CheckSummary/Models/CheckSummaryResponseModel.cs#L51), all additive, for your skipped-check wording. `docs/management-api-ui-spec.md` lists only `skippedCount`.
 >
 > - **A. Keep them, and add the other three to the API doc** *(recommended)*
 > - B. Fold the two `blocksPublishFrom*` flags into one "reason" field
 >
 > **4. Behavior: starting a run on an unknown page**\
 > Plan said: Nothing about an unknown key on start\
-> Built: [any backoffice user gets 201 and an empty run](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/src/Umbraco.Community.ContentChecks.Web/Api/Management/Evaluation/Controllers/StartEvaluationController.cs#L68), as the CMS's own Browse check passes unknown keys. The summary endpoint gives 404.
+> Built: [any backoffice user gets 201 and an empty run](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/src/Umbraco.Community.ContentChecks.Web/Api/Management/Evaluation/Controllers/StartEvaluationController.cs#L68), as the CMS's own Browse check passes unknown keys. The summary endpoint gives 404.
 >
 > - **A. Return 404 for an unknown key on start too** *(recommended)*
 > - B. Leave it: the run does nothing
 >
-> **5. Behavior: required fields inside blocks use the alias**\
-> Plan said: Never aliases, unless a name is missing (R6)\
-> Built: [a required field in a block reads "Add pageTitle"](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/src/Umbraco.Community.ContentChecks.Core/Checks/Examples/RequiredPropertyCheck.cs#L97), because block snapshots carry no field names. Top-level fields read "Add page title".
->
-> - **A. Keep it until the check suite replaces this example check** *(recommended)*
-> - B. Give block snapshots their element type's field names now
->
-> **6. Behavior: a whole-page result inside a row with places**\
+> **5. Behavior: a whole-page result inside a row with places**\
 > Plan said: Nothing about mixing the two\
-> Built: [when one check has both a whole-page result and field results, they merge into one row and the whole-page one adds no place](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/src/Umbraco.Community.ContentChecks.Web/Summary/ContentCheckSummaryBuilder.cs#L171)
+> Built: [when one check has both a whole-page result and field results, they merge into one row and the whole-page one adds no place](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/src/Umbraco.Community.ContentChecks.Web/Summary/ContentCheckSummaryBuilder.cs#L171)
 >
 > - **A. Keep it: the row still lists every field to fix** *(recommended)*
 > - B. Show the whole-page result as its own "Whole page" row
 >
-> **7. UI: admins always see the summary box at the foot**\
+> **6. UI: admins always see the summary box at the foot**\
 > Plan said: All passed is the plain card; Show details sits on the passed line\
-> Built: [admins see the box with Show details even when nothing passed, or on an all-passed page](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/src/Umbraco.Community.ContentChecks.Web.StaticAssets/Client/src/document-checks/components/checks-foot.element.ts#L57). Editors see the plan's version.
+> Built: [admins see the box with Show details even when nothing passed, or on an all-passed page](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/src/Umbraco.Community.ContentChecks.Web.StaticAssets/Client/src/document-checks/components/checks-foot.element.ts#L57). Editors see the plan's version.
 >
 > - **A. Keep it: admins can always reach the details** *(recommended)*
 > - B. Show the box only when something passed
 >
 > | Mockup | Built |
 > |---|---|
-> | ![Mockup](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/mockups/checks-view.png?raw=true) | ![Built](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-view-after.png?raw=true) |
+> | ![Mockup](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/mockups/checks-view.png?raw=true) | ![Built](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-view-after.png?raw=true) |
 
 ## Why the change
 
@@ -68,44 +61,48 @@ On pages with nested blocks the Checks tab became a long report, so editors coul
 
 | Before | After |
 |---|---|
-| ![Checks view before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-view-before.png?raw=true) | ![Checks view after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-view-after.png?raw=true) |
+| ![Checks view before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-view-before.png?raw=true) | ![Checks view after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-view-after.png?raw=true) |
 
 Opening a row that's merged from several places.
 
-![Checks view: expanding a row](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-view-expand.gif?raw=true)
+![Checks view: expanding a row](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-view-expand.gif?raw=true)
+
+Field names inside blocks read as the editor sees them ("Add answer", not the alias).
+
+![Block field names](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/t16c-block-field-names.png?raw=true)
 
 **Tab badge**
 
 | Before | After |
 |---|---|
-| ![Tab badge before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-tab-badge-before.png?raw=true) | ![Tab badge after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-tab-badge-after.png?raw=true) |
+| ![Tab badge before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-tab-badge-before.png?raw=true) | ![Tab badge after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-tab-badge-after.png?raw=true) |
 
 **Checks that wait for the must-fix items**
 
 | Before | After |
 |---|---|
-| ![Skipped checks before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-skipped-before.png?raw=true) | ![Skipped checks after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-skipped-must-fix-after.png?raw=true) |
+| ![Skipped checks before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-skipped-before.png?raw=true) | ![Skipped checks after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-skipped-must-fix-after.png?raw=true) |
 
 **Not checked yet, and a page that isn't saved yet**
 
 | Before | After |
 |---|---|
-| ![Never checked before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-never-checked-before.png?raw=true) | ![Never checked after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-never-checked-after.png?raw=true) |
-| ![Unsaved before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-empty-unsaved-before.png?raw=true) | ![Unsaved after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-empty-unsaved-after.png?raw=true) |
+| ![Never checked before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-never-checked-before.png?raw=true) | ![Never checked after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-never-checked-after.png?raw=true) |
+| ![Unsaved before](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-empty-unsaved-before.png?raw=true) | ![Unsaved after](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-empty-unsaved-after.png?raw=true) |
 
 **Other states**
 
 | | |
 |---|---|
-| ![All passed](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-state-all-passed.png?raw=true) | ![No checks](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-state-no-checks.png?raw=true) |
-| ![Checking](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-state-checking.png?raw=true) | ![Changed since](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-state-changed-since.png?raw=true) |
-| ![Unsaved changes](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-state-unsaved-changes.png?raw=true) | ![Couldn't load](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-state-couldnt-load.png?raw=true) |
+| ![All passed](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-state-all-passed.png?raw=true) | ![No checks](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-state-no-checks.png?raw=true) |
+| ![Checking](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-state-checking.png?raw=true) | ![Changed since](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-state-changed-since.png?raw=true) |
+| ![Unsaved changes](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-state-unsaved-changes.png?raw=true) | ![Couldn't load](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-state-couldnt-load.png?raw=true) |
 
 **What's checked (an AI rubric row) and Show details (admins)**
 
-![What's checked](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-whats-checked.png?raw=true)
+![What's checked](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-whats-checked.png?raw=true)
 
-![Show details](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/screenshots/checks-details.png?raw=true)
+![Show details](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/screenshots/checks-details.png?raw=true)
 
 ## How to verify
 
@@ -135,7 +132,7 @@ On the demo site, https://127.0.0.1:44300, signed in as `admin@example.com` / `p
 
 How the Checks view gets its summary and starts a run.
 
-![Main flow](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/435524b906062d8508d05ddefc6bd0498e8d8ea4/docs/plans/checks-results-redesign/diagrams/main-flow.svg?raw=true)
+![Main flow](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/a48a951f80259c67e9ef7a924421a20b92fe0431/docs/plans/checks-results-redesign/diagrams/main-flow.svg?raw=true)
 
 The new endpoint, and two existing ones that now accept a Browse-only user for one page. Response shape in `docs/management-api-ui-spec.md`.
 
@@ -207,7 +204,7 @@ document-checks-workspace-view
 ```
 
 <details>
-<summary>Checked and fine (8)</summary>
+<summary>Checked and fine (9)</summary>
 
 - The card headline counts must-fix places; the badge and suggestions line count rows, as VIEW-1 AC1 and VIEW-5 say.
 - `StartEvaluationController` changed base class and constructor; nothing is released yet, so no one breaks.
@@ -216,6 +213,7 @@ document-checks-workspace-view
 - Core lets Web see its internals (`InternalsVisibleTo`), for the shared gate rules.
 - A page with two H1s has no instruction and falls back to the check's name (guess 5).
 - Rows remembered as open are kept in memory per page and row and never pruned; the set stays tiny.
+- Block field names come from the element type the resolution pass already loads once per type; no new cache, and the CMS clears its own on a content type change.
 - Integration tests got a new global setup so `UmbracoTestServerTestBase` boots, plus an OpenAPI document test.
 
 </details>
@@ -226,4 +224,4 @@ document-checks-workspace-view
 
 https://claude.ai/code/session_01V2t3cmqMa5BFATHsfo7i5R
 
-<!-- described-at: 435524b906062d8508d05ddefc6bd0498e8d8ea4 -->
+<!-- described-at: a48a951f80259c67e9ef7a924421a20b92fe0431 -->
