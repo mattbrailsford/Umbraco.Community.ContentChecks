@@ -293,6 +293,25 @@ public class CheckSummaryAccessTests
     }
 
     [TestFixture]
+    public class GivenAnUpdaterStartingARunForAnUnknownPage : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            await AuthenticateUpdaterAsync();
+        }
+
+        [Test]
+        public async Task TheResponseIs404AndNoRunStarts()
+        {
+            var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Guid.NewGuid() } });
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), await response.Content.ReadAsStringAsync());
+            Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Content not found"));
+        }
+    }
+
+    [TestFixture]
     public class GivenASectionUserWithoutUpdateStartingARun : CheckSummaryTestServer
     {
         [SetUp]
@@ -483,7 +502,10 @@ public class CheckSummaryAccessTests
         [Test]
         public async Task ABatchRunStartsAndCanBeJoined()
         {
-            var start = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key, Guid.NewGuid() } });
+            var other = ContentBuilder.CreateSimpleContent(GetRequiredService<IContentTypeService>().Get(Document.ContentType.Key)!, "Other");
+            GetRequiredService<IContentService>().Save(other);
+
+            var start = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key, other.Key } });
             Assert.That(start.StatusCode, Is.EqualTo(HttpStatusCode.Created), await start.Content.ReadAsStringAsync());
             using var body = JsonDocument.Parse(await start.Content.ReadAsStringAsync());
 

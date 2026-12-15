@@ -292,35 +292,53 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         IReadOnlyList<PlaceDraft> Places, bool HasOwnInstruction);
 
     /// <summary>
-    /// The part of where that all the places share. Block names are compared by block, not by name: two
-    /// blocks with the same name (both "Card") are still different places.
+    /// The part of where that all the places share. Each entry of a place's where is paired with what it
+    /// stands for (tab, block property, block key, field), and entries match by that, never by name or
+    /// position: two blocks both called "Card", or two properties both called "Cards", are different places.
     /// </summary>
     private static IReadOnlyList<string> SharedWhere(IReadOnlyList<PlaceDraft> places)
     {
-        var shared = CommonPrefix(places.Select(p => p.Where).ToList());
-        var first = places.FirstOrDefault()?.Place;
-        if (first is null)
+        if (places.Count == 0)
         {
-            return shared;
+            return [];
         }
 
-        // Where holds the tab (when there is one), then a block property's name and the block's name per step.
-        var firstBlockName = (first.TabAlias is null ? 0 : 1) + 1;
-        for (var step = 0; step < first.Path.Count; step++)
+        var identities = places.Select(IdentitiesOf).ToList();
+        var length = places[0].Where.Count;
+        foreach (var other in identities.Skip(1))
         {
-            var index = firstBlockName + (2 * step);
-            if (index >= shared.Count)
-            {
-                break;
-            }
-
-            if (places.Any(p => p.Place.Path.Count <= step || p.Place.Path[step].ElementKey != first.Path[step].ElementKey))
-            {
-                return shared.Take(index).ToList();
-            }
+            length = Math.Min(length, identities[0].Zip(other).TakeWhile(pair => pair.First == pair.Second).Count());
         }
 
-        return shared;
+        // Names must agree too: the same tab or field can be called differently per culture.
+        return CommonPrefix(places.Select(p => p.Where).ToList()).Take(length).ToList();
+    }
+
+    /// <summary>
+    /// What each entry of a place's where stands for, in the order where lists them: the tab (when the
+    /// field is on one), a block property and a block per step, then the field itself for a top-level field.
+    /// </summary>
+    private static IReadOnlyList<string> IdentitiesOf(PlaceDraft draft)
+    {
+        var place = draft.Place;
+        var identities = new List<string>();
+        if (place.TabAlias is not null)
+        {
+            identities.Add($"tab:{place.TabAlias}");
+        }
+
+        foreach (var step in place.Path)
+        {
+            identities.Add($"property:{step.PropertyAlias}");
+            identities.Add($"block:{step.ElementKey}");
+        }
+
+        if (place.Path.Count == 0)
+        {
+            identities.Add($"field:{place.PropertyAlias}");
+        }
+
+        return identities;
     }
 
     private static IReadOnlyList<string> CommonPrefix(IReadOnlyList<IReadOnlyList<string>> lists)

@@ -47,6 +47,9 @@ internal record RunContentChecksEntry(
 /// </summary>
 internal static class RunContentChecksEntries
 {
+    /// <summary>The place a whole-page result gives in <c>where</c>.</summary>
+    internal const string WholePage = "Whole page";
+
     /// <summary>
     /// Maps every report entry, one per property it targets (a result naming no property gives one).
     /// </summary>
@@ -74,10 +77,10 @@ internal static class RunContentChecksEntries
 
             foreach (var target in targets)
             {
-                // A whole-page result with no property says nothing about where; a block-level one
-                // names its block.
+                // A whole-page result with no property is about the page itself, and says so; a
+                // block-level one names its block.
                 IReadOnlyList<string> where = string.IsNullOrWhiteSpace(target.PropertyAlias) && e.Path.Count == 0
-                    ? []
+                    ? [WholePage]
                     : (await names.DescribeAsync(e.Path, target)).Where;
 
                 entries.Add(new RunContentChecksEntry(

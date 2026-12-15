@@ -179,6 +179,14 @@ public class RunContentChecksEntriesTests
     }
 
     [Test]
+    public async Task Whole_Page_Result_Says_Whole_Page_In_Where()
+    {
+        var entry = (await MapAsync(Report(Entry(ContentCheckStatus.Fail)))).Single();
+
+        Assert.That(entry.Where, Is.EqualTo(new[] { "Whole page" }));
+    }
+
+    [Test]
     public async Task Result_Naming_Two_Properties_Gives_One_Entry_Each()
     {
         var report = Report(Entry(
@@ -220,6 +228,20 @@ public class RunContentChecksEntriesTests
             Assert.That(ListContentCheckPoliciesTool.ReadInstruction(config), Is.EqualTo("Rewrite it"));
             Assert.That(ListContentCheckPoliciesTool.ReadInstruction(none), Is.Null);
             Assert.That(ListContentCheckPoliciesTool.ReadInstruction(new ContentCheckConfig()), Is.Null);
+        });
+    }
+
+    [Test]
+    public void List_Tool_Falls_Back_To_The_Rubric_Checks_Default_Instruction()
+    {
+        var unset = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { rubric = "Be kind" }) };
+        var set = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { instruction = "Rewrite it" }) };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ListContentCheckPoliciesTool.InstructionFor("rubric", unset), Is.EqualTo("Rewrite this to meet the rubric below."));
+            Assert.That(ListContentCheckPoliciesTool.InstructionFor("rubric", set), Is.EqualTo("Rewrite it"));
+            Assert.That(ListContentCheckPoliciesTool.InstructionFor("required-property", unset), Is.Null, "that check words its own instruction at run time");
         });
     }
 }

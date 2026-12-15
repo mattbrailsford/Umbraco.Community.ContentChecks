@@ -97,6 +97,33 @@ public class CheckSummaryMergeAndOrderTests
     }
 
     [TestFixture]
+    public class GivenAMergedRowWhosePlacesAreInTwoDifferentBlockPropertiesWithTheSameName : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            RootType(NamedContentType(
+                "Page",
+                [
+                    NamedPropertyType("cardsA", "Cards", "Umbraco.BlockList"),
+                    NamedPropertyType("cardsB", "Cards", "Umbraco.BlockList"),
+                ],
+                ("content", "Content", ["cardsA", "cardsB"])));
+            var check = Check(RequirementLevel.Recommended);
+            var first = FailingBlock(check, "cardsA", "card", 1, label: "Card");
+            var second = FailingBlock(check, "cardsB", "card", 1, label: "Card");
+            Arrange([Target(Root, []), first.Target, second.Target], first.Stored, second.Stored);
+        }
+
+        [Test]
+        public void WhereStopsBeforeThePropertyNameBecauseTheyAreNotTheSameProperty()
+        {
+            Assert.That(Summary.Suggestions.Single().Where, Is.EqualTo(new[] { "Content" }));
+        }
+    }
+
+    [TestFixture]
     public class GivenAMergedRowWhosePlacesHaveDifferentRubricMessages : SummaryScenario
     {
         [SetUp]

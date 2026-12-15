@@ -51,5 +51,21 @@ public class OpenApiDocumentTests
         [Test]
         public void TheCheckSummaryRouteIsListed()
             => Assert.That(_body, Does.Contain("/umbraco/content-checks/management/api/v1/check-summary/{contentKey}"));
+
+        [Test]
+        public void StartingARunDocumentsTheNotFoundAndForbiddenAnswers()
+        {
+            var responses = System.Text.Json.JsonDocument.Parse(_body).RootElement
+                .GetProperty("paths")
+                .GetProperty("/umbraco/content-checks/management/api/v1/evaluation")
+                .GetProperty("post")
+                .GetProperty("responses");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(responses.TryGetProperty("404", out _), Is.True, "404");
+                Assert.That(responses.TryGetProperty("403", out _), Is.True, "403");
+            });
+        }
     }
 }

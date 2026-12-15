@@ -83,10 +83,14 @@ public class RubricContentCheckConfig
 /// failure the result's Instruction is the admin's configured editor instruction (or a generic
 /// line) and its Guidance is the rubric, so editors can see what they were judged against.
 /// </remarks>
-[ContentCheck("rubric", "Rubric (AI-judged)", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Nondeterministic)]
+[ContentCheck(RubricContentCheck.CheckAlias, "Rubric (AI-judged)", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Nondeterministic)]
 public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentCheckConfig>
 {
-    private const string DefaultInstruction = "Rewrite this to meet the rubric below.";
+    /// <summary>The check's alias.</summary>
+    internal const string CheckAlias = "rubric";
+
+    /// <summary>The instruction a failure carries when the admin set none.</summary>
+    internal const string DefaultInstruction = "Rewrite this to meet the rubric below.";
 
     private readonly IAIDecisionService _decisionService;
 

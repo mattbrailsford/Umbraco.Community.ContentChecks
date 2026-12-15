@@ -127,7 +127,9 @@ export class CcChecksRowElement extends UmbLitElement {
                     @keydown=${expandable ? this.#onSummaryKeydown : nothing}>
                     <div>
                         <div class="instruction">${item.instruction}${this.#renderBlockName(item)}</div>
-                        <div class="meta">${item.isWholePage ? "Whole page" : this.#renderWhere(item)}</div>
+                        <div class="meta">
+                            ${item.isWholePage ? this.localize.term("contentChecksLabels_wholePage") : this.#renderWhere(item)}
+                        </div>
                     </div>
                     ${
                         expandable

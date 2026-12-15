@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Umbraco.AI.Core.Tools;
 using Umbraco.Cms.Core.Security;
+using Umbraco.Community.ContentChecks.AI.Checks;
 using Umbraco.Community.ContentChecks.Core;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
@@ -69,6 +70,17 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
         return null;
     }
 
+    /// <summary>
+    /// The instruction an editor gets when this check fails: the configured one, or for a check that
+    /// words a default itself, that default text.
+    /// </summary>
+    /// <param name="checkTypeAlias">The check's type alias.</param>
+    /// <param name="config">The check's config.</param>
+    /// <returns>The instruction, or <c>null</c> when the check words its own at run time.</returns>
+    internal static string? InstructionFor(string checkTypeAlias, ContentCheckConfig config)
+        => ReadInstruction(config)
+            ?? (checkTypeAlias == RubricContentCheck.CheckAlias ? RubricContentCheck.DefaultInstruction : null);
+
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(CancellationToken cancellationToken = default)
     {
@@ -94,7 +106,7 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
                         CheckTypeAlias: check.CheckTypeAlias,
                         Name: check.Name,
                         RequirementLevel: check.RequirementLevel.ToString(),
-                        Instruction: ReadInstruction(check.Config)))
+                        Instruction: InstructionFor(check.CheckTypeAlias, check.Config)))
                     .ToList()))
             .ToList();
     }
