@@ -93,3 +93,4 @@
 - **15-12-2026** run_content_checks authorizes through Umbraco.AI's IUmbracoReadAuthorizer (Content section + Browse), stricter than the summary endpoint's Content Checks section + Browse; denied and missing give the same plain refusal (feature-build, task T19a, user)
 - **15-12-2026** list_content_check_policies gated on the Content Checks section, matching the policy API (feature-build, task T19a, user)
 - **15-12-2026** No [Obsolete] constructor proxies for the two tools' new constructor params; AI project unreleased (feature-build, task T19a, agent)
+- **15-12-2026** The agent tool, its result records and IContentCheckAgentPublishAssessor are internal now (whole-feature review pass 2), replacing the public types noted above; run_content_checks' description says publishBlocked and counts cover only the culture and segment given (feature-build, whole-feature review, user asked via orchestrator)
