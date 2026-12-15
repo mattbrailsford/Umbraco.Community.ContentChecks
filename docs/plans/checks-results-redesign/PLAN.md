@@ -127,7 +127,7 @@
   Acceptance: component tests for order, columns, the fold and the tag; on the demo site Home's details show failures first and passes folded.
   depends-on: T16d
 
-- [ ] **T16f** - story: VIEW-4 (details table), user feedback on the demo. Make the Result pills in `components/checks-details.element.ts` as bold as the Mandatory level tag: solid (the UUI tag's primary look), keeping their colours (Pass positive, Fail danger, Warn warning, couldn't be checked default).
+- [x] **T16f** - story: VIEW-4 (details table), user feedback on the demo. Make the Result pills in `components/checks-details.element.ts` as bold as the Mandatory level tag: solid (the UUI tag's primary look), keeping their colours (Pass positive, Fail danger, Warn warning, couldn't be checked default).
   Acceptance: component test for each result's look; on the demo site Home's details show solid result pills.
   depends-on: T16e
 

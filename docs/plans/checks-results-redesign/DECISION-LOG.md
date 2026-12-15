@@ -79,3 +79,4 @@
 - **15-12-2026** Only required-property rows whose result supplied its own Instruction get the open 'Add ... to ...' sentence; stored results from before T16d keep old wording until the check runs again (feature-build, task T16d, agent)
 - **15-12-2026** web-test-runner config now serves from repo root and loads UUI light theme so font-size tests measure real values (feature-build, task T16d, agent)
 - **15-12-2026** Details table level shown in its own narrow column after Result (solid tag Mandatory, outlined Recommended, plain grey Optional), replacing the tag-in-check-cell design, after the user saw it on the demo (feature-build, task T16e, user)
+- **15-12-2026** Result pills use look=primary like the Mandatory level tag, colours kept; Not checked (default) now looks the same as the Mandatory tag, a trade-off of the request (feature-build, task T16f, user)
