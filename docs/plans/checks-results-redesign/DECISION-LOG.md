@@ -116,3 +116,4 @@
 - **15-12-2026** (feature-build, task T26, agent) RequiredProperty falls back to the alias split into words, not the raw alias; replaces the 14-12-2026 alias-fallback entries. The listed default uses the real property display name when the content type is found.
 - **15-12-2026** (feature-build, task T26, agent) ListContentCheckPoliciesTool constructor changed in place (no [Obsolete] overload) because the package is unreleased; the old hub constructor was already [Obsolete] (v20.0.0) and is unchanged.
 - **15-12-2026** T27 plan says IUmbracoReadAuthorizer but run_content_checks uses the Write authorizer (Update) since T21; existing real-authorizer tests cover it, so no new C# tests (feature-build, task 27, agent)
+- **15-12-2026** ContentDeletedResultsHandler passes all keys of one notification to a single DeleteByContentKeysAsync call (feature-build, task T27a, agent)
