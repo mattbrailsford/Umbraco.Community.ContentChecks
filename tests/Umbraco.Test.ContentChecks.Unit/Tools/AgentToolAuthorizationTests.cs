@@ -41,12 +41,13 @@ public class AgentToolAuthorizationTests
         _contentService.Object,
         _evaluation.Object,
         _tracker.Object,
-        _policies.Object,
-        new ContentCheckCollection(() => []),
         Mock.Of<IContentCheckAgentPublishAssessor>(),
-        Mock.Of<IContentTypeService>(),
-        Mock.Of<IDataTypeService>(),
-        new ContentCheckElementSourceCollection(() => []));
+        new RunContentChecksEntryMapper(
+            _policies.Object,
+            new ContentCheckCollection(() => []),
+            Mock.Of<IContentTypeService>(),
+            Mock.Of<IDataTypeService>(),
+            new ContentCheckElementSourceCollection(() => [])));
 
     private void ContentExists() =>
         _contentService.Setup(s => s.GetById(_contentKey)).Returns(Mock.Of<IContent>(c => c.Key == _contentKey));

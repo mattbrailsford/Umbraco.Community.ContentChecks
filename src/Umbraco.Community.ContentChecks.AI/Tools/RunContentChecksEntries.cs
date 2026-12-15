@@ -24,7 +24,7 @@ namespace Umbraco.Community.ContentChecks.AI.Tools;
 /// <param name="Segment">The segment to pass to the edit tool, or <c>null</c>.</param>
 /// <param name="BlockKey">The key of the innermost block the result is in, or <c>null</c> on the page itself. Not a path: use <see cref="Where"/> to find the block.</param>
 /// <param name="Where">The tab, field and block names an editor sees, from the page down to the result (the same names as the results summary's where). For display only, never an edit target.</param>
-public record RunContentChecksEntry(
+internal record RunContentChecksEntry(
     Guid CheckKey,
     string CheckName,
     string CheckTypeAlias,

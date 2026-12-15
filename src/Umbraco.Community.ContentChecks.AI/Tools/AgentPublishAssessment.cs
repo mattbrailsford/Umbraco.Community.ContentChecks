@@ -10,12 +10,12 @@ namespace Umbraco.Community.ContentChecks.AI.Tools;
 /// </summary>
 /// <param name="Blocked"><c>true</c> or <c>false</c>, or <c>null</c> when there is no user to resolve a guard for.</param>
 /// <param name="Reason">A line explaining a <c>null</c> answer, or a <c>false</c> one with no guard behind it. <c>null</c> otherwise.</param>
-public sealed record AgentPublishAssessment(bool? Blocked, string? Reason);
+internal sealed record AgentPublishAssessment(bool? Blocked, string? Reason);
 
 /// <summary>
 /// Works out whether a run's report blocks publishing for the calling user.
 /// </summary>
-public interface IContentCheckAgentPublishAssessor
+internal interface IContentCheckAgentPublishAssessor
 {
     /// <summary>
     /// Assesses a run's report for the calling user.

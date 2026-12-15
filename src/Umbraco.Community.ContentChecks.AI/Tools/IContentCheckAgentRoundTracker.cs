@@ -7,7 +7,7 @@ namespace Umbraco.Community.ContentChecks.AI.Tools;
 /// per content item/variant rather than per conversation, since that's the unit a loop actually
 /// iterates over.
 /// </summary>
-public interface IContentCheckAgentRoundTracker
+internal interface IContentCheckAgentRoundTracker
 {
     /// <summary>
     /// Records one round of checks against a content item/variant and reports whether the cap has
@@ -23,7 +23,7 @@ public interface IContentCheckAgentRoundTracker
 /// <summary>
 /// The outcome of <see cref="IContentCheckAgentRoundTracker.RecordRound"/>.
 /// </summary>
-public sealed class ContentCheckAgentRoundStatus
+internal sealed class ContentCheckAgentRoundStatus
 {
     /// <summary>
     /// The 1-based round number just recorded for this content item/variant.

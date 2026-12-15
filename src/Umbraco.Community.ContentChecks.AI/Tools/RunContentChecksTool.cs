@@ -2,16 +2,14 @@ using System.ComponentModel;
 using Umbraco.AI.Core.Tools;
 using Umbraco.AI.Core.Tools.Umbraco;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
-using Umbraco.Community.ContentChecks.Core.Policies.Elements;
 
 namespace Umbraco.Community.ContentChecks.AI.Tools;
 
 /// <summary>
 /// Arguments for the run_content_checks tool.
 /// </summary>
-public record RunContentChecksArgs(
+internal record RunContentChecksArgs(
     [property: Description("The unique key (GUID) of the content item to run checks against.")]
     Guid ContentKey,
 
@@ -33,18 +31,14 @@ public record RunContentChecksArgs(
 /// MCP.
 /// </remarks>
 [AITool("run_content_checks", "Run Content Checks", ScopeId = ContentChecksToolScope.ScopeId)]
-public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
+internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
 {
     private readonly IUmbracoReadAuthorizer _readAuthorizer;
     private readonly IContentService _contentService;
     private readonly IContentCheckEvaluationService _evaluationService;
     private readonly IContentCheckAgentRoundTracker _roundTracker;
-    private readonly IContentCheckPolicyService _policyService;
-    private readonly ContentCheckCollection _checks;
     private readonly IContentCheckAgentPublishAssessor _publishAssessor;
-    private readonly IContentTypeService _contentTypeService;
-    private readonly IDataTypeService _dataTypeService;
-    private readonly ContentCheckElementSourceCollection _elementSources;
+    private readonly RunContentChecksEntryMapper _entryMapper;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RunContentChecksTool"/> class.
@@ -53,30 +47,18 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// <param name="contentService">Loads the content item to check.</param>
     /// <param name="evaluationService">Runs the checks.</param>
     /// <param name="roundTracker">Counts check rounds per content item, to stop endless retries.</param>
-    /// <param name="policyService">Reads the policies, for each check's display name.</param>
-    /// <param name="checks">The check types, for a check's type name when it has no name of its own.</param>
     /// <param name="publishAssessor">Says whether publishing is blocked for the calling user.</param>
-    /// <param name="contentTypeService">Looks up the tab, field and block names for <c>where</c>.</param>
-    /// <param name="dataTypeService">Reads block label templates, for block names.</param>
-    /// <param name="elementSources">Reads blocks out of a block property's value, for block names.</param>
+    /// <param name="entryMapper">Turns the report into the entries, with check and location names.</param>
     public RunContentChecksTool(
         IUmbracoReadAuthorizer readAuthorizer,
         IContentService contentService,
         IContentCheckEvaluationService evaluationService,
         IContentCheckAgentRoundTracker roundTracker,
-        IContentCheckPolicyService policyService,
-        ContentCheckCollection checks,
         IContentCheckAgentPublishAssessor publishAssessor,
-        IContentTypeService contentTypeService,
-        IDataTypeService dataTypeService,
-        ContentCheckElementSourceCollection elementSources)
+        RunContentChecksEntryMapper entryMapper)
     {
         _readAuthorizer = readAuthorizer;
-        _contentTypeService = contentTypeService;
-        _dataTypeService = dataTypeService;
-        _elementSources = elementSources;
-        _policyService = policyService;
-        _checks = checks;
+        _entryMapper = entryMapper;
         _publishAssessor = publishAssessor;
         _contentService = contentService;
         _evaluationService = evaluationService;
@@ -100,7 +82,9 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         "NotEvaluated entry with reason ShortCircuited was skipped until a blocking check passes; " +
         "with reason Error the check broke, which re-running will not fix. This tool enforces a " +
         "hard cap on how many times it will re-run for the same content item in a row; once you " +
-        "hit it, stop iterating and hand the remaining issues to a human.";
+        "hit it, stop iterating and hand the remaining issues to a human. " +
+        "publishBlocked and the counts cover only the culture and segment you passed in; to " +
+        "publish several cultures, run the tool once per culture.";
 
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(RunContentChecksArgs args, CancellationToken cancellationToken = default)
@@ -146,22 +130,7 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         var report = await _evaluationService.EvaluateAsync(
             content, args.Culture, args.Segment, cancellationToken: cancellationToken);
 
-        var policies = await _policyService.GetAllPoliciesAsync(cancellationToken);
-        var policyCheckNames = policies
-            .SelectMany(p => p.Checks)
-            .Where(c => !string.IsNullOrWhiteSpace(c.Name))
-            .GroupBy(c => c.Key)
-            .ToDictionary(g => g.Key, g => g.First().Name!);
-
-        var names = await ContentCheckLocationNames.CreateAsync(_contentTypeService, _dataTypeService, _elementSources, content);
-        var entries = await RunContentChecksEntries.MapAsync(
-            report,
-            (checkKey, alias) => policyCheckNames.TryGetValue(checkKey, out var name)
-                ? name
-                : _checks.GetByAlias(alias)?.Name ?? alias,
-            names,
-            args.Culture,
-            args.Segment);
+        var entries = await _entryMapper.MapAsync(content, report, args.Culture, args.Segment, cancellationToken);
         var (mustFix, suggestions) = RunContentChecksEntries.Count(report);
         var publish = await _publishAssessor.AssessAsync(content, report, cancellationToken);
 
@@ -184,7 +153,7 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
 /// <summary>
 /// Result of the run_content_checks tool.
 /// </summary>
-public record RunContentChecksResult(
+internal record RunContentChecksResult(
     bool Success,
     Guid ContentKey,
     int Round,

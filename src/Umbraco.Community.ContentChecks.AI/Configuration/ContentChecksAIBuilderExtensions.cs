@@ -22,6 +22,7 @@ public static class ContentChecksAIBuilderExtensions
     {
         builder.Services.AddSingleton<IContentCheckAgentRoundTracker, InMemoryContentCheckAgentRoundTracker>();
         builder.Services.AddSingleton<IContentCheckAgentPublishAssessor, AgentPublishAssessor>();
+        builder.Services.AddTransient<RunContentChecksEntryMapper>();
 
         return builder;
     }

@@ -11,7 +11,7 @@ namespace Umbraco.Community.ContentChecks.AI.Tools;
 /// </summary>
 /// <param name="Alias">A property alias, or <c>null</c> for a block segment.</param>
 /// <param name="BlockKey">A block's content key (or its settings key, to reach a settings property), or <c>null</c> for an alias segment.</param>
-public sealed record AgentPathSegment(
+internal sealed record AgentPathSegment(
     [property: JsonPropertyName("alias"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Alias,
     [property: JsonPropertyName("blockKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? BlockKey)
 {
