@@ -1,0 +1,992 @@
+<!doctype html>
+<!--
+  The status card's other states, stacked on one sheet. The panels below each card are as in the other mockups.
+  Built from the editor.html starter: a document workspace with the Checks view active.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Mockup: Checks view, empty states</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@umbraco-ui/uui@2/dist/themes/light.css">
+	<style>
+/*
+  Shared styles for feature-design mockups. Copy into <plan-folder>/mockups/ beside the screens.
+
+  Recreates the backoffice's own layout elements (umb-backoffice-header, umb-section-sidebar,
+  umb-body-layout, umb-property-layout, umb-footer-layout...) with plain CSS, because those
+  umb-* elements aren't loadable outside a running site. Values are copied from the
+  Umbraco 17.6 and 18.1 backoffice source (they're the same apart from the 17-only rules
+  marked below). Everything else is real UUI.
+
+  Screen-specific styles go in a <style> block in the screen's own file, not here.
+*/
+
+/* Umbraco 17 only (umb-css.css): every corner is 3px, "current" is Spanish pink. Umbraco 18
+   drops these and uses UUI 2's rounder defaults. */
+html[data-umbraco='17']:root {
+	--uui-border-radius: var(--uui-size-1);
+	--uui-border-radius-2: var(--uui-size-1);
+	--uui-border-radius-3: var(--uui-size-1);
+	--uui-palette-spanish-pink: #f5c1bc;
+	--uui-palette-spanish-pink-light: rgb(248, 214, 211);
+	--uui-palette-spanish-pink-dark: rgb(232, 192, 189);
+}
+
+html,
+body {
+	height: 100%;
+}
+
+body {
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	min-width: 920px;
+	color: var(--uui-color-text);
+}
+
+/* Hide everything until UUI and the icons have loaded, so screenshots never catch a half-built page. */
+html:not([data-mockup-ready]) body {
+	visibility: hidden;
+}
+
+/* A plain h1-h6 used for backoffice chrome (a panel title, a tree group label, an empty-state
+   message) is never the thing UUI's own .uui-text h1-h6 rule was written for: that rule is
+   UUI's rich-text type scale (h3 = 30px, h4 = 21px...), meant for article-style content. Every
+   real backoffice heading instead lives inside a component's shadow DOM, where this page's
+   .uui-text class can't reach it, so it just keeps the browser's small bold default. Reset to
+   that default here, once, instead of re-discovering and re-patching the same oversized
+   heading per screen. A screen that genuinely wants a specific size (a workspace title, a
+   small uppercase group label) still sets its own font-size on top of this. */
+.uui-text h1,
+.uui-text h2,
+.uui-text h3,
+.uui-text h4,
+.uui-text h5,
+.uui-text h6 {
+	font-size: inherit;
+	font-weight: 700;
+	margin: 0;
+	line-height: 1.3;
+}
+
+/* ---- Header: logo, section tabs, apps ---- */
+
+.app-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 60px;
+	padding: 0 var(--uui-size-space-5);
+	background-color: var(--uui-color-header-surface);
+	--uui-focus-outline-color: var(--uui-color-header-contrast-emphasis);
+}
+
+.app-header .logo {
+	margin: 0 var(--uui-size-space-4) 0 0;
+	color: var(--uui-color-header-contrast-emphasis);
+	font-weight: 700;
+	font-size: 16px;
+	white-space: nowrap;
+}
+
+.app-header .sections {
+	height: 60px;
+	flex: 1 1 auto;
+	font-size: 16px;
+	--uui-tab-text: var(--uui-color-header-contrast);
+	--uui-tab-text-hover: var(--uui-color-header-contrast-emphasis);
+	--uui-tab-text-active: var(--uui-color-header-contrast-emphasis);
+	--uui-tab-group-dropdown-background: var(--uui-color-header-surface);
+}
+
+.app-header .apps {
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-2);
+}
+
+.app-header .apps uui-button {
+	font-size: 18px;
+	color: var(--uui-color-header-contrast-emphasis);
+	--uui-button-background-color: transparent;
+	--uui-button-background-color-hover: var(--uui-color-emphasis);
+}
+
+.app-header .apps uui-avatar {
+	font-size: 14px;
+	background-color: transparent;
+	color: inherit;
+	box-shadow: 0 0 0 1.5px var(--uui-color-border);
+}
+
+/* ---- Section: sidebar + main ---- */
+
+.section {
+	display: flex;
+	height: calc(100% - 60px);
+	background-color: var(--uui-color-background);
+}
+
+.section-sidebar {
+	flex: 0 0 300px;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--uui-color-surface);
+	border-right: 1px solid var(--uui-color-border);
+	font-weight: 500;
+	overflow: auto;
+}
+
+.section-sidebar h3 {
+	display: flex;
+	align-items: center;
+	height: 70px;
+	margin: 0;
+	padding: var(--uui-size-4) var(--uui-size-8);
+	box-sizing: border-box;
+	font-size: 14px;
+}
+
+.section-sidebar uui-menu-item uui-icon[slot='icon'],
+.section-sidebar uui-menu-item .entity-sign[slot='icon'] {
+	font-size: 15px;
+}
+
+/* Entity sign: a small state icon on an item's own icon (umb-entity-sign-bundle and the icon
+   kind's element). Wrap the item icon: <span slot="icon" class="entity-sign"><uui-icon
+   name="icon-document"></uui-icon><uui-icon class="sign green" name="icon-time"></uui-icon>
+   </span>. Colour classes are the backoffice's iconColorAlias names. */
+.entity-sign {
+	position: relative;
+	display: inline-flex;
+}
+
+.entity-sign .sign {
+	position: absolute;
+	top: 10px;
+	left: 12px;
+	font-size: 8px;
+	filter: drop-shadow(-1px 0 0 var(--uui-color-surface)) drop-shadow(0 -1px 0 var(--uui-color-surface))
+		drop-shadow(0 1px 0 var(--uui-color-surface));
+}
+
+.entity-sign .sign + .sign {
+	transform: translateX(-5px);
+	z-index: -1;
+}
+
+.entity-sign .sign.yellow { color: var(--uui-palette-sunglow); }
+.entity-sign .sign.pink { color: var(--uui-palette-spanish-pink); }
+.entity-sign .sign.blue { color: var(--uui-palette-violet-blue); }
+.entity-sign .sign.light-blue { color: var(--uui-palette-malibu); }
+.entity-sign .sign.red { color: var(--uui-palette-maroon-flush); }
+.entity-sign .sign.green { color: var(--uui-palette-jungle-green); }
+.entity-sign .sign.brown { color: var(--uui-palette-chamoisee); }
+.entity-sign .sign.grey { color: var(--uui-palette-dusty-grey); }
+
+.section-main {
+	flex: 1 1 auto;
+	height: 100%;
+	min-width: 0;
+	position: relative;
+}
+
+/* ---- Body layout: header bar, scrolling main, footer (umb-body-layout) ---- */
+
+.body-layout {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	background: var(--uui-color-background);
+}
+
+.body-layout > .header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex: none;
+	height: 70px;
+	background: var(--uui-color-surface);
+	border-bottom: 1px solid var(--uui-color-border);
+}
+
+.body-layout > .header.fit-height {
+	height: fit-content;
+}
+
+.body-layout > .header.transparent {
+	background: transparent;
+	border-bottom: none;
+}
+
+.body-layout > .header > .header-content {
+	display: flex;
+	align-items: center;
+	flex-grow: 1;
+	height: 100%;
+	padding: 0 var(--uui-size-layout-1);
+}
+
+.body-layout > .header > .navigation {
+	margin-left: auto;
+	height: 100%;
+}
+
+.body-layout > .header uui-tab-group {
+	height: 100%;
+}
+
+.body-layout > .main {
+	flex: 1;
+	overflow: auto;
+	padding: var(--uui-size-layout-1);
+}
+
+.body-layout > .main.no-padding {
+	padding: 0;
+}
+
+.body-layout h3.headline {
+	/* Explicit, not inherited: the real umb-body-layout's headline sits in its shadow DOM, so
+	   the page's .uui-text class can't reach it and UUI's 30px .uui-text h3 rule never
+	   applies there — only here, by accident, since this h3 is in the light DOM. */
+	font-size: 16px;
+	font-weight: 700;
+	margin: 0 var(--uui-size-layout-1);
+	line-height: 1.3;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* View tabs on the right of a header (Content / Info, or section views). */
+.view-tabs {
+	--uui-tab-divider: var(--uui-color-border);
+	border-left: 1px solid var(--uui-color-border);
+	border-right: 1px solid var(--uui-color-border);
+}
+
+/* Dashboard / content tabs across the top of a body layout. */
+.header-tabs {
+	height: auto;
+	--uui-tab-background: var(--uui-color-surface);
+}
+
+/* Count badge on a view tab's icon (workspace-editor's umb-badge). */
+.view-tabs div[slot='icon'] {
+	position: relative;
+}
+
+.view-tabs div[slot='icon'] uui-badge {
+	position: absolute;
+	inset: -8px -1.5em auto auto;
+	font-size: var(--uui-type-small-size);
+}
+
+/* Count badge in a content tab's "extra" slot, pinned to the tab's top right. */
+uui-tab uui-badge[slot='extra'] {
+	position: absolute;
+	inset: 0 0 auto auto;
+}
+
+/* ---- Footer (umb-footer-layout) ---- */
+
+.footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex: none;
+	height: 54px;
+	border-top: 1px solid var(--uui-color-border);
+	background: var(--uui-color-surface);
+}
+
+.footer uui-breadcrumbs {
+	margin-left: var(--uui-size-layout-1);
+}
+
+.footer .actions {
+	display: flex;
+	gap: var(--uui-size-space-2);
+	margin: 0 var(--uui-size-layout-1);
+	margin-left: auto;
+}
+
+.footer .split-expand uui-symbol-expand {
+	transform: rotate(-90deg);
+}
+
+/* ---- Workspace editor header ---- */
+
+/* Workspace "..." actions: sits between the name and the view tabs. */
+.action-menu {
+	height: 100%;
+	margin-left: calc(var(--uui-size-layout-1) * -1);
+}
+
+.action-menu > uui-button {
+	height: 100%;
+}
+
+.workspace-header uui-button.back {
+	margin-right: var(--uui-size-space-4);
+}
+
+.workspace-header .entity-icon {
+	font-size: var(--uui-size-6);
+	margin-right: var(--uui-size-space-4);
+}
+
+.workspace-header uui-input.name {
+	width: 100%;
+}
+
+/* Read-only title where an editable name input would be (collections, dashboards). */
+.workspace-header .title {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 700;
+}
+
+/* ---- Property groups and property layout (umb-property-layout) ---- */
+
+/* Any box holding .property rows gets zero vertical box padding, even one that forgot
+   class="group" (:has backs that up automatically) — each row already supplies its own 24px
+   top/bottom padding; the two adding together is what made a box of property rows look
+   over-padded at its very start and end. */
+.group,
+uui-box:has(> .property) {
+	--uui-box-default-padding: 0 var(--uui-size-space-5);
+}
+
+.group + .group {
+	margin-top: var(--uui-size-layout-1);
+}
+
+.property {
+	display: grid;
+	grid-template-columns: 200px minmax(0, 1fr);
+	column-gap: var(--uui-size-layout-2);
+	padding: var(--uui-size-layout-1) 0;
+	border-bottom: 1px solid var(--uui-color-divider);
+	container-type: inline-size;
+}
+
+/* Stacked by default (each child spans both columns, so the label/description sit above the
+   editor, full width, with a small gap between); side by side only once the row itself
+   measures over 700px wide. This is the real umb-property-layout component's own rule — it
+   picks by its own rendered width, never by which kind of screen or modal it happens to sit
+   in, so a mockup never has to guess from a size name. */
+.property > div {
+	grid-column: span 2;
+}
+
+.property > div + div {
+	margin-top: var(--uui-size-space-3);
+}
+
+@container (width > 700px) {
+	.property > div {
+		grid-column: span 1;
+	}
+
+	.property > div + div {
+		margin-top: 0;
+	}
+}
+
+.property:last-child {
+	border-bottom: none;
+}
+
+.property uui-label {
+	--uui-color-invalid: var(--uui-color-danger);
+}
+
+/* The "mistake" moment on a property: a small red "!" badge beside the label, plus a red
+   message under the editor once the field is dirty — inside the uui-label, after its text,
+   <span class="invalid-badge"><uui-badge color="danger" attention>!</uui-badge></span>
+   (uui-badge is absolutely positioned by default, so it needs this small relatively-positioned
+   wrapper to land next to the label instead of the corner of the page), and
+   <div class="validation-message">...</div> as the last child of the editor column. Matches
+   the real umb-property-layout/umb-form-validation-message components; shown only on the one
+   field with the problem, not every field. */
+.property uui-label .invalid-badge {
+	display: inline-block;
+	position: relative;
+	width: 18px;
+	height: 1em;
+	margin-left: 6px;
+	vertical-align: middle;
+}
+
+.property .validation-message {
+	color: var(--uui-color-invalid-standalone);
+	font-size: var(--uui-type-small-size);
+	margin-top: var(--uui-size-space-2);
+}
+
+.property .description {
+	color: var(--uui-color-text-alt);
+}
+
+.property uui-input,
+.property uui-textarea,
+.property uui-select {
+	width: 100%;
+}
+
+/* Picker: picked items + Choose button. */
+.picker uui-button.choose {
+	display: block;
+}
+
+/* ---- Collection: toolbar, table, grid, bulk bar, empty state ---- */
+
+.collection {
+	display: flex;
+	flex-direction: column;
+	gap: var(--uui-size-space-5);
+}
+
+.collection-toolbar {
+	display: flex;
+	gap: var(--uui-size-space-5);
+	justify-content: space-between;
+	width: 100%;
+}
+
+.collection-toolbar uui-input {
+	flex: 1 1 auto;
+}
+
+/* Umbraco 17 only: 18 drops the table shadow. */
+html[data-umbraco='17'] .collection-table {
+	box-shadow: var(--uui-shadow-depth-1);
+}
+
+.collection-table uui-table-head-cell,
+.collection-table uui-table-cell {
+	--uui-table-cell-padding: 0 var(--uui-size-5);
+}
+
+.collection-table .select-cell {
+	--uui-table-cell-padding: 0;
+	width: 60px;
+	text-align: center;
+}
+
+.collection-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+	gap: var(--uui-size-space-4);
+}
+
+.collection-grid uui-card-content-node {
+	min-width: auto;
+	width: 100%;
+	min-height: 180px;
+}
+
+/* Media cards (umb-media-grid-collection-view). */
+.media-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	grid-auto-rows: 200px;
+	gap: var(--uui-size-space-5);
+}
+
+.media-grid uui-card-media {
+	height: 100%;
+}
+
+.collection-grid ul {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+	font-size: 12px;
+}
+
+.bulk-bar {
+	display: flex;
+	gap: var(--uui-size-3);
+	align-items: center;
+	justify-content: space-between;
+	padding: var(--uui-size-space-4) var(--uui-size-space-6);
+	background-color: var(--uui-color-selected);
+	color: var(--uui-color-selected-contrast);
+}
+
+.bulk-bar > div {
+	display: flex;
+	gap: var(--uui-size-3);
+	align-items: center;
+}
+
+.empty-state {
+	height: 80%;
+	align-content: center;
+	text-align: center;
+}
+
+uui-pagination {
+	margin-top: var(--uui-size-layout-1);
+}
+
+/* ---- Dashboard content ---- */
+
+.dashboard {
+	display: block;
+	padding: var(--uui-size-layout-1);
+}
+
+.dashboard-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: var(--uui-size-layout-1);
+}
+
+.dashboard-grid .wide {
+	grid-column: 1 / -1;
+}
+
+/* A box holding an edge-to-edge table. */
+uui-box.table-box {
+	--uui-box-default-padding: 0;
+}
+
+/* ---- Popover menus ("..." actions, save options) ---- */
+
+/* Wrap a trigger in .popover-anchor and put the open .popover-menu beside it. */
+.popover-anchor {
+	position: relative;
+}
+
+.popover-menu.below-end {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	z-index: 5;
+}
+
+.popover-menu.above-end {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	right: 0;
+	z-index: 5;
+}
+
+/* A second open state for the same page, shown at <page>.html#<id> instead of the default one. */
+.popover-menu.on-target {
+	display: none;
+}
+
+.popover-menu.on-target:target {
+	display: block;
+}
+
+body:has(.on-target:target) .popover-menu:not(.on-target),
+body:has(.on-target:target) .toasts {
+	display: none;
+}
+
+.popover-menu {
+	min-width: 200px;
+	width: max-content;
+	background: var(--uui-color-surface);
+	border: 1px solid var(--uui-color-border);
+	border-radius: var(--uui-border-radius);
+	box-shadow: var(--uui-shadow-depth-3);
+	overflow: clip;
+	--uui-menu-item-indent: 0;
+	--uui-menu-item-flat-structure: 1;
+}
+
+/* ---- Modals, shown open over the page ---- */
+
+.modal-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.3);
+	z-index: 10;
+}
+
+.modal-sidebar {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: min(800px, calc(100% - 64px));
+	background: var(--uui-color-surface);
+	box-shadow: var(--uui-shadow-depth-5);
+	z-index: 11;
+}
+
+.modal-sidebar.small {
+	width: min(500px, calc(100% - 64px));
+}
+
+.modal-sidebar.large {
+	width: min(1200px, calc(100% - 64px));
+}
+
+.modal-dialog {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 11;
+}
+
+.modal-dialog uui-dialog-layout {
+	max-inline-size: 60ch;
+}
+
+/* ---- Toasts ---- */
+
+uui-toast-notification-container.toasts {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 45px;
+	height: auto;
+	width: 100vw;
+	box-sizing: border-box;
+	padding: var(--uui-size-layout-1);
+	margin: 0;
+	border: 0;
+	background: 0;
+	outline: 0;
+	pointer-events: none;
+	z-index: 20;
+}
+
+/* Styling for the Checks view's own new parts: the status card, dot headings and rows.
+   These are new components, so nothing in the product to copy from. Each rule uses only UUI
+   tokens, and the spacing matches uui-ref-node rows and the property layout (layout-1 gaps). */
+
+.cc-view { /* mockup-ok: new component, column of boxes with the same gap as stacked property groups */
+	display: flex;
+	flex-direction: column;
+	gap: var(--uui-size-layout-1);
+	max-width: 1000px;
+}
+
+.cc-status { /* mockup-ok: new component, status card row, UUI tokens only */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-5);
+}
+
+.cc-mark { /* mockup-ok: new component, round status mark beside the headline */
+	flex: none;
+	width: 42px;
+	height: 42px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	font-weight: 700;
+	font-size: var(--uui-type-h5-size);
+	color: var(--uui-color-surface);
+}
+
+.cc-mark.danger { /* mockup-ok: new component, mark colours from UUI status tokens */ background: var(--uui-color-danger); }
+.cc-mark.positive { /* mockup-ok: new component */ background: var(--uui-color-positive); }
+.cc-mark.ring { /* mockup-ok: new component, hollow ring for "nothing yet" and "last time" states */ border: 3px solid var(--uui-color-border-emphasis); }
+.cc-mark.ring.positive { /* mockup-ok: new component */ background: none; border-color: var(--uui-color-positive); }
+.cc-mark.ring.danger { /* mockup-ok: new component */ background: none; border-color: var(--uui-color-danger); color: var(--uui-color-danger); }
+
+.cc-status-text { /* mockup-ok: new component, headline sized like a box headline */
+	flex-grow: 1;
+}
+
+.cc-headline { /* mockup-ok: new component */
+	font-weight: 700;
+	font-size: var(--uui-type-h5-size);
+	line-height: 1.3;
+}
+
+.cc-meta { /* mockup-ok: new component, secondary line in the text-alt colour used by property descriptions */
+	color: var(--uui-color-text-alt);
+	font-size: var(--uui-type-small-size);
+}
+
+.cc-dot { /* mockup-ok: new component, coloured dot in a box headline */
+	display: inline-block;
+	flex: none;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	margin-right: var(--uui-size-space-3);
+	vertical-align: middle;
+}
+
+.cc-dot.danger { /* mockup-ok: new component */ background: var(--uui-color-danger); }
+.cc-dot.warning { /* mockup-ok: new component */ background: var(--uui-color-warning); }
+.cc-dot.positive { /* mockup-ok: new component */ background: var(--uui-color-positive); }
+.cc-dot.none { /* mockup-ok: new component */ border: 2px solid var(--uui-color-border-emphasis); box-sizing: border-box; }
+
+.cc-list { /* mockup-ok: new component, rows sit edge to edge in the box like a ref list */
+	--uui-box-default-padding: 0;
+}
+
+.cc-row { /* mockup-ok: new component, one to-do row: text left, one button right */
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--uui-size-space-5);
+	padding: var(--uui-size-space-4) var(--uui-size-space-5);
+	border-top: 1px solid var(--uui-color-divider);
+}
+
+.cc-row:first-child { /* mockup-ok: new component */
+	border-top: none;
+}
+
+.cc-group { /* mockup-ok: new component, a merged row: summary line, places underneath when open */
+	display: block;
+}
+
+.cc-group summary { /* mockup-ok: new component, same grid as a plain row, whole line toggles */
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--uui-size-space-5);
+	cursor: pointer;
+	list-style: none;
+}
+
+.cc-group summary::-webkit-details-marker { /* mockup-ok: new component */
+	display: none;
+}
+
+.cc-toggle { /* mockup-ok: new component, place count and expand chevron, in the text-alt colour */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-2);
+	color: var(--uui-color-text-alt);
+	font-size: var(--uui-type-small-size);
+}
+
+.cc-places { /* mockup-ok: new component, one line per place, indented under the merged row */
+	box-sizing: border-box;
+	list-style: none;
+	margin: var(--uui-size-space-3) 0 0;
+	padding: 0 0 0 var(--uui-size-space-5);
+	border-left: 2px solid var(--uui-color-divider);
+	display: grid;
+	gap: var(--uui-size-space-3);
+}
+
+.cc-line { /* mockup-ok: new component, the summary line at the foot of the page */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-3);
+	padding: var(--uui-size-space-4) var(--uui-size-space-5);
+	border-top: 1px solid var(--uui-color-divider);
+}
+
+.cc-line:first-child { /* mockup-ok: new component */
+	border-top: none;
+}
+
+.cc-line .cc-dot { /* mockup-ok: new component */
+	margin-right: 0;
+}
+
+.cc-grow { /* mockup-ok: new component, pushes trailing actions right */
+	flex-grow: 1;
+}
+
+.cc-variant { /* mockup-ok: new component, a small caption between stacked state variants on one sheet */
+	color: var(--uui-color-text-alt);
+	font-size: var(--uui-type-small-size);
+	font-weight: 700;
+	margin-top: var(--uui-size-space-5);
+}
+
+.cc-details { /* mockup-ok: the details table sits on the page, no box round it, like a collection view */
+	border-radius: var(--uui-border-radius);
+}
+
+.cc-details uui-table-cell { /* mockup-ok: new component, the technical table under Show details */
+	vertical-align: top;
+}
+
+.cc-checklist { /* mockup-ok: new component, compact two-column summary of what passed */
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--uui-size-space-3) var(--uui-size-layout-2);
+	padding: var(--uui-size-space-4) var(--uui-size-space-5);
+}
+
+.cc-check { /* mockup-ok: new component, one passed check type: tick, name, count */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-3);
+}
+
+.cc-check uui-icon { /* mockup-ok: new component, tick in the positive colour */
+	color: var(--uui-color-positive);
+	flex: none;
+}
+
+.cc-ghost { pointer-events: none; user-select: none; cursor: default; }
+.cc-ghost .cc-row:hover, .cc-ghost .cc-row { background: none; }
+.cc-ghost [slot="headline"] { opacity: .45; }
+.cc-ghost .cc-dot { background: var(--uui-color-border); border: none; }
+.cc-bar { height: 10px; border-radius: 999px; background: var(--uui-color-border); opacity: .55; }
+.cc-bar.title { height: 12px; }
+.cc-bar + .cc-bar { margin-top: var(--uui-size-space-3); }
+</style>
+	<script type="module">
+// Shared loader for feature-design mockups. Copy into <plan-folder>/mockups/ beside the screens.
+//
+// - UMBRACO_VERSION is the major the project targets (the newest when it targets more than one).
+//   It picks the backoffice look from LOOKS: 17 has square 3px corners and a pink "current"
+//   colour, 18 uses UUI's rounder defaults. _mockup.css keys off html[data-umbraco].
+// - LOOKS lists only the majors whose look changed. Any other major, a beta included, uses the
+//   newest look below it, since most majors look like the one before. Add a major here, and
+//   its rules to _mockup.css, only when its backoffice looks different.
+// - Loads UUI 2.x, the major Umbraco 17.6+ and 18 ship. For Umbraco 17.5 or older (UUI 1.x),
+//   change UUI_VERSION to '1' and the stylesheet links in each page to uui-css@1.
+// - Swaps <uui-icon name="icon-*"> for the real backoffice icon, so mockups use the same icon
+//   names the code will.
+
+const UMBRACO_VERSION = '18';
+const UUI_VERSION = '2';
+
+// Each look, and the backoffice release its icons load from. Pinned, because the CDN's
+// major ranges (@19) skip betas and RCs.
+const LOOKS = { 17: '17.6.1', 18: '18.1.0' };
+
+// A ?umbraco=17 or ?umbraco=18 query string overrides the major, to compare looks.
+const major = Number(new URLSearchParams(location.search).get('umbraco') ?? UMBRACO_VERSION);
+const known = Object.keys(LOOKS).map(Number);
+const look = Math.max(...known.filter((m) => m <= major), Math.min(...known));
+const BACKOFFICE_VERSION = LOOKS[look];
+document.documentElement.dataset.umbraco = String(look);
+
+const ICON_BASE = `https://cdn.jsdelivr.net/npm/@umbraco-cms/backoffice@${BACKOFFICE_VERSION}/dist-cms/packages/core/icon-registry/icons`;
+
+await import(`https://cdn.jsdelivr.net/npm/@umbraco-ui/uui@${UUI_VERSION}/+esm`);
+
+const iconCache = new Map();
+function loadIcon(name) {
+	if (!iconCache.has(name)) {
+		iconCache.set(
+			name,
+			import(`${ICON_BASE}/${name}.js`).then((m) => m.default).catch(() => null),
+		);
+	}
+	return iconCache.get(name);
+}
+
+async function swapIcons(root) {
+	const icons = root.querySelectorAll('uui-icon[name^="icon-"]');
+	await Promise.all(
+		[...icons].map(async (el) => {
+			const svg = await loadIcon(el.getAttribute('name'));
+			if (!svg) return console.warn(`No backoffice icon named ${el.getAttribute('name')}`);
+			// A uui-icon that already failed a name lookup stays on its fallback, so swap in a
+			// fresh one carrying the same attributes (slot, class, style) and the real SVG.
+			const fresh = document.createElement('uui-icon');
+			for (const { name, value } of el.attributes) if (name !== 'name') fresh.setAttribute(name, value);
+			fresh.svg = svg;
+			el.replaceWith(fresh);
+		}),
+	);
+}
+
+await swapIcons(document);
+// Let open-on-load elements (toasts, popovers) finish animating in before a screenshot.
+await new Promise((resolve) => setTimeout(resolve, 1000));
+document.documentElement.dataset.mockupReady = 'true';
+</script>
+</head>
+<body class="uui-font uui-text">
+	<header class="app-header">
+		<span class="logo">Umbraco</span>
+		<uui-tab-group class="sections">
+			<uui-tab label="Content" active>Content</uui-tab>
+			<uui-tab label="Media">Media</uui-tab>
+			<uui-tab label="Settings">Settings</uui-tab>
+			<uui-tab label="Content Checks">Content Checks</uui-tab>
+		</uui-tab-group>
+		<div class="apps">
+			<uui-button look="primary" compact label="Search"><uui-icon name="icon-search"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="Help"><uui-icon name="icon-help-alt"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="User"><uui-avatar name="Sofie Jensen"></uui-avatar></uui-button>
+		</div>
+	</header>
+
+	<div class="section">
+		<nav class="section-sidebar">
+			<h3>Content</h3> <!-- mockup-ok: the starter tree heading, section renamed -->
+			<uui-menu-item label="Home" has-children show-children active>
+				<uui-icon slot="icon" name="icon-home"></uui-icon>
+				<uui-menu-item label="Pricing"><uui-icon slot="icon" name="icon-document"></uui-icon></uui-menu-item>
+				<uui-menu-item label="Blog" has-children><uui-icon slot="icon" name="icon-folder"></uui-icon></uui-menu-item>
+				<uui-menu-item label="Contact"><uui-icon slot="icon" name="icon-document"></uui-icon></uui-menu-item>
+			</uui-menu-item>
+		</nav>
+
+		<main class="section-main">
+			<div class="body-layout">
+				<div class="header">
+					<div class="header-content workspace-header">
+						<uui-icon class="entity-icon" name="icon-home"></uui-icon>
+						<uui-input class="name" label="Name" value="Home"></uui-input>
+					</div>
+					<div class="navigation">
+						<uui-tab-group class="view-tabs">
+							<uui-tab label="Content"><uui-icon slot="icon" name="icon-document"></uui-icon>Content</uui-tab>
+							<uui-tab label="Info"><uui-icon slot="icon" name="icon-info"></uui-icon>Info</uui-tab>
+							<uui-tab label="Checks" active><uui-icon slot="icon" name="icon-checkbox"></uui-icon>Checks</uui-tab>
+						</uui-tab-group>
+					</div>
+				</div>
+
+				<div class="main">
+					<div class="cc-view">
+<div class="cc-variant">1. New page, not saved yet</div>
+<uui-box><div class="cc-status"><div class="cc-mark ring"></div><div class="cc-status-text"><div class="cc-headline">Save this page to check it</div><div class="cc-meta">Once it's saved, we'll check it and list anything to fix here, with where to find it.</div></div></div></uui-box>
+<div class="cc-ghost" aria-hidden="true">
+<uui-box class="cc-list"><div slot="headline"><span class="cc-dot"></span>Must fix</div><div><div class="cc-row"><div><div class="cc-bar title" style="width:62%"></div><div class="cc-bar" style="width:34%"></div></div></div><div class="cc-row"><div><div class="cc-bar title" style="width:48%"></div><div class="cc-bar" style="width:26%"></div></div></div></div></uui-box>
+</div>
+<div class="cc-ghost" aria-hidden="true">
+<uui-box class="cc-list"><div slot="headline"><span class="cc-dot"></span>Suggestions</div><div><div class="cc-row"><div><div class="cc-bar title" style="width:70%"></div><div class="cc-bar" style="width:40%"></div></div></div></div></uui-box>
+</div>
+<div class="cc-variant">2. Saved, never checked</div>
+<uui-box><div class="cc-status"><div class="cc-mark ring"></div><div class="cc-status-text"><div class="cc-headline">Not checked yet</div><div class="cc-meta">Check this page to see what to fix before you publish.</div></div><uui-button look="primary" label="Check this page">Check this page</uui-button></div></uui-box>
+<div class="cc-ghost" aria-hidden="true">
+<uui-box class="cc-list"><div slot="headline"><span class="cc-dot"></span>Must fix</div><div><div class="cc-row"><div><div class="cc-bar title" style="width:62%"></div><div class="cc-bar" style="width:34%"></div></div></div><div class="cc-row"><div><div class="cc-bar title" style="width:48%"></div><div class="cc-bar" style="width:26%"></div></div></div></div></uui-box>
+</div>
+<div class="cc-ghost" aria-hidden="true">
+<uui-box class="cc-list"><div slot="headline"><span class="cc-dot"></span>Suggestions</div><div><div class="cc-row"><div><div class="cc-bar title" style="width:70%"></div><div class="cc-bar" style="width:40%"></div></div></div></div></uui-box>
+</div>
+</div>
+				</div>
+
+				<div class="footer">
+					<uui-breadcrumbs>
+						<uui-breadcrumb-item last-item>Home</uui-breadcrumb-item>
+					</uui-breadcrumbs>
+					<div class="actions">
+						<uui-button look="secondary" label="Preview">Preview</uui-button>
+						<uui-button look="secondary" color="positive" label="Save">Save</uui-button>
+						<uui-button look="primary" color="positive" label="Save and publish">Save and publish</uui-button>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+
+</body>
+</html>
