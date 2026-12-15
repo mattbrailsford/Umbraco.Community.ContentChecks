@@ -93,6 +93,13 @@
   Acceptance: component tests cover each state; on the demo site a new unsaved page shows the save state with the ghost preview, and Home's skipped checks show the "will run once" line.
   depends-on: T16, T17
 
+- [ ] **T16b** - story: VIEW-4 (couldn't be checked, AC9). Fix the skipped line from T16a. Skipped checks are the metered (AI) checks, skipped at any level when a mandatory free check fails, so some can be must-fix.
+  1. Add an additive `skippedMandatoryCount` to the summary (builder, response model, mapping, regenerated client).
+  2. The skipped line names them when there are any: "2 more checks, 1 of them must-fix, will run once the must-fix items are fixed." (one check: "1 more must-fix check will run once ..."). Unchanged wording when none are mandatory.
+  3. When `blocksPublish` is true and the cause is a skipped check, the skipped line ends with "Publishing is blocked until these can be checked." The "couldn't be checked" line keeps its own note only when it is the cause. Split `blocksPublish` by cause on the server if needed (additive), so the note sits on the right line and never on a line that isn't shown.
+  Acceptance: unit tests for the new count and the cause split; component tests for each wording and note placement; on the demo site, a FailClosed mandatory AI check skipped on Home shows the must-fix count and the blocked note.
+  depends-on: T16a
+
 ## Docs
 
 - [x] **T18** - story: SUM-5 (AC1). Add the summary endpoint and the Browse permission change to `docs/management-api-ui-spec.md`.
