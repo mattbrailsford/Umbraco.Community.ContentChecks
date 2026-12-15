@@ -9,9 +9,27 @@ public class EnglishWordingTests
     [TestCase("icon", "an icon")]
     [TestCase("Answer", "an Answer")]
     [TestCase("heading", "a heading")]
-    [TestCase("SEO title", "a SEO title")]
     [TestCase("metaDescription", "a metaDescription")]
     public void TheArticleFollowsTheFirstLetter(string word, string expected)
+        => Assert.That(EnglishWording.WithArticle(word), Is.EqualTo(expected));
+
+    [TestCase("SEO title", "an SEO title")]
+    [TestCase("URL", "a URL")]
+    [TestCase("FAQ item", "an FAQ item")]
+    [TestCase("HTML body", "an HTML body")]
+    [TestCase("UI label", "a UI label")]
+    [TestCase("user", "a user")]
+    [TestCase("unicorn", "a unicorn")]
+    [TestCase("hour", "an hour")]
+    [TestCase("honest answer", "an honest answer")]
+    [TestCase("heir", "an heir")]
+    [TestCase("hero", "a hero")]
+    [TestCase("unimportant", "an unimportant")]
+    [TestCase("uninstalled", "an uninstalled")]
+    [TestCase("unit", "a unit")]
+    [TestCase("union", "a union")]
+    [TestCase("university", "a university")]
+    public void TheArticleFollowsTheFirstSound(string word, string expected)
         => Assert.That(EnglishWording.WithArticle(word), Is.EqualTo(expected));
 
     [TestCase("meta keywords", "meta keywords")]

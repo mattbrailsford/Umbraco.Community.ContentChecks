@@ -7,13 +7,42 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 /// </summary>
 internal static class EnglishWording
 {
+    private static readonly string[] _silentH = ["hour", "honest", "honor", "honour", "heir"];
+
+    private static readonly string[] _youSound = ["unic", "unif", "unio", "unit", "univ", "use", "usu", "uti", "eu", "one"];
+
     /// <summary>
-    /// "an" when the word starts with a vowel letter, else "a".
+    /// "an" when the first word starts with a vowel sound, else "a": "an SEO", "a URL", "an hour", "a user".
     /// </summary>
     /// <param name="word">The word the article goes in front of.</param>
     /// <returns>The article.</returns>
     public static string Article(string word)
-        => word.Length > 0 && "aeiouAEIOU".Contains(word[0]) ? "an" : "a";
+    {
+        var first = word.TrimStart().Split(' ')[0];
+        if (first.Length == 0)
+        {
+            return "a";
+        }
+
+        // An initialism is said letter by letter, so its first letter's name decides (F is "eff", U is "you").
+        if (first.Length > 1 && first.All(char.IsUpper))
+        {
+            return "AEFHILMNORSX".Contains(first[0]) ? "an" : "a";
+        }
+
+        var lower = first.ToLowerInvariant();
+        if (_silentH.Any(lower.StartsWith))
+        {
+            return "an";
+        }
+
+        if (_youSound.Any(lower.StartsWith))
+        {
+            return "a";
+        }
+
+        return "aeiou".Contains(lower[0]) ? "an" : "a";
+    }
 
     /// <summary>
     /// The word with its article in front: "an icon", "a card". A plural name takes none: "meta keywords".

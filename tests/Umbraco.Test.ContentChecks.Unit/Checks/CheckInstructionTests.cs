@@ -46,7 +46,7 @@ public class CheckInstructionTests
         public async Task AnAcronymKeepsItsCapitals()
         {
             var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "SEO Title");
-            Assert.That(result.Instruction, Is.EqualTo("Add a SEO title"));
+            Assert.That(result.Instruction, Is.EqualTo("Add an SEO title"));
         }
 
         [Test]
