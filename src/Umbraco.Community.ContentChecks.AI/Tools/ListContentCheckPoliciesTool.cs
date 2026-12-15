@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Umbraco.AI.Core.Tools;
+using Umbraco.Cms.Core.Security;
+using Umbraco.Community.ContentChecks.Core;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
 
@@ -14,13 +16,19 @@ namespace Umbraco.Community.ContentChecks.AI.Tools;
 public sealed class ListContentCheckPoliciesTool : AIToolBase
 {
     private readonly IContentCheckPolicyService _policyService;
+    private readonly IBackOfficeSecurityAccessor _backOfficeSecurityAccessor;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ListContentCheckPoliciesTool"/> class.
     /// </summary>
     /// <param name="policyService">Reads the configured policies.</param>
-    public ListContentCheckPoliciesTool(IContentCheckPolicyService policyService)
-        => _policyService = policyService;
+    /// <param name="backOfficeSecurityAccessor">Gives the calling backoffice user, for the section check.</param>
+    public ListContentCheckPoliciesTool(
+        IContentCheckPolicyService policyService, IBackOfficeSecurityAccessor backOfficeSecurityAccessor)
+    {
+        _policyService = policyService;
+        _backOfficeSecurityAccessor = backOfficeSecurityAccessor;
+    }
 
     /// <inheritdoc />
     public override string Description =>
@@ -64,6 +72,14 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(CancellationToken cancellationToken = default)
     {
+        // Policies hold instructions and config, so they're for users the Content Checks section is
+        // open to, the same rule as the policy Management API. No user, no section: refused.
+        var user = _backOfficeSecurityAccessor.BackOfficeSecurity?.CurrentUser;
+        if (user is null || !user.AllowedSections.Contains(ContentChecksConstants.Sections.ContentChecks))
+        {
+            return new ContentCheckToolRefusal(false, "You don't have access to the content check policies.");
+        }
+
         var policies = await _policyService.GetAllPoliciesAsync(cancellationToken);
 
         return policies
@@ -103,3 +119,8 @@ public record ContentCheckPolicyCheckSummary(
     string? Name,
     string RequirementLevel,
     string? Instruction = null);
+
+/// <summary>
+/// The plain refusal a content-check tool returns when the calling user may not use it.
+/// </summary>
+public record ContentCheckToolRefusal(bool Success, string Message);

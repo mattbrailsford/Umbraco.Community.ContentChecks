@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Umbraco.AI.Core.Tools;
+using Umbraco.AI.Core.Tools.Umbraco;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
@@ -34,6 +35,7 @@ public record RunContentChecksArgs(
 [AITool("run_content_checks", "Run Content Checks", ScopeId = ContentChecksToolScope.ScopeId)]
 public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
 {
+    private readonly IUmbracoReadAuthorizer _readAuthorizer;
     private readonly IContentService _contentService;
     private readonly IContentCheckEvaluationService _evaluationService;
     private readonly IContentCheckAgentRoundTracker _roundTracker;
@@ -47,6 +49,7 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// <summary>
     /// Initializes a new instance of the <see cref="RunContentChecksTool"/> class.
     /// </summary>
+    /// <param name="readAuthorizer">Checks the calling user may browse the content item.</param>
     /// <param name="contentService">Loads the content item to check.</param>
     /// <param name="evaluationService">Runs the checks.</param>
     /// <param name="roundTracker">Counts check rounds per content item, to stop endless retries.</param>
@@ -57,6 +60,7 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// <param name="dataTypeService">Reads block label templates, for block names.</param>
     /// <param name="elementSources">Reads blocks out of a block property's value, for block names.</param>
     public RunContentChecksTool(
+        IUmbracoReadAuthorizer readAuthorizer,
         IContentService contentService,
         IContentCheckEvaluationService evaluationService,
         IContentCheckAgentRoundTracker roundTracker,
@@ -67,6 +71,7 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         IDataTypeService dataTypeService,
         ContentCheckElementSourceCollection elementSources)
     {
+        _readAuthorizer = readAuthorizer;
         _contentTypeService = contentTypeService;
         _dataTypeService = dataTypeService;
         _elementSources = elementSources;
@@ -100,7 +105,12 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(RunContentChecksArgs args, CancellationToken cancellationToken = default)
     {
-        var content = _contentService.GetById(args.ContentKey);
+        // Authorize before the lookup, so a page the user can't browse and one that doesn't exist
+        // get the same answer, and neither runs a check or counts a round. The CMS's content and
+        // evaluation services don't filter by user.
+        var content = await _readAuthorizer.CanReadContentAsync(args.ContentKey)
+            ? _contentService.GetById(args.ContentKey)
+            : null;
         if (content is null)
         {
             return new RunContentChecksResult(
@@ -111,7 +121,7 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
                 RoundCapReached: false,
                 OverallStatus: null,
                 Entries: [],
-                Message: $"No content item found with key '{args.ContentKey}'.");
+                Message: "You can't check this page, or it doesn't exist.");
         }
 
         // Loop discipline (finding G2): the cap is enforced here, as a hard limit, not left to an

@@ -1,0 +1,135 @@
+using Moq;
+using NUnit.Framework;
+using Umbraco.AI.Core.Tools;
+using Umbraco.AI.Core.Tools.Umbraco;
+using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
+using Umbraco.Cms.Core.Security;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Community.ContentChecks.AI.Tools;
+using Umbraco.Community.ContentChecks.Core;
+using Umbraco.Community.ContentChecks.Core.Checks;
+using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+
+namespace Umbraco.Community.ContentChecks.Tests.Unit.Tools;
+
+[TestFixture]
+public class AgentToolAuthorizationTests
+{
+    private static readonly Guid _contentKey = Guid.NewGuid();
+
+    private Mock<IUmbracoReadAuthorizer> _authorizer = null!;
+    private Mock<IContentService> _contentService = null!;
+    private Mock<IContentCheckEvaluationService> _evaluation = null!;
+    private Mock<IContentCheckAgentRoundTracker> _tracker = null!;
+    private Mock<IContentCheckPolicyService> _policies = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _authorizer = new Mock<IUmbracoReadAuthorizer>();
+        _contentService = new Mock<IContentService>();
+        _evaluation = new Mock<IContentCheckEvaluationService>();
+        _tracker = new Mock<IContentCheckAgentRoundTracker>();
+        _policies = new Mock<IContentCheckPolicyService>();
+        _policies.Setup(p => p.GetAllPoliciesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+    }
+
+    private IAITool RunTool() => new RunContentChecksTool(
+        _authorizer.Object,
+        _contentService.Object,
+        _evaluation.Object,
+        _tracker.Object,
+        _policies.Object,
+        new ContentCheckCollection(() => []),
+        Mock.Of<IContentCheckAgentPublishAssessor>(),
+        Mock.Of<IContentTypeService>(),
+        Mock.Of<IDataTypeService>(),
+        new ContentCheckElementSourceCollection(() => []));
+
+    private void ContentExists() =>
+        _contentService.Setup(s => s.GetById(_contentKey)).Returns(Mock.Of<IContent>(c => c.Key == _contentKey));
+
+    [Test]
+    public async Task RunChecks_WhenUserMayNotBrowse_ReturnsPlainFailureWithoutEvaluatingOrCountingARound()
+    {
+        ContentExists();
+        _authorizer.Setup(a => a.CanReadContentAsync(_contentKey)).ReturnsAsync(false);
+
+        var result = (RunContentChecksResult)await RunTool().ExecuteAsync(new RunContentChecksArgs(_contentKey));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.Round, Is.Zero);
+            Assert.That(result.MaxRounds, Is.Zero);
+            Assert.That(result.Entries, Is.Empty);
+            Assert.That(result.Message, Is.Not.Null);
+        });
+        _contentService.Verify(s => s.GetById(It.IsAny<Guid>()), Times.Never);
+        _tracker.Verify(t => t.RecordRound(It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<string?>()), Times.Never);
+        _evaluation.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task RunChecks_DeniedAndNonexistent_GiveTheSameResult()
+    {
+        _authorizer.Setup(a => a.CanReadContentAsync(_contentKey)).ReturnsAsync(false);
+        var denied = (RunContentChecksResult)await RunTool().ExecuteAsync(new RunContentChecksArgs(_contentKey));
+
+        var missingKey = Guid.NewGuid();
+        _authorizer.Setup(a => a.CanReadContentAsync(missingKey)).ReturnsAsync(true);
+        var missing = (RunContentChecksResult)await RunTool().ExecuteAsync(new RunContentChecksArgs(missingKey));
+
+        Assert.That(missing, Is.EqualTo(denied with { ContentKey = missingKey }));
+    }
+
+    [Test]
+    public async Task RunChecks_WhenUserMayBrowse_CountsARoundAndEvaluates()
+    {
+        ContentExists();
+        _authorizer.Setup(a => a.CanReadContentAsync(_contentKey)).ReturnsAsync(true);
+        _tracker.Setup(t => t.RecordRound(_contentKey, null, null)).Returns(new ContentCheckAgentRoundStatus { Round = 6, MaxRounds = 5 });
+
+        // The cap is hit at once, so the test stops after the round is counted: the gate let it through.
+        var result = (RunContentChecksResult)await RunTool().ExecuteAsync(new RunContentChecksArgs(_contentKey));
+
+        _tracker.Verify(t => t.RecordRound(_contentKey, null, null), Times.Once);
+        Assert.That(result.RoundCapReached, Is.True);
+    }
+
+    private IAITool ListTool(IEnumerable<string>? sections)
+    {
+        var accessor = new Mock<IBackOfficeSecurityAccessor>();
+        if (sections is not null)
+        {
+            var user = new Mock<IUser>();
+            user.SetupGet(u => u.AllowedSections).Returns(sections);
+            var security = new Mock<IBackOfficeSecurity>();
+            security.SetupGet(s => s.CurrentUser).Returns(user.Object);
+            accessor.SetupGet(a => a.BackOfficeSecurity).Returns(security.Object);
+        }
+
+        return new ListContentCheckPoliciesTool(_policies.Object, accessor.Object);
+    }
+
+    [Test]
+    public async Task ListPolicies_WithContentChecksSection_ReturnsPolicies()
+    {
+        var result = await ListTool([ContentChecksConstants.Sections.ContentChecks]).ExecuteAsync(null);
+
+        Assert.That(result, Is.InstanceOf<IReadOnlyList<ContentCheckPolicySummary>>());
+        _policies.Verify(p => p.GetAllPoliciesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [TestCase(null)]
+    [TestCase("content")]
+    public async Task ListPolicies_WithoutSectionOrUser_RefusesWithoutReadingPolicies(string? section)
+    {
+        var result = await ListTool(section is null ? null : [section]).ExecuteAsync(null);
+
+        Assert.That(result, Is.InstanceOf<ContentCheckToolRefusal>().With.Property("Success").False);
+        _policies.Verify(p => p.GetAllPoliciesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+}
