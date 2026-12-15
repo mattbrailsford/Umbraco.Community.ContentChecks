@@ -40,4 +40,12 @@ internal interface IContentCheckResultRepository
         string? segment,
         IReadOnlyList<ContentCheckStoredResult> results,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes every stored result for a culture, across all content.
+    /// </summary>
+    /// <param name="culture">The culture's ISO code.</param>
+    /// <param name="cancellationToken">A token to cancel the delete.</param>
+    /// <returns>A task that completes once the results are gone.</returns>
+    Task DeleteByCultureAsync(string culture, CancellationToken cancellationToken = default);
 }

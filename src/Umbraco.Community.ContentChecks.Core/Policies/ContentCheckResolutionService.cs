@@ -253,7 +253,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
 
             if (cascading)
             {
-                // Markup checks are whole-page-only (docs/markup-checks-exploration.md §5) -- a
+                // Markup checks are whole-page-only -- a
                 // nested element instance has no URL of its own, so a markup check never survives
                 // into a cascading match. It still resolves normally at the root (cascading: false).
                 checks = checks.Where(r => r.CheckType is not IMarkupContentCheck).ToList();

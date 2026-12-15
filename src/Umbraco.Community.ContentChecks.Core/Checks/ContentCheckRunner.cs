@@ -17,7 +17,7 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 /// <item>If any <c>Free</c> check at <see cref="RequirementLevel.Mandatory"/> produced <see cref="ContentCheckStatus.Fail"/>,
 /// every <c>Metered</c> check short-circuits straight to <see cref="ContentCheckNotEvaluatedReason.ShortCircuited"/>
 /// — no expensive call is made. This is a cost decision, not an enforcement one: a run never
-/// resolves who a failure blocks (see docs/guard-spec.md), so it short-circuits on how important a
+/// resolves who a failure blocks, so it short-circuits on how important a
 /// failing check is declared to be, not on whether it would go on to block anyone.</item>
 /// <item>Otherwise every <c>Metered</c> check runs, concurrently, up to a per-run cap.</item>
 /// </list>
@@ -35,7 +35,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
     /// </summary>
     /// <param name="cache">The result cache.</param>
     /// <param name="eventAggregator">Publishes <see cref="ContentCheckReportCompletedNotification"/> after each run.</param>
-    /// <param name="markupProvider">Fetches markup for any <see cref="IMarkupContentCheck"/> check — see docs/markup-checks-exploration.md §4.2.</param>
+    /// <param name="markupProvider">Fetches markup for any <see cref="IMarkupContentCheck"/> check.</param>
     public ContentCheckRunner(IContentCheckResultCache cache, IEventAggregator eventAggregator, IContentCheckMarkupProvider markupProvider)
     {
         _cache = cache;
@@ -53,7 +53,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         // actually an IMarkupContentCheck runs (never eagerly here), and shared by every markup
         // check in this run via Lazy<Task<T>>'s own thread-safe caching. A page with no markup
         // checks never fetches at all; a markup check skipped by the mandatory-Free-failure
-        // short-circuit below never triggers it either (docs/markup-checks-exploration.md §4.2).
+        // short-circuit below never triggers it either.
         var markupFetch = request.Checks.Any(r => r.CheckType is IMarkupContentCheck)
             ? new Lazy<Task<ContentCheckMarkupResult>>(() => _markupProvider.GetMarkupAsync(
                 new ContentCheckMarkupRequest

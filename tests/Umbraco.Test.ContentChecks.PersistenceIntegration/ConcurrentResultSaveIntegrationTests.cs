@@ -54,10 +54,27 @@ public class ConcurrentResultSaveIntegrationTests : UmbracoIntegrationTest
         Assert.That(stored, Has.Count.EqualTo(3));
     }
 
-    private static List<ContentCheckStoredResult> BuildResults(Guid contentKey, int n) =>
+    [Test]
+    public async Task DeleteByCulture_RemovesThatCulturesResultsAndKeepsTheRest()
+    {
+        var contentKey = Guid.NewGuid();
+        await ResultService.ReplaceForContentAsync(contentKey, "en-US", segment: null, BuildResults(contentKey, 0, "en-US"));
+        await ResultService.ReplaceForContentAsync(contentKey, "da-DK", segment: null, BuildResults(contentKey, 0, "da-DK"));
+
+        await GetRequiredService<IContentCheckResultMaintenance>().DeleteByCultureAsync("da-DK");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await ResultService.GetByContentKeyAsync(contentKey, "da-DK"), Is.Empty);
+            Assert.That(await ResultService.GetByContentKeyAsync(contentKey, "en-US"), Has.Count.EqualTo(3));
+        });
+    }
+
+    private static List<ContentCheckStoredResult> BuildResults(Guid contentKey, int n, string? culture = null) =>
         Enumerable.Range(0, 3).Select(i => new ContentCheckStoredResult
         {
             ContentKey = contentKey,
+            Culture = culture,
             Path = [],
             CheckTypeAlias = "test",
             CheckKey = Guid.NewGuid(),

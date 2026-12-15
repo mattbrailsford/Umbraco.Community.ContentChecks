@@ -109,7 +109,7 @@ public static class ContentChecksWebBuilderExtensions
 
         // The publish gate: cancels a publish when the content's last stored report blocks the
         // current user. Needs IHttpContextAccessor to tell an interactive publish (blockable) apart
-        // from a scheduled/background one (never blocked) -- see docs/triggers-spec.md.
+        // from a scheduled/background one (never blocked).
         builder.Services.AddHttpContextAccessor();
         builder.AddNotificationAsyncHandler<ContentPublishingNotification, ContentPublishingGateHandler>();
 

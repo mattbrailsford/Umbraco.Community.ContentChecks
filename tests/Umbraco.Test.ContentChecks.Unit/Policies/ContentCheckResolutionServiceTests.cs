@@ -358,7 +358,7 @@ public class ContentCheckResolutionServiceTests
     }
 
     /// <summary>
-    /// Guards docs/markup-checks-exploration.md §4.5/§5: a markup check is whole-page-only and
+    /// Guards that a markup check is whole-page-only and
     /// must never resolve as a cascading match into a nested element instance, which has no URL
     /// of its own. Without the fix, a markup check in a cascading policy would resolve just like
     /// any property check.

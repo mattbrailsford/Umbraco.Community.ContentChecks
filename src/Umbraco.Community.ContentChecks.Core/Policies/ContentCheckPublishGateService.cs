@@ -5,7 +5,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
 /// Default implementation of <see cref="IContentCheckPublishGateService"/>. Reads the last stored
-/// run for the content (never runs checks itself — see docs/guard-spec.md), reconciles it against
+/// run for the content (never runs checks itself), reconciles it against
 /// what should currently apply (a check with no fresh result for it counts the same as a real
 /// <see cref="ContentCheckStatus.NotEvaluated"/> — see <see cref="ReconcileAsync"/>), picks out
 /// every entry that counts as failing, and resolves Guard fresh for the current user against each
@@ -79,7 +79,7 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
 
         // Only a stored result that still matches the content as it currently stands is trusted —
         // a stale result (the content changed since it ran) is treated the same as no result at
-        // all. See docs/guard-spec.md's "read a stored run matching the content as it stands."
+        // all."
         var currentStamp = new ContentCheckSnapshot(content).ContentStamp;
         var targets = await _resolutionService.ResolveAsync(content, culture, segment, cancellationToken);
 
@@ -106,8 +106,7 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
 
             // A real Fail, or a NotEvaluated one under the check's live FailClosed policy. The live
             // policy is used rather than the snapshot stored on the result, so a policy edit takes
-            // effect immediately. See docs/guard-spec.md's "NotEvaluatedPolicy decides whether a
-            // missed check counts as failing at all".
+            // effect immediately.
             if (ContentCheckLocations.CountsAsFailing(fresh.Result.Status, check.NotEvaluatedPolicy))
             {
                 entries.Add(new ContentCheckPublishGateEntry

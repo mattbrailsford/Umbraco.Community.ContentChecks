@@ -1,9 +1,9 @@
 namespace Umbraco.Community.ContentChecks.AI.Tools;
 
 /// <summary>
-/// Enforces the round cap an agent's fix-and-recheck loop must never exceed (finding G2,
-/// docs/overview.md) -- settled as the tool layer's own hard limit, not a system-prompt hint an
-/// agent could ignore (docs/ai-integration-spec.md's build checklist, open question 2). Tracked
+/// Enforces the round cap an agent's fix-and-recheck loop must never exceed --
+/// the tool layer's own hard limit, not a system-prompt hint an
+/// agent could ignore. Tracked
 /// per content item/variant rather than per conversation, since that's the unit a loop actually
 /// iterates over.
 /// </summary>

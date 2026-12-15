@@ -1,5 +1,5 @@
 // CORE-1 — Checks say what to do
-#pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental -- see docs/ai-integration-spec.md.
+#pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental.
 using System.Text.Json;
 using Moq;
 using NUnit.Framework;
@@ -64,10 +64,10 @@ public class CheckInstructionTests
         }
 
         [Test]
-        public async Task TheInstructionFallsBackToTheAliasWithoutADisplayName()
+        public async Task TheInstructionWordsTheAliasWithoutADisplayName()
         {
             var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, alias: "metaDescription");
-            Assert.That(result.Instruction, Is.EqualTo("Add a metaDescription"));
+            Assert.That(result.Instruction, Is.EqualTo("Add a meta description"));
         }
     }
 

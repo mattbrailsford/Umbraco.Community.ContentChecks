@@ -114,7 +114,7 @@ public class PublishNotificationVersionIdentityTests : UmbracoIntegrationTest
     }
 
     /// <summary>
-    /// The version-keyed result cache (Core Contract §5) assumes a content item's version id
+    /// The version-keyed result cache assumes a content item's version id
     /// changes when its values change. If a draft save mutates values in place under the same
     /// version id, a cached result is stale but indistinguishable from a fresh one. Reloads from
     /// the service each time rather than trusting the in-memory instance's own <c>VersionId</c>.

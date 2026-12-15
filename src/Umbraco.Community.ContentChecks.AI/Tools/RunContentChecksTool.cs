@@ -22,11 +22,11 @@ internal record RunContentChecksArgs(
 
 /// <summary>
 /// Tool that runs every applicable check policy against a content item and returns the combined
-/// report -- the "run the checks and give me a report" half of docs/overview.md §2's non-goal
-/// boundary; the calling agent is the one that iterates.
+/// report -- the "run the checks and give me a report" half of the
+/// non-goal boundary; the calling agent is the one that iterates.
 /// </summary>
 /// <remarks>
-/// One of Content Checks' two ways in to Umbraco.AI (docs/overview.md §6): this tool calls the
+/// One of Content Checks' two ways in to Umbraco.AI: this tool calls the
 /// runner in-process for a site that also runs Umbraco.AI directly; a site without Umbraco.AI
 /// installed would instead reach the same evaluation through the Management API via the Umbraco
 /// MCP.
@@ -110,8 +110,8 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
                 Message: "You can't check this page, or it doesn't exist.");
         }
 
-        // Loop discipline (finding G2): the cap is enforced here, as a hard limit, not left to an
-        // agent's system prompt to self-police. See docs/ai-integration-spec.md's build checklist.
+        // Loop discipline: the cap is enforced here, as a hard limit, not left to an
+        // agent's system prompt to self-police.
         var round = _roundTracker.RecordRound(args.ContentKey, args.Culture, args.Segment);
         if (round.CapReached)
         {

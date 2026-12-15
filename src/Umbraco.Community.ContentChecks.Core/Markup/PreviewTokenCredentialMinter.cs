@@ -1,5 +1,5 @@
 #pragma warning disable CS0618 // IPreviewTokenGenerator is obsolete, removed entirely in Umbraco
-// 19 -- see docs/markup-checks-exploration.md §9.4. This repo's branch-per-major model means
+// 19. This repo's branch-per-major model means
 // v18/dev never upgrades past Umbraco 18, so this is safe for this branch's whole lifetime; a
 // v19/dev branch needs its own IContentCheckPreviewCredentialMinter built on a real backoffice
 // sign-in instead.

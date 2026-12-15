@@ -70,6 +70,17 @@ internal sealed class EFCoreContentCheckResultRepository : IContentCheckResultRe
         IReadOnlyList<ContentCheckStoredResult> results,
         CancellationToken cancellationToken = default)
     {
+        await WriteWithRetryAsync(
+            () => ReplaceForContentOnceAsync(contentKey, culture, segment, results, cancellationToken),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task DeleteByCultureAsync(string culture, CancellationToken cancellationToken = default)
+        => WriteWithRetryAsync(() => DeleteByCultureOnceAsync(culture, cancellationToken), cancellationToken);
+
+    private async Task WriteWithRetryAsync(Func<Task> write, CancellationToken cancellationToken)
+    {
         if (_isSqlite)
         {
             await _sqliteWriteGate.WaitAsync(cancellationToken);
@@ -81,7 +92,7 @@ internal sealed class EFCoreContentCheckResultRepository : IContentCheckResultRe
             {
                 try
                 {
-                    await ReplaceForContentOnceAsync(contentKey, culture, segment, results, cancellationToken);
+                    await write();
                     return;
                 }
                 catch (Exception ex) when (attempt < MaxSaveAttempts && IsSqliteBusyOrLocked(ex))
@@ -132,6 +143,19 @@ internal sealed class EFCoreContentCheckResultRepository : IContentCheckResultRe
             db.Results.AddRange(results.Select(_factory.BuildEntity));
 
             await db.SaveChangesAsync(cancellationToken);
+            return true;
+        });
+
+        scope.Complete();
+    }
+
+    private async Task DeleteByCultureOnceAsync(string culture, CancellationToken cancellationToken)
+    {
+        using IEFCoreScope<ContentChecksDbContext> scope = _scopeProvider.CreateScope();
+
+        await scope.ExecuteWithContextAsync(async db =>
+        {
+            await db.Results.Where(r => r.Culture == culture).ExecuteDeleteAsync(cancellationToken);
             return true;
         });
 

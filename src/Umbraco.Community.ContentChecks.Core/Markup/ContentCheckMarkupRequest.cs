@@ -1,8 +1,7 @@
 namespace Umbraco.Community.ContentChecks.Core.Markup;
 
 /// <summary>
-/// Identifies the content whose rendered markup a markup check needs, per
-/// docs/markup-checks-exploration.md §9.2. Deliberately not the
+/// Identifies the content whose rendered markup a markup check needs. Deliberately not the
 /// <c>IContentCheckSnapshot</c> property-bag shape property checks use -- a markup provider
 /// doesn't read properties, it just needs enough identity to resolve a URL and fetch it.
 /// </summary>

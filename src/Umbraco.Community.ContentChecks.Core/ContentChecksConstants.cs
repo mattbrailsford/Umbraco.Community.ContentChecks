@@ -16,9 +16,7 @@ public static class ContentChecksConstants
     public static class Sections
     {
         /// <summary>
-        /// The alias of Content Checks' own top-level backoffice section — decided in the Phase 3
-        /// pre-design (see the Management API &amp; UI spec's "Where this lives in the backoffice"):
-        /// a dedicated section, not nested in Settings, so a content-editor user group can be
+        /// The alias of Content Checks' own top-level backoffice section — a dedicated section, not nested in Settings, so a content-editor user group can be
         /// granted exactly this and nothing else.
         /// </summary>
         public const string ContentChecks = "contentChecks";

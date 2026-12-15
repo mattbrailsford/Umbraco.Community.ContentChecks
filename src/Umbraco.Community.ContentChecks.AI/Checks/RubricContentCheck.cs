@@ -1,4 +1,4 @@
-#pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental -- see docs/ai-integration-spec.md.
+#pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental.
 using Umbraco.AI.Core.Decision;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
@@ -21,7 +21,7 @@ public class RubricContentCheckConfig
 
     /// <summary>
     /// Free-text description of what good content looks like. Deliberately free text, not a
-    /// guided/weighted-criteria form — see docs/ai-integration-spec.md's build checklist.
+    /// guided/weighted-criteria form.
     /// </summary>
     [ContentCheckField(
         Label = "Rubric",
@@ -45,7 +45,7 @@ public class RubricContentCheckConfig
     /// </summary>
     /// <remarks>
     /// Deliberately configured separately from any profile used to generate the content being
-    /// judged (finding G1, docs/overview.md) — the UI should warn if the two resolve to the same
+    /// judged — the UI should warn if the two resolve to the same
     /// profile, an AI marking its own homework.
     /// </remarks>
     [ContentCheckField(
@@ -70,7 +70,7 @@ public class RubricContentCheckConfig
 /// The real AI-judged check (<c>Metered</c> + <c>Nondeterministic</c>): a free-text rubric judged
 /// by an Umbraco.AI profile via the (experimental) Decision API, returning a calibrated pass
 /// probability and a pass/fail verdict against a configured threshold. Replaced the throwaway
-/// <c>StubRubricCheck</c> proving check, since deleted — see docs/ai-integration-spec.md.
+/// <c>StubRubricCheck</c> proving check, since deleted.
 /// </summary>
 /// <remarks>
 /// Deliberately mirrors Umbraco.AI's own <c>DecisionGuardrailEvaluator</c>/<c>DecisionJudgeGrader</c>
@@ -214,7 +214,7 @@ public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentC
             // Deliberately the opposite of Umbraco.AI's own Decision-judge evaluators, which fail
             // closed on error (safe default for chat safety). A provider outage here must never
             // present as a content failure, or an AI outage would block every publish behind this
-            // check -- see docs/core-contract-spec.md's "fail-open on error" note.
+            // check.
             return new ContentCheckResult
             {
                 Status = ContentCheckStatus.NotEvaluated,

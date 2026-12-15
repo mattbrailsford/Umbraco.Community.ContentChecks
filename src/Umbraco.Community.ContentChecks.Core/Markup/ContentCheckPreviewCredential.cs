@@ -7,7 +7,7 @@ namespace Umbraco.Community.ContentChecks.Core.Markup;
 /// <remarks>
 /// A dictionary of cookies, not a single value, because the real mechanism differs by Umbraco
 /// major: v18's <see cref="PreviewTokenCredentialMinter"/> needs only one (<c>UMB_PREVIEW</c>),
-/// but Umbraco 19 (not yet built here -- see docs/markup-checks-exploration.md) replaces that
+/// but Umbraco 19 (not yet built here) replaces that
 /// with a real backoffice sign-in, which needs both that same flag cookie and a separate auth
 /// cookie.
 /// </remarks>

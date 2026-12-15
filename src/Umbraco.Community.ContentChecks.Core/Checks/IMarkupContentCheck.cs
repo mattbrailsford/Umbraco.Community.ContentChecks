@@ -4,9 +4,8 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 
 /// <summary>
 /// A check that evaluates a content item's rendered output markup rather than its stored
-/// property values — see <see cref="ContentCheckMarkupContext"/> and
-/// docs/markup-checks-exploration.md. Whole-page only: never participates in cascading into a
-/// nested element instance (docs/markup-checks-exploration.md §5) — the resolution service
+/// property values — see <see cref="ContentCheckMarkupContext"/>. Whole-page only: never participates in cascading into a
+/// nested element instance — the resolution service
 /// filters a check referencing this interface out of every cascading match, so it only ever runs
 /// against the root content item.
 /// </summary>

@@ -8,9 +8,8 @@ namespace Umbraco.Community.ContentChecks.Core.Markup;
 /// <summary>
 /// The default <see cref="IContentCheckMarkupProvider"/>: resolves the content's own URL and
 /// fetches it over plain HTTP, attaching a minted preview credential so the fetch sees the
-/// current draft rather than the published version (docs/markup-checks-exploration.md §9.3,
-/// Option A -- the HTTP round-trip, not in-process rendering, which doesn't generalize to a
-/// headless frontend anyway).
+/// current draft rather than the published version (an HTTP
+/// round-trip, not in-process rendering, which doesn't generalize to a headless frontend anyway).
 /// </summary>
 /// <remarks>
 /// <para>

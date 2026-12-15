@@ -1,4 +1,4 @@
-import type { CheckSummaryStatus } from "./document-checks-badge.workspace-context.js";
+import type { CheckSummaryStatus } from "./document-checks.workspace-context.js";
 import type { CheckSummary } from "./document-checks-summary.types.js";
 
 /**

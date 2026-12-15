@@ -5,10 +5,10 @@ import type { UmbControllerHost } from "@umbraco-cms/backoffice/controller-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UmbBasicState } from "@umbraco-cms/backoffice/observable-api";
-import { CcDocumentChecksBadgeWorkspaceContext } from "./document-checks-badge.workspace-context.js";
+import { CcDocumentChecksWorkspaceContext } from "./document-checks.workspace-context.js";
 import type { CheckSummary } from "./document-checks-summary.types.js";
 
-@customElement("cc-test-badge-host")
+@customElement("cc-test-checks-host")
 class TestHostElement extends UmbLitElement {}
 
 class FakeDocumentContext extends UmbContextBase {
@@ -56,7 +56,7 @@ function controlledSource() {
 
 /** The context with its data source replaced, the way a test (not Umbraco) can. */
 function contextWith(host: UmbControllerHost, source: ReturnType<typeof controlledSource>) {
-    class TestContext extends CcDocumentChecksBadgeWorkspaceContext {
+    class TestContext extends CcDocumentChecksWorkspaceContext {
         protected override _createDataSource() {
             return source;
         }
@@ -65,14 +65,14 @@ function contextWith(host: UmbControllerHost, source: ReturnType<typeof controll
 }
 
 async function open(source: ReturnType<typeof controlledSource>, unique: string | undefined) {
-    const host = await fixture<TestHostElement>(html`<cc-test-badge-host></cc-test-badge-host>`);
+    const host = await fixture<TestHostElement>(html`<cc-test-checks-host></cc-test-checks-host>`);
     const document = new FakeDocumentContext(host);
     const context = contextWith(host, source);
     document.setUnique(unique);
     return { context, document };
 }
 
-const statusOf = (context: CcDocumentChecksBadgeWorkspaceContext) =>
+const statusOf = (context: CcDocumentChecksWorkspaceContext) =>
     new Promise<string>((resolve) => {
         const sub = context.status.subscribe((value) => {
             resolve(value);
@@ -80,14 +80,14 @@ const statusOf = (context: CcDocumentChecksBadgeWorkspaceContext) =>
         });
     });
 
-describe("VIEW-3: the badge context behind the Checks view", () => {
+describe("VIEW-3: the document checks context behind the Checks view", () => {
     describe("constructed the way Umbraco does", () => {
         it("takes its own data source even when Umbraco passes extra constructor arguments", async () => {
-            const host = await fixture<TestHostElement>(html`<cc-test-badge-host></cc-test-badge-host>`);
+            const host = await fixture<TestHostElement>(html`<cc-test-checks-host></cc-test-checks-host>`);
             const document = new FakeDocumentContext(host);
-            const UmbracoStyle = CcDocumentChecksBadgeWorkspaceContext as unknown as new (
+            const UmbracoStyle = CcDocumentChecksWorkspaceContext as unknown as new (
                 ...args: unknown[]
-            ) => CcDocumentChecksBadgeWorkspaceContext;
+            ) => CcDocumentChecksWorkspaceContext;
             const context = new UmbracoStyle(host, { manifest: "extra" }, 42);
             document.setUnique("doc-1");
             // The real data source answers (the request fails in a test, so "failed"); it must not throw
@@ -172,10 +172,10 @@ describe("VIEW-3: the badge context behind the Checks view", () => {
     describe("starting a run (Check now)", () => {
         it("is running at once, before the start request has answered", async () => {
             const source = controlledSource();
-            const host = await fixture<TestHostElement>(html`<cc-test-badge-host></cc-test-badge-host>`);
+            const host = await fixture<TestHostElement>(html`<cc-test-checks-host></cc-test-checks-host>`);
             const document = new FakeDocumentContext(host);
             // A start request and a hub that never answer: the slowest a server can be.
-            class SlowStartContext extends CcDocumentChecksBadgeWorkspaceContext {
+            class SlowStartContext extends CcDocumentChecksWorkspaceContext {
                 protected override _createDataSource() {
                     return source;
                 }

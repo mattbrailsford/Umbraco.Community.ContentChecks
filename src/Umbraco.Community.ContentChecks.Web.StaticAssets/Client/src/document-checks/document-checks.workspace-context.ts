@@ -13,7 +13,7 @@ import { UmbBasicState } from "@umbraco-cms/backoffice/observable-api";
 import { CcCheckSummaryServerDataSource } from "./document-checks-summary.server.data-source.js";
 import type { CheckSummary } from "./document-checks-summary.types.js";
 import { badgeFromSummary } from "./document-checks-badge.js";
-import { CC_DOCUMENT_CHECKS_BADGE_CONTEXT } from "./document-checks-badge.context-token.js";
+import { CC_DOCUMENT_CHECKS_CONTEXT } from "./document-checks.context-token.js";
 import { CONTENT_CHECKS_DOCUMENT_CHECKS_WORKSPACE_VIEW_ALIAS } from "./constants.js";
 
 /**
@@ -37,7 +37,7 @@ export type CheckSummaryStatus = "loading" | "loaded" | "failed";
  * element) is alive for the document workspace's whole lifetime, so the badge shows on open
  * without visiting the tab. The count comes from the same summary the Checks view lists.
  */
-export class CcDocumentChecksBadgeWorkspaceContext extends UmbContextBase {
+export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
     #contentKey?: string;
     #hints?: UmbHintController;
     #lastPersisted?: unknown;
@@ -60,7 +60,7 @@ export class CcDocumentChecksBadgeWorkspaceContext extends UmbContextBase {
 
     /** Umbraco passes its own extra arguments to a workspace context's constructor, so take only the host. */
     constructor(host: UmbControllerHost) {
-        super(host, CC_DOCUMENT_CHECKS_BADGE_CONTEXT);
+        super(host, CC_DOCUMENT_CHECKS_CONTEXT);
         this.#runDeps = this._createRunDeps();
         this.#dataSource = this._createDataSource();
 
@@ -221,4 +221,4 @@ export class CcDocumentChecksBadgeWorkspaceContext extends UmbContextBase {
     }
 }
 
-export default CcDocumentChecksBadgeWorkspaceContext;
+export default CcDocumentChecksWorkspaceContext;

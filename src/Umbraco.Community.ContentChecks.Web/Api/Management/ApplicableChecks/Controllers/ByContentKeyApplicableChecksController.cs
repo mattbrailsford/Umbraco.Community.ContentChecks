@@ -9,8 +9,8 @@ using Umbraco.Community.ContentChecks.Web.Api.Management.ApplicableChecks.Models
 namespace Umbraco.Community.ContentChecks.Web.Api.Management.ApplicableChecks.Controllers;
 
 /// <summary>
-/// Controller to get every check that applies to a real content item — resolution's own output
-/// (Policy Resolution spec §7), not the schema-level Effective Checks service. This is what the
+/// Controller to get every check that applies to a real content item — resolution's own output,
+/// not the schema-level Effective Checks service. This is what the
 /// per-item panel renders as pending rows before anything has run.
 /// </summary>
 [ApiVersion("1.0")]

@@ -4,8 +4,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
-using Umbraco.Community.ContentChecks.Web.Api.Common.Controllers;
-using Umbraco.Community.ContentChecks.Web.Api.Common.Routing;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Models;
 using Umbraco.Community.ContentChecks.Web.Authorization;
 using Umbraco.Community.ContentChecks.Web.Runs;
@@ -19,9 +17,7 @@ namespace Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Controll
 /// for the one document they can update. Every document in the run needs Update, as saving does.
 /// </summary>
 [ApiVersion("1.0")]
-[ApiExplorerSettings(GroupName = Constants.ManagementApi.Feature.Evaluation.GroupName)]
-[ContentChecksVersionedManagementApiRoute(Constants.ManagementApi.Feature.Evaluation.RouteSegment)]
-public class StartEvaluationController : ContentChecksApiControllerBase
+public class StartEvaluationController : EvaluationControllerBase
 {
     private readonly IContentCheckRunTracker _tracker;
     private readonly IContentCheckRunQueue _queue;

@@ -4,9 +4,8 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
 /// Resolves whether a content item's most recently stored check report blocks the current
-/// publishing user — the still-unbuilt half of docs/guard-spec.md, called only from the
-/// publish-gate notification handler. Never called from a run itself; see
-/// "Runs are never user-specific" in that doc.
+/// publishing user. Called only from the
+/// publish-gate notification handler, never from a run itself: runs are never user-specific.
 /// </summary>
 public interface IContentCheckPublishGateService
 {

@@ -134,7 +134,7 @@ public static class Constants
 
             /// <summary>
             /// Defines constants for the Applicable Checks feature — resolution's own per-item
-            /// output (Policy Resolution spec §7), not the schema-level Effective Checks service.
+            /// output, not the schema-level Effective Checks service.
             /// </summary>
             public static class ApplicableChecks
             {
@@ -151,7 +151,7 @@ public static class Constants
 
             /// <summary>
             /// Defines constants for the evaluation (live-run) feature — one mechanism for one
-            /// content item or several (Management API &amp; UI spec's "Live-run mechanism").
+            /// content item or several.
             /// </summary>
             public static class Evaluation
             {

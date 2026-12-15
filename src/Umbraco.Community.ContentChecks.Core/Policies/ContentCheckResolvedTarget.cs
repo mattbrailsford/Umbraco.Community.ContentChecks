@@ -6,7 +6,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 /// One snapshot discovered by <see cref="IContentCheckResolutionService"/> — the root document, or
 /// one nested element found by cascading — paired with every policy that matched it. Feed each of
 /// these into <see cref="IContentCheckRunner"/> exactly as it would run the root document; the
-/// runner needs no changes to support this (see the Policy Resolution spec's cascading section).
+/// runner needs no changes to support cascading.
 /// </summary>
 public sealed class ContentCheckResolvedTarget
 {

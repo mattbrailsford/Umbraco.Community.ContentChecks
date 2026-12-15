@@ -4,7 +4,7 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 /// What a check evaluates: a resolved snapshot of exactly one thing (a root document or one
 /// nested element), plus the variant being checked. Carrying a resolved snapshot rather than an
 /// id lets a Draft Set's pending state, an unsaved editor draft, or trunk content all be
-/// validated through the same path (finding L).
+/// validated through the same path.
 /// </summary>
 public sealed class ContentCheckContext
 {

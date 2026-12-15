@@ -12,7 +12,7 @@ using Umbraco.Community.ContentChecks.Extensions;
 namespace Umbraco.Community.ContentChecks.Tests.Integration.Markup;
 
 /// <summary>
-/// Empirical proof for docs/markup-checks-exploration.md §9.4: that a token minted entirely by
+/// Empirical proof that a token minted entirely by
 /// code, with no real browser session or interactive editor, is one Umbraco's own preview
 /// machinery actually accepts as valid. Runs against a real, EF-backed <see cref="IUserService"/>-
 /// seeded super user and the real <see cref="IPreviewTokenGenerator"/> -- not mocks standing in

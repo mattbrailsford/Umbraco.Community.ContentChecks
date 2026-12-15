@@ -13,8 +13,7 @@
   </PropertyGroup>
 
   <!-- Takes Umbraco.AI as an ordinary NuGet package reference (version range), the same direction
-       any third-party consumer of Umbraco.AI would: never a project reference across repos. See
-       docs/ai-integration-spec.md and docs/overview.md, sections 1 and 6. -->
+       any third-party consumer of Umbraco.AI would: never a project reference across repos. -->
   <ItemGroup>
     <PackageReference Include="Umbraco.AI.Core" />
     <!-- Direct, so the CMS floor matches the other projects. Through Umbraco.AI.Core alone it

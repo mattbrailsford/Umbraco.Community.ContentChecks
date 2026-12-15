@@ -119,8 +119,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         };
     }
 
-    private static bool IsSkipped(ContentCheckStoredResult stored) =>
-        stored.Result is { Status: ContentCheckStatus.NotEvaluated, NotEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited };
+    private static bool IsSkipped(ContentCheckStoredResult stored) => ContentCheckLocations.IsSkipped(stored.Result);
 
     private static async Task<List<CheckSummaryRow>> RowsForAsync(
         ContentCheckLocationNames names,

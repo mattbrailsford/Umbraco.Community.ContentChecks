@@ -22,7 +22,7 @@ using Umbraco.Community.ContentChecks.Web.Triggers;
 namespace Umbraco.Community.ContentChecks.Tests.Integration.Triggers;
 
 /// <summary>
-/// End-to-end proof of the scenario docs/guard-spec.md's publish-gate correction exists for:
+/// End-to-end proof of the scenario the publish gate exists for:
 /// a Guard that's meant to require a passing report can't be dodged just by publishing content
 /// that's never been checked, or was edited since it last was. Runs against a real
 /// <see cref="IContentPublishingService"/>, a real <see cref="ContentPublishingGateHandler"/>, and

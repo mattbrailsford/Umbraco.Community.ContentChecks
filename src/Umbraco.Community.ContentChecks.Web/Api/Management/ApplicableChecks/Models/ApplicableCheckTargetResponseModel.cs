@@ -6,7 +6,7 @@ namespace Umbraco.Community.ContentChecks.Web.Api.Management.ApplicableChecks.Mo
 /// <summary>
 /// One resolved target for a real content item — the root item itself, or one nested element
 /// found by cascading — with every policy that matched it. This is resolution's own accurate,
-/// per-item picture (Policy Resolution spec §7): nothing here can suffer the "shows up but
+/// per-item picture: nothing here can suffer the "shows up but
 /// doesn't really apply" problem a schema-level view would have.
 /// </summary>
 public class ApplicableCheckTargetResponseModel

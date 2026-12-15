@@ -1,8 +1,10 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Core.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Models;
+using Umbraco.Community.ContentChecks.Web.Authorization;
 using Umbraco.Community.ContentChecks.Web.Runs;
 
 namespace Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Controllers;
@@ -14,6 +16,7 @@ namespace Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Controll
 /// WebSocket upgrades).
 /// </summary>
 [ApiVersion("1.0")]
+[Authorize(Policy = ContentChecksAuthorizationPolicies.SectionAccessContentChecks)]
 public class GetEvaluationRunController : EvaluationControllerBase
 {
     private readonly IContentCheckRunTracker _tracker;

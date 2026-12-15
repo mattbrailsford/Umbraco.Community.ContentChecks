@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Core.Notifications;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Markup;
@@ -51,7 +52,10 @@ public static class ContentChecksBuilderExtensions
         builder.Services.AddSingleton<IContentCheckInfrastructure, ContentCheckInfrastructure>();
         builder.Services.AddSingleton<IContentCheckResultCache, InMemoryContentCheckResultCache>();
         builder.Services.AddSingleton<IContentCheckResultRepository, InMemoryContentCheckResultRepository>();
-        builder.Services.AddSingleton<IContentCheckResultService, ContentCheckResultService>();
+        builder.Services.AddSingleton<ContentCheckResultService>();
+        builder.Services.AddSingleton<IContentCheckResultService>(sp => sp.GetRequiredService<ContentCheckResultService>());
+        builder.Services.AddSingleton<IContentCheckResultMaintenance>(sp => sp.GetRequiredService<ContentCheckResultService>());
+        builder.AddNotificationAsyncHandler<LanguageDeletedNotification, LanguageDeletedResultsHandler>();
         builder.Services.AddSingleton<IContentCheckRunner, ContentCheckRunner>();
 
         // Check types are auto-discovered via [ContentCheck] + IDiscoverable -- not
@@ -78,7 +82,7 @@ public static class ContentChecksBuilderExtensions
         builder.Services.AddSingleton<IContentCheckEffectiveChecksService, ContentCheckEffectiveChecksService>();
         builder.Services.AddSingleton<IContentCheckEvaluationService, ContentCheckEvaluationService>();
 
-        // Groundwork for markup-based checks (docs/markup-checks-exploration.md) -- the
+        // Groundwork for markup-based checks -- the
         // IContentCheck/IMarkupContentCheck contract split itself isn't built yet, but the
         // provider that will serve it is: resolve the content's URL, mint a preview credential
         // (see IContentCheckPreviewCredentialMinter's remarks for why that's its own seam), fetch

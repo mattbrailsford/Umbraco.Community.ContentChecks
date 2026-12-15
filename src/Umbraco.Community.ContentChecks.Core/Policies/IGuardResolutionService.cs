@@ -4,8 +4,8 @@ using Umbraco.Community.ContentChecks.Core.Checks;
 namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
-/// Resolves what a failing check actually does — the Guard half of
-/// docs/guard-spec.md, kept separate from <see cref="IContentCheckResolutionService"/>
+/// Resolves what a failing check actually does — the Guard half of the
+/// feature, kept separate from <see cref="IContentCheckResolutionService"/>
 /// (which resolves policies and their checks, not enforcement).
 /// </summary>
 public interface IGuardResolutionService

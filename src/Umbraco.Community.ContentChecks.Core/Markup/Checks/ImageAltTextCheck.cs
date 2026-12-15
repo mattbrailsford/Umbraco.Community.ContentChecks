@@ -28,7 +28,7 @@ public class ImageAltTextCheckConfig
 /// <summary>
 /// The first real <see cref="IMarkupContentCheck"/> (<c>Metered</c> + <c>Deterministic</c>):
 /// fails when the rendered page has an <c>&lt;img&gt;</c> with no <c>alt</c> attribute at all.
-/// Proves the markup contract end to end (docs/markup-checks-exploration.md) -- nothing else in
+/// Proves the markup contract end to end -- nothing else in
 /// this repo implements <see cref="IMarkupContentCheck"/> yet.
 /// </summary>
 /// <remarks>

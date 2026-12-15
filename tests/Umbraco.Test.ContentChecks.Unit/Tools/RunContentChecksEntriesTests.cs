@@ -255,7 +255,7 @@ public class RunContentChecksEntriesTests
         Assert.Multiple(() =>
         {
             Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<RubricContentCheck>(), rubric), Is.EqualTo("Rewrite this to meet the rubric below."));
-            Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<RequiredPropertyCheck>(), required), Is.EqualTo("Add a metaDescription"));
+            Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<RequiredPropertyCheck>(), required), Is.EqualTo("Add a meta description"));
             Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<H1HeadingCheck>(), none), Is.EqualTo("Add one main heading to the page"));
             Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<ImageAltTextCheck>(), none), Is.EqualTo("Give each image a description for people who can't see it"));
         });
@@ -264,6 +264,28 @@ public class RunContentChecksEntriesTests
     [Test]
     public void List_Tool_Shows_No_Instruction_For_An_Unregistered_Check()
         => Assert.That(ListContentCheckPoliciesTool.InstructionFor(null, new ContentCheckConfig()), Is.Null);
+
+    [Test]
+    public void List_Tool_Names_A_Required_Property_By_Its_Display_Name_On_The_Content_Type()
+    {
+        var required = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { propertyAlias = "seoTitle" }) };
+        var propertyType = new Mock<IPropertyType>();
+        propertyType.SetupGet(p => p.Alias).Returns("seoTitle");
+        propertyType.SetupGet(p => p.Name).Returns("SEO Title");
+        var contentType = new Mock<IContentTypeComposition>();
+        contentType.SetupGet(c => c.CompositionPropertyTypes).Returns([propertyType.Object]);
+
+        var listed = ListContentCheckPoliciesTool.InstructionFor(
+            Check<RequiredPropertyCheck>(), required, ListContentCheckPoliciesTool.PropertyNamesOf(contentType.Object));
+        var unknownType = ListContentCheckPoliciesTool.InstructionFor(
+            Check<RequiredPropertyCheck>(), required, ListContentCheckPoliciesTool.PropertyNamesOf(null));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(listed, Is.EqualTo("Add an SEO title"));
+            Assert.That(unknownType, Is.EqualTo("Add a seo title"));
+        });
+    }
 
     private static IContentCheck Check<T>()
         where T : IContentCheck

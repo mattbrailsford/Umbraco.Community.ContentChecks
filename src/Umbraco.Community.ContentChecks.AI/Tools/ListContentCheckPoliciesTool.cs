@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Umbraco.AI.Core.Tools;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Security;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
@@ -18,6 +20,7 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
     private readonly IContentCheckPolicyService _policyService;
     private readonly IBackOfficeSecurityAccessor _backOfficeSecurityAccessor;
     private readonly ContentCheckCollection _checks;
+    private readonly IContentTypeService _contentTypeService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ListContentCheckPoliciesTool"/> class.
@@ -25,14 +28,17 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
     /// <param name="policyService">Reads the configured policies.</param>
     /// <param name="backOfficeSecurityAccessor">Gives the calling backoffice user, for the section check.</param>
     /// <param name="checks">The registered check types, which state their own default instruction.</param>
+    /// <param name="contentTypeService">Reads a policy's content type, for the property names a default instruction uses.</param>
     public ListContentCheckPoliciesTool(
         IContentCheckPolicyService policyService,
         IBackOfficeSecurityAccessor backOfficeSecurityAccessor,
-        ContentCheckCollection checks)
+        ContentCheckCollection checks,
+        IContentTypeService contentTypeService)
     {
         _policyService = policyService;
         _backOfficeSecurityAccessor = backOfficeSecurityAccessor;
         _checks = checks;
+        _contentTypeService = contentTypeService;
     }
 
     /// <inheritdoc />
@@ -82,7 +88,28 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
     /// <param name="config">The check's config.</param>
     /// <returns>The instruction, or <c>null</c> when the check words its own at run time.</returns>
     internal static string? InstructionFor(IContentCheck? checkType, ContentCheckConfig config)
-        => ReadInstruction(config) ?? checkType?.GetDefaultInstruction(config);
+        => InstructionFor(checkType, config, _ => null);
+
+    /// <summary>
+    /// As <see cref="InstructionFor(IContentCheck?, ContentCheckConfig)"/>, naming properties by their
+    /// display name on the content type the policy applies to.
+    /// </summary>
+    /// <param name="checkType">The check type, or <c>null</c> when its alias isn't registered.</param>
+    /// <param name="config">The check's config.</param>
+    /// <param name="getPropertyName">Gets a property's display name by alias, or <c>null</c> when unknown.</param>
+    /// <returns>The instruction, or <c>null</c> when the check words its own at run time.</returns>
+    internal static string? InstructionFor(
+        IContentCheck? checkType, ContentCheckConfig config, Func<string, string?> getPropertyName)
+        => ReadInstruction(config) ?? checkType?.GetDefaultInstruction(config, getPropertyName);
+
+    /// <summary>
+    /// Reads property display names off a content type, including those it inherits from compositions.
+    /// </summary>
+    /// <param name="contentType">The content type, or <c>null</c> when it no longer exists.</param>
+    /// <returns>A lookup by alias that gives <c>null</c> for an unknown property.</returns>
+    internal static Func<string, string?> PropertyNamesOf(IContentTypeComposition? contentType)
+        => alias => contentType?.CompositionPropertyTypes
+            .FirstOrDefault(p => p.Alias.Equals(alias, StringComparison.OrdinalIgnoreCase))?.Name;
 
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(CancellationToken cancellationToken = default)
@@ -97,8 +124,18 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
 
         var policies = await _policyService.GetAllPoliciesAsync(cancellationToken);
 
-        return policies
-            .Select(policy => new ContentCheckPolicySummary(
+        var summaries = new List<ContentCheckPolicySummary>();
+        var propertyNamesByContentType = new Dictionary<Guid, Func<string, string?>>();
+        foreach (var policy in policies)
+        {
+            // Several policies often share a content type, so look each one up once per call.
+            if (!propertyNamesByContentType.TryGetValue(policy.ContentTypeKey, out var propertyNames))
+            {
+                propertyNames = PropertyNamesOf(await _contentTypeService.GetAsync(policy.ContentTypeKey));
+                propertyNamesByContentType[policy.ContentTypeKey] = propertyNames;
+            }
+
+            summaries.Add(new ContentCheckPolicySummary(
                 Key: policy.Key,
                 Alias: policy.Alias,
                 Name: policy.Name,
@@ -109,9 +146,11 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
                         CheckTypeAlias: check.CheckTypeAlias,
                         Name: check.Name,
                         RequirementLevel: check.RequirementLevel.ToString(),
-                        Instruction: InstructionFor(_checks.GetByAlias(check.CheckTypeAlias), check.Config)))
-                    .ToList()))
-            .ToList();
+                        Instruction: InstructionFor(_checks.GetByAlias(check.CheckTypeAlias), check.Config, propertyNames)))
+                    .ToList()));
+        }
+
+        return summaries;
     }
 }
 
@@ -134,8 +173,3 @@ public record ContentCheckPolicyCheckSummary(
     string? Name,
     string RequirementLevel,
     string? Instruction = null);
-
-/// <summary>
-/// The plain refusal a content-check tool returns when the calling user may not use it.
-/// </summary>
-public record ContentCheckToolRefusal(bool Success, string Message);

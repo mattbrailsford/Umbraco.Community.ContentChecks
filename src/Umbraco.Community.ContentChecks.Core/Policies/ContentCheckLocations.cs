@@ -36,6 +36,14 @@ internal static class ContentCheckLocations
             .ToDictionary(g => g.Key, g => g.Select(x => x.Check).MinBy(c => LevelRank(c.RequirementLevel))!);
 
     /// <summary>
+    /// Whether a result was skipped: not evaluated because an earlier check short-circuited the run.
+    /// </summary>
+    /// <param name="result">The result, if any.</param>
+    /// <returns><c>true</c> when the result was short-circuited.</returns>
+    public static bool IsSkipped(ContentCheckResult? result) =>
+        result is { Status: ContentCheckStatus.NotEvaluated, NotEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited };
+
+    /// <summary>
     /// Mandatory sorts before Recommended before Optional.
     /// </summary>
     /// <param name="level">The level.</param>
@@ -159,6 +167,6 @@ internal static class ContentCheckLocations
         /// Gets a value indicating whether the fresh result was skipped (short-circuited).
         /// </summary>
         public bool IsSkipped =>
-            Fresh?.Result is { Status: ContentCheckStatus.NotEvaluated, NotEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited };
+            ContentCheckLocations.IsSkipped(Fresh?.Result);
     }
 }

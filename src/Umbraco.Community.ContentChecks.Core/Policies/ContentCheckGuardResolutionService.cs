@@ -7,8 +7,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 /// <summary>
 /// Default implementation of <see cref="IGuardResolutionService"/>. Nearest-ancestor
 /// start node wins, same shape as <see cref="ContentCheckResolutionService"/>'s policy scoping —
-/// not yet re-verified against that service directly, see docs/guard-spec.md's open
-/// questions. Rule matching is user rule beats role rule beats catch-all rule; ties within the same
+/// not yet re-verified against that service directly. Rule matching is user rule beats role rule beats catch-all rule; ties within the same
 /// specificity (e.g. two role rules both matching the user's groups) resolve to whichever rule is
 /// listed first on the guard.
 /// </summary>

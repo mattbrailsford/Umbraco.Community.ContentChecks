@@ -14,7 +14,7 @@ using Umbraco.Community.ContentChecks.Extensions;
 namespace Umbraco.Community.ContentChecks.Tests.Integration.Checks;
 
 /// <summary>
-/// The regression guard for the Phase 1 cache defect (see Core Contract §5's defect box). The unit
+/// The regression guard for the Phase 1 cache defect. The unit
 /// suite could not catch it: <c>InMemoryContentCheckSnapshot</c> had no <c>VersionId</c>, so it
 /// never took the cache path the bug lived on. It only reproduces against a real, saved
 /// <c>IContent</c> — which is the whole lesson.

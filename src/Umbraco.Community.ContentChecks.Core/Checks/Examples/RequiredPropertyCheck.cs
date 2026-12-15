@@ -44,8 +44,9 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
     }
 
     /// <inheritdoc />
-    protected override string? DescribeDefaultInstruction(RequiredPropertyCheckConfig config)
-        => string.IsNullOrEmpty(config.PropertyAlias) ? null : $"Add {EnglishWording.WithArticle(config.PropertyAlias)}";
+    protected override string? DescribeDefaultInstruction(
+        RequiredPropertyCheckConfig config, Func<string, string?> getPropertyName)
+        => string.IsNullOrEmpty(config.PropertyAlias) ? null : AddInstruction(PropertyName(config.PropertyAlias, getPropertyName));
 
     /// <inheritdoc />
     protected override Task<ContentCheckResult> EvaluateAsync(
@@ -86,7 +87,7 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
             {
                 Status = ContentCheckStatus.Fail,
                 Message = $"'{config.PropertyAlias}' has no value.",
-                Instruction = $"Add {EnglishWording.WithArticle(DescribeProperty(context.Content, config.PropertyAlias))}",
+                Instruction = AddInstruction(PropertyName(config.PropertyAlias, context.Content.GetPropertyName)),
                 Targets = [target],
             }
             : new ContentCheckResult
@@ -98,12 +99,24 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
     }
 
     /// <summary>
-    /// The property's display name for use mid-sentence ("Meta description" becomes "meta description"),
-    /// or the alias when the snapshot has no display name.
+    /// The one wording of this check's instruction, so the listed default and the run-time one
+    /// read the same.
     /// </summary>
-    private static string DescribeProperty(IContentCheckSnapshot content, string alias)
+    private static string AddInstruction(string propertyName) => $"Add {EnglishWording.WithArticle(propertyName)}";
+
+    /// <summary>
+    /// Words an alias the way a display name reads: "metaDescription" becomes "meta description".
+    /// </summary>
+    private static string FromAlias(string alias)
+        => System.Text.RegularExpressions.Regex.Replace(alias, "(?<=[a-z0-9])(?=[A-Z])", " ");
+
+    /// <summary>
+    /// The property's display name for use mid-sentence ("Meta description" becomes "meta description"),
+    /// or the alias worded the same way when no display name is known.
+    /// </summary>
+    private static string PropertyName(string alias, Func<string, string?> getPropertyName)
     {
-        var name = content.GetPropertyName(alias);
-        return string.IsNullOrWhiteSpace(name) ? alias : EnglishWording.MidSentence(name);
+        var name = getPropertyName(alias);
+        return EnglishWording.MidSentence(string.IsNullOrWhiteSpace(name) ? FromAlias(alias) : name);
     }
 }

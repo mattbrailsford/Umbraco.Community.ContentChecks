@@ -1,8 +1,7 @@
 namespace Umbraco.Community.ContentChecks.Core.Markup;
 
 /// <summary>
-/// The outcome of fetching a content item's rendered markup, per
-/// docs/markup-checks-exploration.md §9.2. A provider failure (no route, fetch error, a non-2xx
+/// The outcome of fetching a content item's rendered markup. A provider failure (no route, fetch error, a non-2xx
 /// response) maps onto <c>ContentCheckStatus.NotEvaluated</c>/<c>ContentCheckNotEvaluatedReason.Error</c>
 /// wherever a markup check consumes this -- the same existing machinery every other check
 /// failure already uses, not a new mechanism.

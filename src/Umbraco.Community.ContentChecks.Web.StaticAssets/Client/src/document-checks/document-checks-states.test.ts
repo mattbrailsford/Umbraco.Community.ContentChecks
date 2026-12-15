@@ -8,10 +8,7 @@ import { UMB_CURRENT_USER_CONTEXT } from "@umbraco-cms/backoffice/current-user";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UMB_NOTIFICATION_CONTEXT } from "@umbraco-cms/backoffice/notification";
 import { UmbBasicState } from "@umbraco-cms/backoffice/observable-api";
-import {
-    CcDocumentChecksBadgeWorkspaceContext,
-    type CheckSummaryStatus,
-} from "./document-checks-badge.workspace-context.js";
+import { CcDocumentChecksWorkspaceContext, type CheckSummaryStatus } from "./document-checks.workspace-context.js";
 import type { CcCheckSummaryServerDataSource } from "./document-checks-summary.server.data-source.js";
 import { CcCheckRun, type RunDeps, type RunHub } from "./document-checks-run.js";
 import type { CheckSummary, CheckSummaryItem } from "./document-checks-summary.types.js";
@@ -108,7 +105,7 @@ class FakeHub implements RunHub {
 
 /** The context with its data source and run deps replaced, the way a test (not Umbraco) can. */
 function contextWith(host: UmbControllerHost, source: Pick<CcCheckSummaryServerDataSource, "read">, deps?: RunDeps) {
-    class TestContext extends CcDocumentChecksBadgeWorkspaceContext {
+    class TestContext extends CcDocumentChecksWorkspaceContext {
         protected override _createDataSource() {
             return source;
         }

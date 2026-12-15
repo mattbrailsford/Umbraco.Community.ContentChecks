@@ -5,11 +5,8 @@ import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document
 import { UMB_ENTITY_CONTEXT } from "@umbraco-cms/backoffice/entity";
 import { UMB_CURRENT_USER_CONTEXT } from "@umbraco-cms/backoffice/current-user";
 import { CONTENT_CHECKS_SECTION_ALIAS } from "../section/constants.js";
-import { CC_DOCUMENT_CHECKS_BADGE_CONTEXT } from "./document-checks-badge.context-token.js";
-import type {
-    CcDocumentChecksBadgeWorkspaceContext,
-    CheckSummaryStatus,
-} from "./document-checks-badge.workspace-context.js";
+import { CC_DOCUMENT_CHECKS_CONTEXT } from "./document-checks.context-token.js";
+import type { CcDocumentChecksWorkspaceContext, CheckSummaryStatus } from "./document-checks.workspace-context.js";
 import { cardStateOf, showsLastResults } from "./document-checks-card-state.js";
 import type { RunProgress } from "./document-checks-run.js";
 import type { CheckSummary } from "./document-checks-summary.types.js";
@@ -22,7 +19,7 @@ import "./components/checks-status-card.element.js";
 
 /**
  * The Checks tab: a status card, and under it the last results (Must fix, Suggestions, the foot)
- * when there are some. What the card says comes from the check summary and the run the badge
+ * when there are some. What the card says comes from the check summary and the run the document checks
  * context owns (this view starts a run and observes it); the card's states are picked in `cardStateOf`.
  */
 @customElement("cc-document-checks-workspace-view")
@@ -30,7 +27,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     @state()
     private _contentKey?: string;
 
-    /** The check summary the view is drawn from. Owned by the badge context. */
+    /** The check summary the view is drawn from. Owned by the document checks context. */
     @state()
     private _summary?: CheckSummary;
 
@@ -63,7 +60,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     private _now = Date.now();
 
     #clockTimer?: ReturnType<typeof setInterval>;
-    #badgeContext?: CcDocumentChecksBadgeWorkspaceContext;
+    #checksContext?: CcDocumentChecksWorkspaceContext;
     #documentContext?: typeof UMB_DOCUMENT_WORKSPACE_CONTEXT.TYPE;
 
     constructor() {
@@ -102,8 +99,8 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                 "_observeCurrentUser",
             );
         });
-        this.consumeContext(CC_DOCUMENT_CHECKS_BADGE_CONTEXT, (context) => {
-            this.#badgeContext = context;
+        this.consumeContext(CC_DOCUMENT_CHECKS_CONTEXT, (context) => {
+            this.#checksContext = context;
             this.observe(
                 context?.summary,
                 (summary) => {
@@ -150,11 +147,11 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     }
 
     #onRun() {
-        void this.#badgeContext?.startRun();
+        void this.#checksContext?.startRun();
     }
 
     #onTryAgain() {
-        void this.#badgeContext?.refresh();
+        void this.#checksContext?.refresh();
     }
 
     #onToggleDetails() {

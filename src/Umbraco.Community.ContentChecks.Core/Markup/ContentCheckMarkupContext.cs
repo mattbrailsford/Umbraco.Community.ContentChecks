@@ -13,7 +13,7 @@ public sealed class ContentCheckMarkupContext
 {
     /// <summary>
     /// The content the markup was fetched for. Always the root content item — a markup check
-    /// never runs against a nested element instance (docs/markup-checks-exploration.md §5).
+    /// never runs against a nested element instance.
     /// </summary>
     public required IContentCheckSnapshot Content { get; init; }
 
@@ -38,9 +38,8 @@ public sealed class ContentCheckMarkupContext
     /// <summary>
     /// The parsed <see cref="Markup"/>, built at most once per check run and shared across every
     /// markup check in it — the same "fetch once per run" principle
-    /// <see cref="Checks.ContentCheckRunner"/> already applies to the raw HTTP fetch itself
-    /// (docs/markup-checks-exploration.md §4.2), extended one level up so two structural checks
-    /// in the same run don't each re-parse the same HTML. Only actually parses on first access
+    /// <see cref="Checks.ContentCheckRunner"/> already applies to the raw HTTP fetch itself,
+    /// extended one level up so two structural checks in the same run don't each re-parse the same HTML. Only actually parses on first access
     /// (via <see cref="GetDocumentAsync"/>) — a check that never looks at page structure (a raw
     /// regex check, an AI-judged check wanting plain text) never pays the parse cost at all.
     /// </summary>

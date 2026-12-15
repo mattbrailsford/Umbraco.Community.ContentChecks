@@ -2,7 +2,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
 /// The outcome of resolving Guard, for one publishing user, against a content item's stored
-/// check report — see docs/guard-spec.md's "How the two combine" section.
+/// check report.
 /// </summary>
 public sealed class ContentCheckPublishGateResult
 {
