@@ -69,7 +69,11 @@ test("an admin opens the details table from Show details on the Checks tab", asy
     await foot.getByRole("button", { name: "Show details" }).click();
 
     const details = view.locator("cc-checks-details");
-    await expect(details.locator("uui-table-head-cell")).toHaveText(["Check", "Where", "Level", "Result"]);
+    // Passed rows are folded: if every check passed there is only the toggle, so open it first.
+    const toggle = details.locator("button.toggle");
+    await expect(details.locator("uui-table").or(toggle).first()).toBeVisible();
+    if ((await details.locator("uui-table").count()) === 0) await toggle.click();
+    await expect(details.locator("uui-table-head-cell")).toHaveText(["Result", "Level", "Check", "Where"]);
     await expect(details.locator("uui-table-row").first()).toBeVisible();
     await expect(details.locator("uui-box")).toHaveCount(0);
 });

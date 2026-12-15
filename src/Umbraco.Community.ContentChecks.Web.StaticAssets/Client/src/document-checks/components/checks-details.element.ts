@@ -14,6 +14,26 @@ const STATUS_TAGS: Record<
     NotEvaluated: { color: "default", label: "Not checked" },
 };
 
+/** Fail first, then Warn, then what couldn't be checked, then Pass. */
+const STATUS_ORDER: Record<CheckResultRow["status"], number> = {
+    Fail: 0,
+    Warn: 1,
+    NotEvaluated: 2,
+    NotApplicable: 2,
+    Pass: 3,
+};
+
+const LEVEL_ORDER: Record<string, number> = { Mandatory: 0, Recommended: 1, Optional: 2 };
+
+/** By status, then level. The sort is stable, so rows that tie stay in page order. */
+function sortRows(rows: CheckResultRow[]): CheckResultRow[] {
+    return [...rows].sort(
+        (a, b) =>
+            STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
+            (LEVEL_ORDER[a.level] ?? 3) - (LEVEL_ORDER[b.level] ?? 3),
+    );
+}
+
 /** Reads a document's results. A test swaps this for a fake. */
 export interface CheckResultsSource {
     read(contentKey: string): Promise<{ data?: CheckResultRow[]; error?: unknown }>;
@@ -21,7 +41,7 @@ export interface CheckResultsSource {
 
 /**
  * The admin details table: every result the last run stored, as the results endpoint reports them.
- * It sits straight on the page, with no box or heading. Reads again when `checkedAtUtc` changes, so
+ * Failures come first and passed checks are folded behind a toggle. It sits straight on the page, with no box or heading. Reads again when `checkedAtUtc` changes, so
  * a new run shows up while it is open.
  */
 @customElement("cc-checks-details")
@@ -42,6 +62,9 @@ export class CcChecksDetailsElement extends UmbLitElement {
 
     @state()
     private _failed = false;
+
+    @state()
+    private _showPassed = false;
 
     #loadId = 0;
 
@@ -69,33 +92,64 @@ export class CcChecksDetailsElement extends UmbLitElement {
 
         if (this._rows.length === 0) return html`<p class="note">No results to show.</p>`;
 
+        const sorted = sortRows(this._rows);
+        const passed = sorted.filter((row) => row.status === "Pass");
+        const shown = this._showPassed ? sorted : sorted.filter((row) => row.status !== "Pass");
+
         return html`
-            <uui-table class="cc-details" aria-label="Every check that ran">
-                <uui-table-head>
-                    <uui-table-head-cell>Check</uui-table-head-cell>
-                    <uui-table-head-cell>Where</uui-table-head-cell>
-                    <uui-table-head-cell>Level</uui-table-head-cell>
-                    <uui-table-head-cell>Result</uui-table-head-cell>
-                </uui-table-head>
-                ${this._rows.map((row) => this.#renderRow(row))}
-            </uui-table>
+            ${
+                shown.length > 0
+                    ? html`<uui-table class="cc-details" aria-label="Check results">
+                          <uui-table-head>
+                              <uui-table-head-cell>Result</uui-table-head-cell>
+                              <uui-table-head-cell class="level-cell">Level</uui-table-head-cell>
+                              <uui-table-head-cell>Check</uui-table-head-cell>
+                              <uui-table-head-cell>Where</uui-table-head-cell>
+                          </uui-table-head>
+                          ${shown.map((row) => this.#renderRow(row))}
+                      </uui-table>`
+                    : nothing
+            }
+            ${passed.length > 0 ? this.#renderToggle(passed.length) : nothing}
         `;
+    }
+
+    #renderToggle(count: number) {
+        const noun = count === 1 ? "passed check" : "passed checks";
+        return html`<button
+            type="button"
+            class="toggle"
+            aria-expanded=${this._showPassed ? "true" : "false"}
+            @click=${() => (this._showPassed = !this._showPassed)}>
+            ${this._showPassed ? `Hide ${noun}` : `Show ${count} ${noun}`}
+        </button>`;
+    }
+
+    /** Mandatory is a solid tag, Recommended an outlined one, anything else plain grey text. */
+    #renderLevel(level: string) {
+        const label = `Level: ${level}`;
+        if (level === "Mandatory")
+            return html`<uui-tag class="level" look="primary" aria-label=${label}>${level}</uui-tag>`;
+        if (level === "Recommended")
+            return html`<uui-tag class="level" look="outline" aria-label=${label}>${level}</uui-tag>`;
+        return html`<span class="level plain" aria-label=${label}>${level}</span>`;
     }
 
     #renderRow(row: CheckResultRow) {
         const tag = STATUS_TAGS[row.status];
-        const context = [row.policyName, row.checkName].filter(Boolean).join(" · ");
+        const typeLine = [row.checkName ? row.checkType : "", row.policyName].filter(Boolean).join(" · ");
         return html`
             <uui-table-row>
-                <uui-table-cell
-                    >${row.checkType}${context ? html`<div class="meta">${context}</div>` : nothing}</uui-table-cell
-                >
-                <uui-table-cell>${row.where}</uui-table-cell>
-                <uui-table-cell>${row.level}</uui-table-cell>
                 <uui-table-cell
                     ><uui-tag color=${tag.color} look="secondary">${tag.label}</uui-tag>
                     <div class="meta">${row.message}</div></uui-table-cell
                 >
+                <uui-table-cell class="level-cell">${this.#renderLevel(row.level)}</uui-table-cell>
+                <uui-table-cell>
+                    <div class="name">${row.checkName || row.checkType}</div>
+                    ${typeLine ? html`<div class="meta">${typeLine}</div>` : nothing}
+                </uui-table-cell>
+                <uui-table-cell>${row.where}</uui-table-cell>
             </uui-table-row>
         `;
     }
@@ -111,6 +165,34 @@ export class CcChecksDetailsElement extends UmbLitElement {
         }
         .meta {
             margin-top: var(--uui-size-space-1);
+        }
+        .level {
+            font-size: var(--uui-type-small-size);
+        }
+        .level.plain {
+            color: var(--uui-color-text-alt);
+        }
+        .level-cell {
+            width: 1%;
+            white-space: nowrap;
+        }
+        .toggle {
+            margin-top: var(--uui-size-space-3);
+            padding: var(--uui-size-space-1) 0;
+            border: 0;
+            background: none;
+            color: var(--uui-color-interactive);
+            font: inherit;
+            font-size: var(--uui-type-small-size);
+            cursor: pointer;
+        }
+        .toggle:hover {
+            color: var(--uui-color-interactive-emphasis);
+            text-decoration: underline;
+        }
+        .toggle:focus-visible {
+            outline: 2px solid var(--uui-color-focus);
+            outline-offset: 2px;
         }
     `;
 }

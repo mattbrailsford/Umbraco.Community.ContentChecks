@@ -1,4 +1,5 @@
 import { expect, fixture, html, waitUntil } from "@open-wc/testing";
+import { sendKeys } from "@web/test-runner-commands";
 import type { CheckSummaryItem, CheckSummaryStep } from "./document-checks-summary.types.js";
 import "./components/block-label.element.js";
 import "./components/checks-details.element.js";
@@ -542,30 +543,66 @@ describe("VIEW-4: the details table", () => {
     };
 
     describe("AC2: a table of every result", () => {
-        it("has the columns Check, Where, Level and Result", async () => {
+        it("has the columns Result, Level, Check and Where", async () => {
             const element = await draw({ data: rows });
             const heads = [...element.shadowRoot!.querySelectorAll("uui-table-head-cell")].map((c) => c.textContent);
-            expect(heads).to.deep.equal(["Check", "Where", "Level", "Result"]);
+            expect(heads).to.deep.equal(["Result", "Level", "Check", "Where"]);
         });
 
-        it("has a row per result with the check type, where, level, status and message", async () => {
+        it("has a row per result with the status and message first, then the level, the check and where", async () => {
             const element = await draw({ data: rows });
             const cells = [
-                ...element.shadowRoot!.querySelectorAll("uui-table-row")[1].querySelectorAll("uui-table-cell"),
+                ...element.shadowRoot!.querySelectorAll("uui-table-row")[0].querySelectorAll("uui-table-cell"),
             ].map((c) => c.textContent!.replace(/\s+/g, " ").trim());
             expect(cells).to.deep.equal([
+                "Fail Scored 0.12 against a threshold of 0.70.",
+                "Recommended",
                 "Rubric (AI-judged)",
                 "contentRows #2 › quote",
-                "Recommended",
-                "Fail Scored 0.12 against a threshold of 0.70.",
             ]);
         });
 
-        it("names the policy and check under the check type when it knows them", async () => {
-            const element = await draw({ data: rows });
-            const first = element.shadowRoot!.querySelector("uui-table-row uui-table-cell")!;
-            expect(first.textContent).to.contain("Required property");
-            expect(first.querySelector(".meta")!.textContent).to.equal("Home policy · title");
+        it("makes the configured name the main line and the check type the small line", async () => {
+            const element = await draw({ data: [{ ...rows[0], status: "Fail", checkName: "FAQ answer required" }] });
+            const cell = element.shadowRoot!.querySelectorAll("uui-table-cell")[2];
+            expect(cell.querySelector(".name")!.textContent).to.equal("FAQ answer required");
+            expect(cell.querySelector(".meta")!.textContent).to.equal("Required property · Home policy");
+        });
+
+        it("shows the check type alone as the main line when there is no configured name", async () => {
+            const element = await draw({ data: [rows[1]] });
+            const cell = element.shadowRoot!.querySelectorAll("uui-table-cell")[2];
+            expect(cell.querySelector(".name")!.textContent).to.equal("Rubric (AI-judged)");
+            expect(cell.querySelector(".meta")).to.equal(null);
+        });
+
+        const levelCell = async (level: string) => {
+            const element = await draw({ data: [{ ...rows[1], level }] });
+            const cells = element.shadowRoot!.querySelectorAll("uui-table-cell");
+            return { levelCell: cells[1], checkCell: cells[2] };
+        };
+
+        it("shows Mandatory as a solid tag in the Level column", async () => {
+            const { levelCell: cell } = await levelCell("Mandatory");
+            const tag = cell.querySelector("uui-tag.level")!;
+            expect(tag.getAttribute("look")).to.equal("primary");
+            expect(tag.textContent).to.equal("Mandatory");
+        });
+
+        it("shows Recommended as an outlined tag in the Level column", async () => {
+            const { levelCell: cell } = await levelCell("Recommended");
+            expect(cell.querySelector("uui-tag.level")!.getAttribute("look")).to.equal("outline");
+        });
+
+        it("shows Optional as plain grey text with no tag", async () => {
+            const { levelCell: cell } = await levelCell("Optional");
+            expect(cell.querySelector("uui-tag")).to.equal(null);
+            expect(cell.querySelector(".level.plain")!.textContent).to.equal("Optional");
+        });
+
+        it("puts no level tag in the check cell", async () => {
+            const { checkCell } = await levelCell("Mandatory");
+            expect(checkCell.querySelector("uui-tag")).to.equal(null);
         });
 
         it("says so when there are no results", async () => {
@@ -586,6 +623,125 @@ describe("VIEW-4: the details table", () => {
             const element = await draw({ data: rows });
             expect(element.shadowRoot!.querySelector("uui-box")).to.equal(null);
             expect(element.shadowRoot!.querySelector("h1, h2, h3, [slot=headline]")).to.equal(null);
+        });
+    });
+});
+
+describe("T16e: the details table puts the weight on failures", () => {
+    const row = (
+        status: CheckResultRow["status"],
+        level: string,
+        checkType: string,
+        checkName?: string,
+    ): CheckResultRow => ({ checkType, checkName, where: "Page", level, status, message: `${checkType} message` });
+
+    const draw = async (data: CheckResultRow[]) => {
+        const element = await fixture<CcChecksDetailsElement>(
+            html`<cc-checks-details
+                .contentKey=${"doc-1"}
+                .source=${{ read: async () => ({ data }) }}></cc-checks-details>`,
+        );
+        await waitUntil(() => element.shadowRoot!.querySelector("uui-table, .toggle"));
+        return element;
+    };
+    const names = (element: CcChecksDetailsElement) =>
+        [...element.shadowRoot!.querySelectorAll("uui-table-row")].map(
+            (r) => r.querySelectorAll("uui-table-cell")[2].querySelector(".name")!.textContent,
+        );
+    const toggle = (element: CcChecksDetailsElement) =>
+        element.shadowRoot!.querySelector<HTMLButtonElement>("button.toggle")!;
+
+    const mixed = [
+        row("Pass", "Mandatory", "P1"),
+        row("NotEvaluated", "Mandatory", "N1"),
+        row("Warn", "Optional", "W-opt"),
+        row("Fail", "Optional", "F-opt"),
+        row("Warn", "Mandatory", "W-man"),
+        row("Fail", "Recommended", "F-rec-z"),
+        row("Fail", "Mandatory", "F-man"),
+        row("Fail", "Recommended", "F-rec-a"),
+        row("Pass", "Optional", "P2"),
+    ];
+
+    describe("order", () => {
+        it("lists Fail, then Warn, then not checked; within each Mandatory, Recommended, Optional, then page order", async () => {
+            const element = await draw(mixed);
+            expect(names(element)).to.deep.equal(["F-man", "F-rec-z", "F-rec-a", "F-opt", "W-man", "W-opt", "N1"]);
+        });
+
+        it("puts a check that is not applicable with the couldn't-be-checked ones, and does not fold it", async () => {
+            const element = await draw([
+                row("Pass", "Mandatory", "P1"),
+                row("NotApplicable", "Mandatory", "NA"),
+                row("Warn", "Mandatory", "W"),
+            ]);
+            expect(names(element)).to.deep.equal(["W", "NA"]);
+            expect(toggle(element).textContent!.trim()).to.equal("Show 1 passed check");
+        });
+
+        it("sorts an unknown level after Optional", async () => {
+            const element = await draw([
+                row("Fail", "Custom", "F-custom"),
+                row("Fail", "Optional", "F-opt"),
+                row("Fail", "Mandatory", "F-man"),
+            ]);
+            expect(names(element)).to.deep.equal(["F-man", "F-opt", "F-custom"]);
+        });
+
+        it("labels each level for a screen reader", async () => {
+            const element = await draw([row("Fail", "Recommended", "F"), row("Fail", "Optional", "G")]);
+            const labels = [...element.shadowRoot!.querySelectorAll(".level")].map((l) => l.getAttribute("aria-label"));
+            expect(labels).to.deep.equal(["Level: Recommended", "Level: Optional"]);
+        });
+
+        it("puts passed checks last once they are shown", async () => {
+            const element = await draw(mixed);
+            toggle(element).click();
+            await element.updateComplete;
+            expect(names(element).slice(-2)).to.deep.equal(["P1", "P2"]);
+        });
+    });
+
+    describe("the fold", () => {
+        it("hides passed rows behind a 'Show N passed checks' button", async () => {
+            const element = await draw(mixed);
+            expect(toggle(element).textContent!.trim()).to.equal("Show 2 passed checks");
+            expect(toggle(element).getAttribute("aria-expanded")).to.equal("false");
+            expect(names(element)).to.not.include("P1");
+        });
+
+        it("opens on click, flips its text and sets aria-expanded", async () => {
+            const element = await draw(mixed);
+            toggle(element).click();
+            await element.updateComplete;
+            expect(toggle(element).textContent!.trim()).to.equal("Hide passed checks");
+            expect(toggle(element).getAttribute("aria-expanded")).to.equal("true");
+            expect(names(element)).to.include("P1");
+            toggle(element).click();
+            await element.updateComplete;
+            expect(names(element)).to.not.include("P1");
+        });
+
+        it("opens and closes from the keyboard with Enter and Space", async () => {
+            const element = await draw(mixed);
+            toggle(element).focus();
+            await sendKeys({ press: "Enter" });
+            await element.updateComplete;
+            expect(toggle(element).getAttribute("aria-expanded")).to.equal("true");
+            await sendKeys({ press: "Space" });
+            await element.updateComplete;
+            expect(toggle(element).getAttribute("aria-expanded")).to.equal("false");
+        });
+
+        it("draws no table and just the toggle when every check passed", async () => {
+            const element = await draw([row("Pass", "Mandatory", "P1")]);
+            expect(element.shadowRoot!.querySelector("uui-table")).to.equal(null);
+            expect(toggle(element).textContent!.trim()).to.equal("Show 1 passed check");
+        });
+
+        it("draws no toggle when nothing passed", async () => {
+            const element = await draw([row("Fail", "Mandatory", "F1")]);
+            expect(element.shadowRoot!.querySelector("button.toggle")).to.equal(null);
         });
     });
 });
