@@ -19,13 +19,20 @@ public class ContentCheckResolutionServiceTests
         FakeContentCheckPolicyService policyService,
         IEnumerable<IContentCheck> checks,
         IEnumerable<IContentCheckElementSource> elementSources,
-        Mock<IContentTypeService> contentTypeService)
-        => new(
+        Mock<IContentTypeService> contentTypeService,
+        string defaultCulture = "en-US")
+    {
+        var languageService = new Mock<ILanguageService>();
+        languageService.Setup(s => s.GetDefaultIsoCodeAsync()).ReturnsAsync(defaultCulture);
+
+        return new(
             policyService,
             new ContentCheckCollection(() => checks),
             new ContentCheckElementSourceCollection(() => elementSources),
             contentTypeService.Object,
-            new Mock<IEntityService>().Object);
+            new Mock<IEntityService>().Object,
+            languageService.Object);
+    }
 
     [Test]
     public async Task ResolveAsync_DirectMatch_ReturnsRootTargetWithItsChecks()
@@ -252,6 +259,23 @@ public class ContentCheckResolutionServiceTests
     }
 
     [Test]
+    public async Task ResolveAsync_CascadingMatch_ReadsTheDefaultLanguageWhenNoCultureIsRequestedAndItIsNotTheFirstStored()
+    {
+        var (service, content) = NestedVariantSetup(
+            nestedVariation: ContentVariation.Culture,
+            nestedValues:
+            [
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Culture = "da-DK", Value = "da-json" },
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Culture = "en-US", Value = "en-json" },
+            ],
+            defaultCulture: "en-US");
+
+        var targets = await service.ResolveAsync(content.Object);
+
+        Assert.That(targets.Select(t => t.Snapshot.ContentTypeAlias), Is.EqualTo(new[] { "testimonial", "english" }));
+    }
+
+    [Test]
     public async Task ResolveAsync_CascadingMatch_ReadsAnInvariantNestedBlockPropertyWhenACultureIsRequested()
     {
         var (service, content) = NestedVariantSetup(
@@ -285,7 +309,7 @@ public class ContentCheckResolutionServiceTests
     // A testimonial block whose "nested" block list holds one value per culture/segment, each
     // holding a different element ("english" or "danish") with its own policy.
     private static (ContentCheckResolutionService Service, Mock<IContent> Content) NestedVariantSetup(
-        ContentVariation nestedVariation, IReadOnlyList<ContentCheckElementPropertyValue> nestedValues)
+        ContentVariation nestedVariation, IReadOnlyList<ContentCheckElementPropertyValue> nestedValues, string defaultCulture = "en-US")
     {
         var pageKey = Guid.NewGuid();
         var testimonialKey = Guid.NewGuid();
@@ -327,7 +351,7 @@ public class ContentCheckResolutionServiceTests
             });
         }
 
-        var service = CreateService(policyService, [check], [elementSource], contentTypeService);
+        var service = CreateService(policyService, [check], [elementSource], contentTypeService, defaultCulture);
         var content = ContentTestFactory.Content(pageKey, properties: [ContentTestFactory.Property(rootPropertyType.Object)]);
         content.SetupGetValue("content", "root-json");
         return (service, content);

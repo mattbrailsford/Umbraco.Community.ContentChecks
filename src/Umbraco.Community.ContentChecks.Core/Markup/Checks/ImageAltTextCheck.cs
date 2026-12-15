@@ -52,6 +52,10 @@ public sealed class ImageAltTextCheck : MarkupContentCheckBase<ImageAltTextCheck
     }
 
     /// <inheritdoc />
+    protected override string? DescribeDefaultInstruction(ImageAltTextCheckConfig config)
+        => "Give each image a description for people who can't see it";
+
+    /// <inheritdoc />
     protected override async Task<ContentCheckResult> EvaluateAsync(
         ContentCheckMarkupContext context,
         ImageAltTextCheckConfig config,

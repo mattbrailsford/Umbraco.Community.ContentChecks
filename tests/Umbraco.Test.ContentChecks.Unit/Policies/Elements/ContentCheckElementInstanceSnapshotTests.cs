@@ -65,10 +65,11 @@ public class ContentCheckElementInstanceSnapshotTests
                 Values =
                 [
                     new ContentCheckElementPropertyValue { Alias = "shared", Value = "shared value" },
+                    new ContentCheckElementPropertyValue { Alias = "title", Culture = "da-DK", Value = "danish title" },
                     new ContentCheckElementPropertyValue { Alias = "title", Culture = "en-US", Value = "english title" },
                 ],
             };
-            _snapshot = new ContentCheckElementInstanceSnapshot(instance, 1, elementType.Object);
+            _snapshot = new ContentCheckElementInstanceSnapshot(instance, 1, elementType.Object, "en-US");
         }
 
         [Test]
@@ -80,12 +81,12 @@ public class ContentCheckElementInstanceSnapshotTests
             => Assert.That(_snapshot.GetValue<string>("title", "en-US"), Is.EqualTo("english title"));
 
         [Test]
-        public void TheVariantFieldFallsBackToItsStoredCultureWhenNoCultureIsGiven()
+        public void TheVariantFieldFallsBackToTheDefaultLanguageWhenNoCultureIsGiven()
             => Assert.That(_snapshot.GetValue<string>("title"), Is.EqualTo("english title"));
 
         [Test]
         public void TheVariantFieldIsEmptyInAnotherCulture()
-            => Assert.That(_snapshot.GetValue<string>("title", "da-DK"), Is.Null);
+            => Assert.That(_snapshot.GetValue<string>("title", "sv-SE"), Is.Null);
     }
 
     [TestFixture]

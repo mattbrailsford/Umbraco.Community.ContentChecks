@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Umbraco.AI.Core.Tools;
 using Umbraco.Cms.Core.Security;
-using Umbraco.Community.ContentChecks.AI.Checks;
 using Umbraco.Community.ContentChecks.Core;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
@@ -18,17 +17,22 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
 {
     private readonly IContentCheckPolicyService _policyService;
     private readonly IBackOfficeSecurityAccessor _backOfficeSecurityAccessor;
+    private readonly ContentCheckCollection _checks;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ListContentCheckPoliciesTool"/> class.
     /// </summary>
     /// <param name="policyService">Reads the configured policies.</param>
     /// <param name="backOfficeSecurityAccessor">Gives the calling backoffice user, for the section check.</param>
+    /// <param name="checks">The registered check types, which state their own default instruction.</param>
     public ListContentCheckPoliciesTool(
-        IContentCheckPolicyService policyService, IBackOfficeSecurityAccessor backOfficeSecurityAccessor)
+        IContentCheckPolicyService policyService,
+        IBackOfficeSecurityAccessor backOfficeSecurityAccessor,
+        ContentCheckCollection checks)
     {
         _policyService = policyService;
         _backOfficeSecurityAccessor = backOfficeSecurityAccessor;
+        _checks = checks;
     }
 
     /// <inheritdoc />
@@ -74,12 +78,11 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
     /// The instruction an editor gets when this check fails: the configured one, or for a check that
     /// words a default itself, that default text.
     /// </summary>
-    /// <param name="checkTypeAlias">The check's type alias.</param>
+    /// <param name="checkType">The check type, or <c>null</c> when its alias isn't registered.</param>
     /// <param name="config">The check's config.</param>
     /// <returns>The instruction, or <c>null</c> when the check words its own at run time.</returns>
-    internal static string? InstructionFor(string checkTypeAlias, ContentCheckConfig config)
-        => ReadInstruction(config)
-            ?? (checkTypeAlias == RubricContentCheck.CheckAlias ? RubricContentCheck.DefaultInstruction : null);
+    internal static string? InstructionFor(IContentCheck? checkType, ContentCheckConfig config)
+        => ReadInstruction(config) ?? checkType?.GetDefaultInstruction(config);
 
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(CancellationToken cancellationToken = default)
@@ -106,7 +109,7 @@ public sealed class ListContentCheckPoliciesTool : AIToolBase
                         CheckTypeAlias: check.CheckTypeAlias,
                         Name: check.Name,
                         RequirementLevel: check.RequirementLevel.ToString(),
-                        Instruction: InstructionFor(check.CheckTypeAlias, check.Config)))
+                        Instruction: InstructionFor(_checks.GetByAlias(check.CheckTypeAlias), check.Config)))
                     .ToList()))
             .ToList();
     }

@@ -108,6 +108,10 @@ public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentC
         => _decisionService = decisionService;
 
     /// <inheritdoc />
+    protected override string? DescribeDefaultInstruction(RubricContentCheckConfig config)
+        => string.IsNullOrWhiteSpace(config.Instruction) ? DefaultInstruction : config.Instruction;
+
+    /// <inheritdoc />
     protected override async Task<ContentCheckResult> EvaluateAsync(
         ContentCheckContext context,
         RubricContentCheckConfig config,

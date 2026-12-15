@@ -86,6 +86,7 @@ public static class ContentChecksWebBuilderExtensions
         builder.Services.AddSingleton<IContentCheckRunTracker, ContentCheckRunTracker>();
         builder.Services.AddSingleton<IContentCheckRunQueue, ContentCheckRunQueue>();
         builder.Services.AddSingleton<IContentCheckRunNotifier, ContentCheckRunNotifier>();
+        builder.Services.AddScoped<ContentCheckItemEvaluator>();
         builder.Services.AddHostedService<ContentCheckRunBackgroundService>();
 
         // SignalR's hub protocol has its own JSON serializer, entirely separate from the named

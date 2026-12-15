@@ -14,7 +14,8 @@ namespace Umbraco.Community.ContentChecks.Core.Policies.Elements;
 internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapshot
 {
     private readonly ContentCheckElementInstance _instance;
-    private readonly IContentTypeComposition? _elementType;
+    private readonly string? _defaultCulture;
+    private readonly Lazy<IReadOnlyDictionary<string, IPropertyType>> _propertyTypes;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckElementInstanceSnapshot"/> class.
@@ -23,11 +24,17 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// <param name="rootVersionId">The root content item's own version id, for reporting.</param>
     /// <param name="elementType">The instance's element type, for property display names. Already
     /// loaded once per type by the resolution pass, so it is never fetched per block.</param>
+    /// <param name="defaultCulture">The default language's ISO code, read for a culture-variant property
+    /// when no culture is requested.</param>
     public ContentCheckElementInstanceSnapshot(
-        ContentCheckElementInstance instance, int? rootVersionId, IContentTypeComposition? elementType = null)
+        ContentCheckElementInstance instance,
+        int? rootVersionId,
+        IContentTypeComposition? elementType = null,
+        string? defaultCulture = null)
     {
         _instance = instance;
-        _elementType = elementType;
+        _defaultCulture = defaultCulture;
+        _propertyTypes = new Lazy<IReadOnlyDictionary<string, IPropertyType>>(() => IndexPropertyTypes(elementType));
         VersionId = rootVersionId;
     }
 
@@ -58,19 +65,18 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
 
     /// <inheritdoc />
     public string? GetPropertyName(string alias)
-        => _elementType?.CompositionPropertyTypes
-            .FirstOrDefault(t => string.Equals(t.Alias, alias, StringComparison.OrdinalIgnoreCase))?.Name;
+        => _propertyTypes.Value.TryGetValue(alias, out var propertyType) ? propertyType.Name : null;
 
     /// <inheritdoc />
     public TValue? GetValue<TValue>(string alias, string? culture = null, string? segment = null)
     {
-        var propertyType = _elementType?.CompositionPropertyTypes
-            .FirstOrDefault(t => string.Equals(t.Alias, alias, StringComparison.OrdinalIgnoreCase));
+        _propertyTypes.Value.TryGetValue(alias, out var propertyType);
         var match = SelectValue(
             _instance.Values.Where(v => string.Equals(v.Alias, alias, StringComparison.OrdinalIgnoreCase)),
             propertyType,
             culture,
-            segment);
+            segment,
+            _defaultCulture);
 
         return match?.Value is TValue typed ? typed : default;
     }
@@ -78,17 +84,21 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// <summary>
     /// Picks the one stored value of a property for the requested culture/segment, narrowing both
     /// by the property's variance (null when it is invariant). When no culture is requested but the
-    /// property varies by culture, Umbraco stores the value under the default culture, so the first
-    /// culture's value (ordered by culture) is taken. With an unknown property type, falls back to
-    /// the invariant value.
+    /// property varies by culture, the default language's value is taken. With an unknown property
+    /// type, falls back to the invariant value.
     /// </summary>
     /// <param name="values">The stored values of one property alias.</param>
     /// <param name="propertyType">The property's type, or null when unknown.</param>
     /// <param name="culture">The requested culture, or null.</param>
     /// <param name="segment">The requested segment, or null.</param>
+    /// <param name="defaultCulture">The default language's ISO code, or null when unknown.</param>
     /// <returns>The matching value, or null.</returns>
     internal static ContentCheckElementPropertyValue? SelectValue(
-        IEnumerable<ContentCheckElementPropertyValue> values, IPropertyType? propertyType, string? culture, string? segment)
+        IEnumerable<ContentCheckElementPropertyValue> values,
+        IPropertyType? propertyType,
+        string? culture,
+        string? segment,
+        string? defaultCulture = null)
     {
         var all = values.ToList();
         if (propertyType is null)
@@ -100,14 +110,34 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
         var wantedCulture = propertyType.VariesByCulture() ? culture : null;
         var wantedSegment = propertyType.VariesBySegment() ? segment : null;
         var match = all.FirstOrDefault(v => v.Culture == wantedCulture && v.Segment == wantedSegment);
-        if (match is null && propertyType.VariesByCulture() && culture is null)
+        if (match is null && propertyType.VariesByCulture() && culture is null && defaultCulture is not null)
         {
-            match = all
-                .Where(v => v.Segment == wantedSegment)
-                .OrderBy(v => v.Culture, StringComparer.Ordinal)
-                .FirstOrDefault();
+            match = all.FirstOrDefault(v =>
+                v.Segment == wantedSegment && string.Equals(v.Culture, defaultCulture, StringComparison.OrdinalIgnoreCase));
         }
 
         return match;
+    }
+
+    /// <summary>
+    /// Indexes an element type's property types by alias (case-insensitive), so a lookup per value
+    /// doesn't rescan the composition's property types each time.
+    /// </summary>
+    /// <param name="elementType">The element type, or null when it couldn't be loaded.</param>
+    /// <returns>The property types by alias; empty when there is no element type.</returns>
+    internal static IReadOnlyDictionary<string, IPropertyType> IndexPropertyTypes(IContentTypeComposition? elementType)
+    {
+        var index = new Dictionary<string, IPropertyType>(StringComparer.OrdinalIgnoreCase);
+        if (elementType is null)
+        {
+            return index;
+        }
+
+        foreach (var propertyType in elementType.CompositionPropertyTypes)
+        {
+            index.TryAdd(propertyType.Alias, propertyType);
+        }
+
+        return index;
     }
 }

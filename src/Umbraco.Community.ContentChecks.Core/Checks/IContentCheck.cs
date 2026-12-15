@@ -50,4 +50,13 @@ public interface IContentCheck : IDiscoverable
     /// </summary>
     /// <returns>The schema, or <c>null</c> if the check takes no configuration.</returns>
     ContentCheckConfigSchema? GetConfigSchema();
+
+    /// <summary>
+    /// The instruction an editor gets when this check fails and the config states none, for a check
+    /// that words its instruction itself. Lets a caller show what will be asked without running the
+    /// check.
+    /// </summary>
+    /// <param name="config">The check's config.</param>
+    /// <returns>The default instruction, or <c>null</c> when the check words its own at run time.</returns>
+    string? GetDefaultInstruction(ContentCheckConfig config) => null;
 }

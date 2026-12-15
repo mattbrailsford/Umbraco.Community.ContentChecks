@@ -67,6 +67,34 @@ public abstract class ContentCheckMetadataBase<TConfig> : IContentCheck
     /// <inheritdoc />
     public ContentCheckConfigSchema? GetConfigSchema() => _configSchema.Value;
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// A config that fails validation (a half-filled one a list screen or tool is still showing)
+    /// reads as the defaulted config instead, so listing instructions never throws.
+    /// </remarks>
+    public string? GetDefaultInstruction(ContentCheckConfig config)
+    {
+        TConfig? resolved;
+        try
+        {
+            resolved = ResolveConfig(config);
+        }
+        catch (InvalidOperationException)
+        {
+            resolved = default;
+        }
+
+        return DescribeDefaultInstruction(resolved ?? CreateDefaultConfig());
+    }
+
+    /// <summary>
+    /// The instruction this check gives when it fails and the config states none. Override to state
+    /// it; the default is none, for a check that words its instruction only at run time.
+    /// </summary>
+    /// <param name="config">The check's resolved, typed configuration.</param>
+    /// <returns>The default instruction, or <c>null</c>.</returns>
+    protected virtual string? DescribeDefaultInstruction(TConfig config) => null;
+
     /// <summary>
     /// Resolves the strongly-typed check configuration from the supplied <see cref="ContentCheckConfig"/>,
     /// validating it against the schema through the config resolver.

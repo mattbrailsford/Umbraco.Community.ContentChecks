@@ -198,7 +198,7 @@ public class AgentToolAuthorizationTests
             accessor.SetupGet(a => a.BackOfficeSecurity).Returns(security.Object);
         }
 
-        return new ListContentCheckPoliciesTool(_policies.Object, accessor.Object);
+        return new ListContentCheckPoliciesTool(_policies.Object, accessor.Object, new ContentCheckCollection(() => []));
     }
 
     [Test]

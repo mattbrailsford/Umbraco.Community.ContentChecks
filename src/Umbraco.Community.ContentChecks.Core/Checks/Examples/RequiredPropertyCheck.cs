@@ -44,6 +44,10 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
     }
 
     /// <inheritdoc />
+    protected override string? DescribeDefaultInstruction(RequiredPropertyCheckConfig config)
+        => string.IsNullOrEmpty(config.PropertyAlias) ? null : $"Add {EnglishWording.WithArticle(config.PropertyAlias)}";
+
+    /// <inheritdoc />
     protected override Task<ContentCheckResult> EvaluateAsync(
         ContentCheckContext context,
         RequiredPropertyCheckConfig config,

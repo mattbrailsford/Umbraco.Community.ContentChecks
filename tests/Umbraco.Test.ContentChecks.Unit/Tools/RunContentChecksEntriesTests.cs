@@ -1,10 +1,16 @@
+#pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental.
 using System.Text.Json;
 using Moq;
 using NUnit.Framework;
+using Umbraco.AI.Core.Decision;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Community.ContentChecks.AI.Checks;
 using Umbraco.Community.ContentChecks.AI.Tools;
 using Umbraco.Community.ContentChecks.Core.Checks;
+using Umbraco.Community.ContentChecks.Core.Checks.Examples;
+using Umbraco.Community.ContentChecks.Core.Config;
+using Umbraco.Community.ContentChecks.Core.Markup.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
 using Umbraco.Community.ContentChecks.Tests.Unit.Summary;
@@ -232,16 +238,39 @@ public class RunContentChecksEntriesTests
     }
 
     [Test]
-    public void List_Tool_Falls_Back_To_The_Rubric_Checks_Default_Instruction()
+    public void List_Tool_Shows_The_Configured_Instruction_Over_The_Checks_Default()
     {
-        var unset = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { rubric = "Be kind" }) };
         var set = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { instruction = "Rewrite it" }) };
+
+        Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<RequiredPropertyCheck>(), set), Is.EqualTo("Rewrite it"));
+    }
+
+    [Test]
+    public void List_Tool_Shows_Each_Checks_Own_Default_Instruction()
+    {
+        var rubric = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { rubric = "Be kind" }) };
+        var required = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { propertyAlias = "metaDescription" }) };
+        var none = new ContentCheckConfig();
 
         Assert.Multiple(() =>
         {
-            Assert.That(ListContentCheckPoliciesTool.InstructionFor("rubric", unset), Is.EqualTo("Rewrite this to meet the rubric below."));
-            Assert.That(ListContentCheckPoliciesTool.InstructionFor("rubric", set), Is.EqualTo("Rewrite it"));
-            Assert.That(ListContentCheckPoliciesTool.InstructionFor("required-property", unset), Is.Null, "that check words its own instruction at run time");
+            Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<RubricContentCheck>(), rubric), Is.EqualTo("Rewrite this to meet the rubric below."));
+            Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<RequiredPropertyCheck>(), required), Is.EqualTo("Add a metaDescription"));
+            Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<H1HeadingCheck>(), none), Is.EqualTo("Add one main heading to the page"));
+            Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<ImageAltTextCheck>(), none), Is.EqualTo("Give each image a description for people who can't see it"));
         });
+    }
+
+    [Test]
+    public void List_Tool_Shows_No_Instruction_For_An_Unregistered_Check()
+        => Assert.That(ListContentCheckPoliciesTool.InstructionFor(null, new ContentCheckConfig()), Is.Null);
+
+    private static IContentCheck Check<T>()
+        where T : IContentCheck
+    {
+        var infrastructure = new ContentCheckInfrastructure(new ContentCheckConfigSchemaBuilder(), new ContentCheckConfigResolver());
+        return typeof(T) == typeof(RubricContentCheck)
+            ? new RubricContentCheck(Mock.Of<IAIDecisionService>(), infrastructure)
+            : (IContentCheck)Activator.CreateInstance(typeof(T), infrastructure)!;
     }
 }
