@@ -135,7 +135,10 @@ const summaryOf = (overrides: Partial<CheckSummary> = {}): CheckSummary => ({
     passedCount: 0,
     notEvaluatedCount: 0,
     skippedCount: 0,
+    skippedMandatoryCount: 0,
     blocksPublish: false,
+    blocksPublishFromSkipped: false,
+    blocksPublishFromNotEvaluated: false,
     totalCount: 0,
     ...overrides,
 });
@@ -765,6 +768,21 @@ describe("VIEW-4: checks skipped because a blocking check failed", () => {
             "5 other checks look good",
             "3 more checks will run once the must-fix items are fixed.",
         ]);
+    });
+
+    it("names the must-fix ones and says publishing is blocked when the summary says skipped checks are the cause", async () => {
+        const { view } = await open(
+            withFailures({
+                skippedCount: 2,
+                skippedMandatoryCount: 1,
+                blocksPublish: true,
+                blocksPublishFromSkipped: true,
+            }),
+        );
+        await settle(view);
+        expect(footText(view)).to.include(
+            "2 more checks, 1 of them must-fix, will run once the must-fix items are fixed. Publishing is blocked until these can be checked.",
+        );
     });
 
     it("has no Try again button for them", async () => {

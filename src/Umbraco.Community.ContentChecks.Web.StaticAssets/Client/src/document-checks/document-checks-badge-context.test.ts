@@ -37,7 +37,10 @@ const summary = (passedCount: number): CheckSummary => ({
     passedCount,
     notEvaluatedCount: 0,
     skippedCount: 0,
+    skippedMandatoryCount: 0,
     blocksPublish: false,
+    blocksPublishFromSkipped: false,
+    blocksPublishFromNotEvaluated: false,
     totalCount: passedCount,
 });
 

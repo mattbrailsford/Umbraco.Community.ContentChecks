@@ -216,7 +216,9 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                                   .passedCount=${foot.passedCount}
                                   .notEvaluatedCount=${foot.notEvaluatedCount}
                                   .skippedCount=${foot.skippedCount}
-                                  ?blocksPublish=${foot.blocksPublish}
+                                  .skippedMandatoryCount=${foot.skippedMandatoryCount}
+                                  ?blocksPublishFromSkipped=${foot.blocksPublishFromSkipped}
+                                  ?blocksPublishFromNotEvaluated=${foot.blocksPublishFromNotEvaluated}
                                   ?allPassed=${cardState === "allPassed"}
                                   ?canShowDetails=${this._canShowDetails}
                                   ?detailsOpen=${this._detailsOpen}

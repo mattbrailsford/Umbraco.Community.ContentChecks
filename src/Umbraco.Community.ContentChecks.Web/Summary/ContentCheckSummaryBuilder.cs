@@ -74,10 +74,13 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
         if (matched.Count == 0)
         {
+            var (neverSkipped, neverNotEvaluated) = await BlocksPublishAsync(content, targets, matched, currentStamp, currentUserKey, cancellationToken);
             return new CheckSummary
             {
                 State = CheckSummaryState.NeverChecked,
-                BlocksPublish = await BlocksPublishAsync(content, targets, matched, currentStamp, currentUserKey, cancellationToken),
+                BlocksPublish = neverSkipped || neverNotEvaluated,
+                BlocksPublishFromSkipped = neverSkipped,
+                BlocksPublishFromNotEvaluated = neverNotEvaluated,
             };
         }
 
@@ -102,6 +105,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
                     || (x.Result.Result.Status == ContentCheckStatus.Fail && x.Level != RequirementLevel.Mandatory))
                 .OrderBy(x => LevelRank(x.Level)));
 
+        var (blocksSkipped, blocksNotEvaluated) = await BlocksPublishAsync(content, targets, matched, currentStamp, currentUserKey, cancellationToken);
         return new CheckSummary
         {
             State = CheckSummaryState.Checked,
@@ -114,8 +118,11 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             PassedCount = matched.Count(r => r.Result.Status is ContentCheckStatus.Pass or ContentCheckStatus.NotApplicable),
             NotEvaluatedCount = matched.Count(r => r.Result.Status == ContentCheckStatus.NotEvaluated && !IsSkipped(r)),
             SkippedCount = matched.Count(IsSkipped),
+            SkippedMandatoryCount = rows.Count(x => IsSkipped(x.Result) && x.Level == RequirementLevel.Mandatory),
             TotalCount = matched.Count,
-            BlocksPublish = await BlocksPublishAsync(content, targets, matched, currentStamp, currentUserKey, cancellationToken),
+            BlocksPublish = blocksSkipped || blocksNotEvaluated,
+            BlocksPublishFromSkipped = blocksSkipped,
+            BlocksPublishFromNotEvaluated = blocksNotEvaluated,
         };
     }
 
@@ -276,11 +283,12 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private sealed record Finding(string Instruction, string? Guidance, string? Advice, IReadOnlyList<ContentCheckTarget> Targets);
 
     /// <summary>
-    /// True when a fail-closed live check is not evaluated, or has no fresh result, and the guard
-    /// resolves Block for that check's level and this user. Real failures don't count here, and the
-    /// guard rules aren't re-derived: <see cref="IGuardResolutionService"/> answers.
+    /// Whether a fail-closed live check is not evaluated, or has no fresh result, and the guard
+    /// resolves Block for that check's level and this user, split by cause: a skipped check (its result
+    /// was short-circuited) or any other miss. Real failures don't count here, and the guard rules
+    /// aren't re-derived: <see cref="IGuardResolutionService"/> answers.
     /// </summary>
-    private async Task<bool> BlocksPublishAsync(
+    private async Task<(bool FromSkipped, bool FromNotEvaluated)> BlocksPublishAsync(
         IContent content,
         IReadOnlyList<ContentCheckResolvedTarget> targets,
         IReadOnlyList<ContentCheckStoredResult> matched,
@@ -289,6 +297,8 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         CancellationToken cancellationToken)
     {
         var byLocation = matched.ToLookup(r => (CheckSummaryPaths.Key(r.Path), r.CheckKey));
+        var fromSkipped = false;
+        var fromNotEvaluated = false;
 
         foreach (var target in targets)
         {
@@ -308,15 +318,26 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
                     continue;
                 }
 
+                var skipped = results.Any(IsSkipped);
+                if (skipped ? fromSkipped : fromNotEvaluated)
+                {
+                    continue;
+                }
+
                 var response = await _guardResolutionService.ResolveResponseAsync(
                     content, check.RequirementLevel, currentUserKey, cancellationToken);
                 if (response == ContentCheckResponse.Block)
                 {
-                    return true;
+                    fromSkipped |= skipped;
+                    fromNotEvaluated |= !skipped;
+                    if (fromSkipped && fromNotEvaluated)
+                    {
+                        break;
+                    }
                 }
             }
         }
 
-        return false;
+        return (fromSkipped, fromNotEvaluated);
     }
 }

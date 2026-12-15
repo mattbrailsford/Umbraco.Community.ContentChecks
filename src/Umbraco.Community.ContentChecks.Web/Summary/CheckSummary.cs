@@ -49,10 +49,27 @@ public sealed class CheckSummary
     public int SkippedCount { get; init; }
 
     /// <summary>
+    /// Gets the number of skipped results whose live level is Mandatory (a subset of <see cref="SkippedCount"/>).
+    /// </summary>
+    public int SkippedMandatoryCount { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether publishing is blocked for the current user because a
-    /// fail-closed check has no usable result.
+    /// fail-closed check has no usable result. Always the OR of the two cause flags below.
     /// </summary>
     public bool BlocksPublish { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a blocking fail-closed check is blocked because it was skipped
+    /// (so the skipped line is the one that says publishing is blocked).
+    /// </summary>
+    public bool BlocksPublishFromSkipped { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a blocking fail-closed check is blocked for any other reason: it
+    /// errored, a dependency failed, or it has no fresh result.
+    /// </summary>
+    public bool BlocksPublishFromNotEvaluated { get; init; }
 
     /// <summary>
     /// Gets the number of live-matched stored results (not rows).

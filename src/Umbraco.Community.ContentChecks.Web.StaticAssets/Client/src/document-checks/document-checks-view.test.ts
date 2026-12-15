@@ -199,6 +199,67 @@ describe("VIEW-1: the Checks view shows what to fix", () => {
         });
     });
 
+    describe("VIEW-4 AC9: the skipped line names must-fix checks and carries the blocked note", () => {
+        const skippedLine = async (props: {
+            skipped: number;
+            mandatory?: number;
+            blocks?: boolean;
+            notEvaluated?: number;
+            blocksNotEvaluated?: boolean;
+        }) => {
+            const foot = await fixture<CcChecksFootElement>(
+                html`<cc-checks-foot
+                    .passedCount=${0}
+                    .skippedCount=${props.skipped}
+                    .skippedMandatoryCount=${props.mandatory ?? 0}
+                    .notEvaluatedCount=${props.notEvaluated ?? 0}
+                    ?blocksPublishFromSkipped=${props.blocks ?? false}
+                    ?blocksPublishFromNotEvaluated=${props.blocksNotEvaluated ?? false}></cc-checks-foot>`,
+            );
+            return [...foot.shadowRoot!.querySelectorAll(".line .text")].map((l) =>
+                l.textContent!.replace(/\s+/g, " ").trim(),
+            );
+        };
+
+        it("counts the must-fix ones when only some are", async () => {
+            expect(await skippedLine({ skipped: 2, mandatory: 1 })).to.deep.equal([
+                "2 more checks, 1 of them must-fix, will run once the must-fix items are fixed.",
+            ]);
+        });
+
+        it("says '1 more must-fix check' for a single must-fix check", async () => {
+            expect(await skippedLine({ skipped: 1, mandatory: 1 })).to.deep.equal([
+                "1 more must-fix check will run once the must-fix items are fixed.",
+            ]);
+        });
+
+        it("keeps the plain wording when none are must-fix", async () => {
+            expect(await skippedLine({ skipped: 2 })).to.deep.equal([
+                "2 more checks will run once the must-fix items are fixed.",
+            ]);
+        });
+
+        it("ends the skipped line with the blocked note when skipped checks are the cause", async () => {
+            expect(await skippedLine({ skipped: 2, mandatory: 1, blocks: true })).to.deep.equal([
+                "2 more checks, 1 of them must-fix, will run once the must-fix items are fixed. Publishing is blocked until these can be checked.",
+            ]);
+        });
+
+        it("leaves the couldn't-be-checked line without a note when skipped checks are the only cause", async () => {
+            expect(await skippedLine({ skipped: 2, notEvaluated: 1, blocks: true })).to.deep.equal([
+                "2 more checks will run once the must-fix items are fixed. Publishing is blocked until these can be checked.",
+                "1 couldn't be checked right now.",
+            ]);
+        });
+
+        it("puts the note on the couldn't-be-checked line when that is the only cause", async () => {
+            expect(await skippedLine({ skipped: 2, notEvaluated: 1, blocksNotEvaluated: true })).to.deep.equal([
+                "2 more checks will run once the must-fix items are fixed.",
+                "1 couldn't be checked right now. Publishing is blocked until this can be checked.",
+            ]);
+        });
+    });
+
     describe("AC6: an empty list hides its panel", () => {
         it("draws no box for a panel with no rows", async () => {
             const panel = await fixture<CcChecksPanelElement>(
@@ -230,7 +291,10 @@ describe("VIEW-1: the Checks view shows what to fix", () => {
     describe("AC9: the foot says when publishing is blocked", () => {
         it("adds 'Publishing is blocked until this can be checked.' to the couldn't-be-checked line", async () => {
             const foot = await fixture<CcChecksFootElement>(
-                html`<cc-checks-foot .passedCount=${0} .notEvaluatedCount=${1} blocksPublish></cc-checks-foot>`,
+                html`<cc-checks-foot
+                    .passedCount=${0}
+                    .notEvaluatedCount=${1}
+                    blocksPublishFromNotEvaluated></cc-checks-foot>`,
             );
             expect(foot.shadowRoot!.querySelector(".line .text")!.textContent!.replace(/\s+/g, " ").trim()).to.equal(
                 "1 couldn't be checked right now. Publishing is blocked until this can be checked.",
@@ -568,7 +632,10 @@ describe("VIEW-4: the foot's buttons", () => {
 
     it("VIEW-1 AC9: puts Try again on the couldn't-be-checked line only", async () => {
         const foot = await fixture<CcChecksFootElement>(
-            html`<cc-checks-foot .passedCount=${61} .notEvaluatedCount=${1} blocksPublish></cc-checks-foot>`,
+            html`<cc-checks-foot
+                .passedCount=${61}
+                .notEvaluatedCount=${1}
+                blocksPublishFromNotEvaluated></cc-checks-foot>`,
         );
         const lines = foot.shadowRoot!.querySelectorAll(".line");
         expect(lines[0].querySelector("uui-button")).to.equal(null);

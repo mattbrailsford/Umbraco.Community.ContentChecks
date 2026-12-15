@@ -78,7 +78,10 @@ export type CheckSummaryResponseModel = {
     passedCount: number | string;
     notEvaluatedCount: number | string;
     skippedCount: number | string;
+    skippedMandatoryCount: number | string;
     blocksPublish: boolean;
+    blocksPublishFromSkipped: boolean;
+    blocksPublishFromNotEvaluated: boolean;
     totalCount: number | string;
 };
 

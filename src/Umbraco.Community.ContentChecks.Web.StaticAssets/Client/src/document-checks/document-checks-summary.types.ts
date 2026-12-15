@@ -38,6 +38,12 @@ export interface CheckSummary {
     notEvaluatedCount: number;
     /** Skipped because a blocking check failed; they run once the must-fix items are fixed. */
     skippedCount: number;
+    /** How many of the skipped checks are Mandatory (a subset of skippedCount). */
+    skippedMandatoryCount: number;
     blocksPublish: boolean;
+    /** Publishing is blocked because a check was skipped. */
+    blocksPublishFromSkipped: boolean;
+    /** Publishing is blocked because a check couldn't be evaluated or has no fresh result. */
+    blocksPublishFromNotEvaluated: boolean;
     totalCount: number;
 }

@@ -33,7 +33,10 @@ public class CheckSummaryMapDefinition : IMapDefinition
         target.PassedCount = source.PassedCount;
         target.NotEvaluatedCount = source.NotEvaluatedCount;
         target.SkippedCount = source.SkippedCount;
+        target.SkippedMandatoryCount = source.SkippedMandatoryCount;
         target.BlocksPublish = source.BlocksPublish;
+        target.BlocksPublishFromSkipped = source.BlocksPublishFromSkipped;
+        target.BlocksPublishFromNotEvaluated = source.BlocksPublishFromNotEvaluated;
         target.TotalCount = source.TotalCount;
     }
 

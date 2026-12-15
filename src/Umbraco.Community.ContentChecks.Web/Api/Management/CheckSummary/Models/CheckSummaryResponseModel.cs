@@ -51,9 +51,24 @@ public class CheckSummaryResponseModel
     public int SkippedCount { get; set; }
 
     /// <summary>
+    /// The number of skipped results that are Mandatory checks (a subset of <c>SkippedCount</c>).
+    /// </summary>
+    public int SkippedMandatoryCount { get; set; }
+
+    /// <summary>
     /// Whether publishing is blocked for the current user because a fail-closed check has no usable result.
     /// </summary>
     public bool BlocksPublish { get; set; }
+
+    /// <summary>
+    /// Whether publishing is blocked because a fail-closed check was skipped.
+    /// </summary>
+    public bool BlocksPublishFromSkipped { get; set; }
+
+    /// <summary>
+    /// Whether publishing is blocked because a fail-closed check couldn't be evaluated or has no fresh result.
+    /// </summary>
+    public bool BlocksPublishFromNotEvaluated { get; set; }
 
     /// <summary>
     /// The number of live-matched stored results (not rows).

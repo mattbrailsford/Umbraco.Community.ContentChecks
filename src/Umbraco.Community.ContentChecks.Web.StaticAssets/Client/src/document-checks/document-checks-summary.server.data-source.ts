@@ -35,7 +35,10 @@ export function toSummary(response: CheckSummaryResponseModel): CheckSummary {
         passedCount: Number(response.passedCount),
         notEvaluatedCount: Number(response.notEvaluatedCount),
         skippedCount: Number(response.skippedCount),
+        skippedMandatoryCount: Number(response.skippedMandatoryCount),
         blocksPublish: response.blocksPublish,
+        blocksPublishFromSkipped: response.blocksPublishFromSkipped,
+        blocksPublishFromNotEvaluated: response.blocksPublishFromNotEvaluated,
         totalCount: Number(response.totalCount),
     };
 }

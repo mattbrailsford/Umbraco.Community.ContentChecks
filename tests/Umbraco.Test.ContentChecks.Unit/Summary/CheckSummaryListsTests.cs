@@ -120,6 +120,54 @@ public class CheckSummaryListsTests
         }
     }
 
+    [TestFixture]
+    public class GivenSkippedResultsOfMixedLevels : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            var mandatory = Check(RequirementLevel.Mandatory);
+            var recommended = Check(RequirementLevel.Recommended);
+            Arrange(
+                [Target(Root, [], mandatory, recommended)],
+                StoredFor(mandatory, ContentCheckStatus.NotEvaluated, notEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited),
+                StoredFor(recommended, ContentCheckStatus.NotEvaluated, notEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited));
+        }
+
+        [Test]
+        public void SkippedCountIsTwo()
+        {
+            Assert.That(Summary.SkippedCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void SkippedMandatoryCountIsOne()
+        {
+            Assert.That(Summary.SkippedMandatoryCount, Is.EqualTo(1));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAMandatoryCheckThatErroredRatherThanSkipped : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            var errored = Check(RequirementLevel.Mandatory);
+            Arrange(
+                [Target(Root, [], errored)],
+                StoredFor(errored, ContentCheckStatus.NotEvaluated, notEvaluatedReason: ContentCheckNotEvaluatedReason.Error));
+        }
+
+        [Test]
+        public void SkippedMandatoryCountIsZero()
+        {
+            Assert.That(Summary.SkippedMandatoryCount, Is.EqualTo(0));
+        }
+    }
+
     // ---------------------------------------------------------------- Sad path / edge cases
     [TestFixture]
     public class GivenAResultSkippedBecauseABlockingCheckFailed : SummaryScenario

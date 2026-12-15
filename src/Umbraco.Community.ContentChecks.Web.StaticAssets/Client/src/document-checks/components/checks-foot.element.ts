@@ -15,8 +15,17 @@ export class CcChecksFootElement extends UmbLitElement {
     @property({ type: Number })
     skippedCount = 0;
 
+    /** How many of the skipped checks are must-fix. */
+    @property({ type: Number })
+    skippedMandatoryCount = 0;
+
+    /** Publishing is blocked because checks were skipped: the note sits on the skipped line. */
     @property({ type: Boolean })
-    blocksPublish = false;
+    blocksPublishFromSkipped = false;
+
+    /** Publishing is blocked because checks couldn't be evaluated: the note sits on the couldn't-be-checked line. */
+    @property({ type: Boolean })
+    blocksPublishFromNotEvaluated = false;
 
     /** Every check passed, so the line reads "N checks passed" rather than "N other checks look good". */
     @property({ type: Boolean })
@@ -70,10 +79,7 @@ export class CcChecksFootElement extends UmbLitElement {
                     this.skippedCount > 0
                         ? html`<div class="line">
                               <span class="dot none"></span>
-                              <span class="text"
-                                  >${this.skippedCount} more ${plural(this.skippedCount, "check will", "checks will")}
-                                  run once the must-fix items are fixed.</span
-                              >
+                              <span class="text">${this.#skippedText()}</span>
                           </div>`
                         : nothing
                 }
@@ -84,7 +90,9 @@ export class CcChecksFootElement extends UmbLitElement {
                               <span class="text"
                                   >${this.notEvaluatedCount} couldn't be checked right
                                   now.${
-                                      this.blocksPublish ? " Publishing is blocked until this can be checked." : nothing
+                                      this.blocksPublishFromNotEvaluated
+                                          ? " Publishing is blocked until this can be checked."
+                                          : nothing
                                   }</span
                               >
                               <span class="grow"></span>
@@ -98,6 +106,20 @@ export class CcChecksFootElement extends UmbLitElement {
                 }
             </uui-box>
         `;
+    }
+
+    #skippedText() {
+        const total = this.skippedCount;
+        const mustFix = Math.min(this.skippedMandatoryCount, total);
+        const rest = "will run once the must-fix items are fixed.";
+        const note = this.blocksPublishFromSkipped ? " Publishing is blocked until these can be checked." : "";
+        if (mustFix === 0) {
+            return `${total} more ${plural(total, "check will", "checks will")} run once the must-fix items are fixed.${note}`;
+        }
+        if (total === 1) {
+            return `1 more must-fix check ${rest}${note}`;
+        }
+        return `${total} more checks, ${mustFix} of them must-fix, ${rest}${note}`;
     }
 
     #passedText() {

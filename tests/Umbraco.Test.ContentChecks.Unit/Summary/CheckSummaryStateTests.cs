@@ -274,4 +274,91 @@ public class CheckSummaryStateTests
             Assert.That(Summary.BlocksPublish, Is.False);
         }
     }
+
+    [TestFixture]
+    public class GivenAFailClosedCheckSkippedBecauseABlockingCheckFailedAndTheGuardBlocks : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            GuardResolves(ContentCheckResponse.Block);
+            var check = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
+            Arrange(
+                [Target(Root, [], check)],
+                StoredFor(check, ContentCheckStatus.NotEvaluated, notEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited));
+        }
+
+        [Test]
+        public void BlocksPublishIsTrue()
+        {
+            Assert.That(Summary.BlocksPublish, Is.True);
+        }
+
+        [Test]
+        public void TheSkippedChecksAreTheCause()
+        {
+            Assert.That(Summary.BlocksPublishFromSkipped, Is.True);
+        }
+
+        [Test]
+        public void TheCouldntBeCheckedChecksAreNotTheCause()
+        {
+            Assert.That(Summary.BlocksPublishFromNotEvaluated, Is.False);
+        }
+    }
+
+    [TestFixture]
+    public class GivenAFailClosedCheckThatErroredAndTheGuardBlocks : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            GuardResolves(ContentCheckResponse.Block);
+            var check = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
+            Arrange(
+                [Target(Root, [], check)],
+                StoredFor(check, ContentCheckStatus.NotEvaluated, notEvaluatedReason: ContentCheckNotEvaluatedReason.Error));
+        }
+
+        [Test]
+        public void TheCouldntBeCheckedChecksAreTheCause()
+        {
+            Assert.That(Summary.BlocksPublishFromNotEvaluated, Is.True);
+        }
+
+        [Test]
+        public void TheSkippedChecksAreNotTheCause()
+        {
+            Assert.That(Summary.BlocksPublishFromSkipped, Is.False);
+        }
+    }
+
+    [TestFixture]
+    public class GivenBothASkippedAndAnErroredFailClosedCheckAndTheGuardBlocks : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            GuardResolves(ContentCheckResponse.Block);
+            var skipped = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
+            var errored = Check(RequirementLevel.Mandatory, notEvaluatedPolicy: ContentCheckNotEvaluatedPolicy.FailClosed);
+            Arrange(
+                [Target(Root, [], skipped, errored)],
+                StoredFor(skipped, ContentCheckStatus.NotEvaluated, notEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited),
+                StoredFor(errored, ContentCheckStatus.NotEvaluated, notEvaluatedReason: ContentCheckNotEvaluatedReason.Error));
+        }
+
+        [Test]
+        public void BothAreCauses()
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(Summary.BlocksPublishFromSkipped, Is.True);
+                Assert.That(Summary.BlocksPublishFromNotEvaluated, Is.True);
+            });
+        }
+    }
 }
