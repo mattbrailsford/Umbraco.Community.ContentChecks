@@ -605,6 +605,38 @@ describe("VIEW-4: the details table", () => {
             expect(checkCell.querySelector("uui-tag")).to.equal(null);
         });
 
+        describe("T16f: the Result pills are solid", () => {
+            const pill = async (status: CheckResultRow["status"]) => {
+                const element = await draw({
+                    data: [
+                        { ...rows[1], status: "Fail" },
+                        { ...rows[1], status },
+                    ],
+                });
+                const show = element.shadowRoot!.querySelector<HTMLButtonElement>("button.toggle");
+                if (show) {
+                    show.click();
+                    await element.updateComplete;
+                }
+                const tags = element.shadowRoot!.querySelectorAll("uui-table-row uui-table-cell uui-tag:not(.level)");
+                return tags[tags.length - 1];
+            };
+            const cases: [CheckResultRow["status"], string, string][] = [
+                ["Pass", "positive", "Pass"],
+                ["Fail", "danger", "Fail"],
+                ["Warn", "warning", "Warn"],
+                ["NotEvaluated", "default", "Not checked"],
+            ];
+            for (const [status, color, label] of cases) {
+                it(`shows ${status} as a solid ${color} pill reading '${label}'`, async () => {
+                    const tag = await pill(status);
+                    expect(tag.getAttribute("look")).to.equal("primary");
+                    expect(tag.getAttribute("color")).to.equal(color);
+                    expect(tag.textContent).to.equal(label);
+                });
+            }
+        });
+
         it("says so when there are no results", async () => {
             const element = await draw({ data: [] });
             expect(element.shadowRoot!.querySelector("uui-table")).to.equal(null);

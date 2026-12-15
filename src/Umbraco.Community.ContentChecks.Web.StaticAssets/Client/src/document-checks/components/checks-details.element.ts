@@ -141,7 +141,7 @@ export class CcChecksDetailsElement extends UmbLitElement {
         return html`
             <uui-table-row>
                 <uui-table-cell
-                    ><uui-tag color=${tag.color} look="secondary">${tag.label}</uui-tag>
+                    ><uui-tag color=${tag.color} look="primary">${tag.label}</uui-tag>
                     <div class="meta">${row.message}</div></uui-table-cell
                 >
                 <uui-table-cell class="level-cell">${this.#renderLevel(row.level)}</uui-table-cell>
