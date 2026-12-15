@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Umbraco.Test.ContentChecks.Integration/Umbraco.Test.ContentChecks.Integration.csproj" />
+    <Project Path="tests/Umbraco.Test.ContentChecks.PersistenceIntegration/Umbraco.Test.ContentChecks.PersistenceIntegration.csproj" />
     <Project Path="tests/Umbraco.Test.ContentChecks.Unit/Umbraco.Test.ContentChecks.Unit.csproj" />
   </Folder>
 </Solution>
