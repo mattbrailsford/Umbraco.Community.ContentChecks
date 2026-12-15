@@ -137,6 +137,10 @@
   Acceptance: component tests for each look and colour; on the demo site Home's details show the new looks, and Not checked no longer matches any level tag.
   depends-on: T16f
 
+- [ ] **T16h** - story: VIEW-4 (details table), user feedback on the demo. The "Not checked" result pill in `components/checks-details.element.ts` becomes an outlined pill with a dotted border and no fill (the solid grey from T16g is too dark).
+  Acceptance: component test for the look; on the demo site Home's details show it.
+  depends-on: T16g
+
 ## Docs
 
 - [x] **T18** - story: SUM-5 (AC1). Add the summary endpoint and the Browse permission change to `docs/management-api-ui-spec.md`.
