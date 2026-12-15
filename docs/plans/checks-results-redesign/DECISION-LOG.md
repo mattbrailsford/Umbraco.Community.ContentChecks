@@ -105,3 +105,5 @@
 - **15-12-2026** Added package localization section contentChecksLabels with wholePage key; Umbraco has no equivalent key (feature-build, task T22, agent)
 - **15-12-2026** Stored content stamp now carries a v2: rule version so pre-T19b results read stale and re-evaluate; no DB migration, old rows not rewritten (feature-build, task T23, agent)
 - **15-12-2026** Nested block values with a null culture and a culture-variant property fall back to the first stored culture value (ordered), not the default language (feature-build, task T23, agent)
+- **15-12-2026** Default instruction for RequiredPropertyCheck in the policy list uses the property alias, since no content type is available to look up a display name (feature-build, task T23a, agent)
+- **15-12-2026** Variant pages evaluated once per available culture and stored per culture; results of a deleted language are not cleared (feature-build, task T23a, agent)
