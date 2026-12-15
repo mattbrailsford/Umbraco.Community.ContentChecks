@@ -86,7 +86,7 @@
   Acceptance: on the demo site, a Browse-only editor opens Home, sees the badge count, opens the Checks tab, and sees the list from `mockups/checks-view.html`, including the expandable FAQ row.
   depends-on: T12, T14, T16
 
-- [ ] **T16a** - story: VIEW-3 (Never checked), VIEW-4 (couldn't be checked). Three empty-state fixes, added after T17 from the demo:
+- [x] **T16a** - story: VIEW-3 (Never checked), VIEW-4 (couldn't be checked). Three empty-state fixes, added after T17 from the demo:
   1. A new, unsaved document shows "Save this page to check it" (not "We couldn't load the checks"), with no button.
   2. "Save this page" and "Never checked" each show a ghost preview below the card: faded Must fix (2 rows) and Suggestions (1 row) groups, `aria-hidden`, not clickable. Never checked keeps its "Check now" button. Matches `mockups/checks-empty-states.html` (except that mockup's "Check this page" label: keep "Check now").
   3. Checks skipped because a blocking check failed are no longer counted under "couldn't be checked". They show as "N more checks will run once the must-fix items are fixed", with no Try again button. Genuinely not-evaluated checks keep the "couldn't be checked" line and Try again. If the summary can't tell the two apart, add a separate count to the summary response (additive, regenerate the client).

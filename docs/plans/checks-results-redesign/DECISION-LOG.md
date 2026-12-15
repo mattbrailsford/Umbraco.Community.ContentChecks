@@ -62,3 +62,7 @@
 - **14-12-2026** Open question: a check skipped because a blocking check failed is counted in '1 couldn't be checked right now' with Try again, which cannot help; wording left unchanged (feature-build, task 16, agent)
 - **14-12-2026** VIEW-3 slow first Check now: cause is a SQLite lock on saving results (EFCoreContentCheckResultRepository.ReplaceForContentAsync), not client code; a failed save still ends on Not checked yet with a toast, left as follow-up (feature-build, task T17, agent)
 - **14-12-2026** Docs follow the built code, not SPEC.md: POST /evaluation and the hub accept Browse only for exactly one key; GET /evaluation/{runId} stays section-only; unknown key gives 404 for all callers (feature-build, task T18, agent)
+- **15-12-2026** Skipped-check wording is 'N more checks will run once the must-fix items are fixed', no button; skipped checks leave the couldn't-be-checked count (feature-build, task T16a, user)
+- **15-12-2026** Summary gains additive skippedCount (ShortCircuited results); notEvaluatedCount now excludes them; older results with no reason still count as not evaluated (feature-build, task T16a, agent)
+- **15-12-2026** Never checked and Save-this-page states show an aria-hidden ghost preview (2 must-fix rows, 1 suggestion row); button label stays Check now, not the mockup's Check this page (feature-build, task T16a, user)
+- **15-12-2026** New unsaved document shows Save this page to check it with no button, using the workspace context isNew; this settles the T15 wording question (feature-build, task T16a, agent)
