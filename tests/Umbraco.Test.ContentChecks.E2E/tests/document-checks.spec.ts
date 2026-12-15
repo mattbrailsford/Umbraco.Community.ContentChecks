@@ -1,44 +1,50 @@
-import { expect, test } from "@playwright/test";
-import { UiHelpers } from "@umbraco-cms/acceptance-test-helpers";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../support/checks-content";
 
-test("opens the Checks view on a document", async ({ page }) => {
-    const umbracoUi = new UiHelpers(page);
-    await umbracoUi.goToBackOffice();
-    await umbracoUi.content.goToSection("Content");
+const CHECKS_TAB = "workspace:view-link:ContentChecks.WorkspaceView.DocumentChecks";
+const SUMMARY_URL = "/content-checks/management/api/v1/check-summary/";
 
-    // Open the first document in the content tree.
-    await page.locator("umb-document-tree-item").first().getByRole("link").first().click();
+// Each spec gets its own document (see support/checks-content.ts): a page with a failing
+// Mandatory and a failing Recommended check, and two blocks that fail the same check.
+async function openDocument(page: Page, documentId: string) {
+    await page.goto(`/umbraco/section/content/workspace/document/edit/${documentId}`);
+    await expect(page.getByTestId(CHECKS_TAB)).toBeVisible();
+}
 
-    const checksTab = page.getByTestId("workspace:view-link:ContentChecks.WorkspaceView.DocumentChecks");
-    await expect(checksTab).toBeVisible();
+// Starts a run, so the result doesn't depend on what an earlier run left stored, and returns the
+// summary the view reads when the run ends.
+async function runChecks(page: Page) {
+    const summaryResponse = page.waitForResponse((r) => r.url().includes(SUMMARY_URL));
+    await page
+        .locator("cc-document-checks-workspace-view")
+        .getByRole("button", { name: /Check now|Check again/ })
+        .click();
+    const response = await summaryResponse;
+    expect(response.status()).toBe(200);
+    return response;
+}
+
+test("opens the Checks view on a document", async ({ page, checksContent }) => {
+    await openDocument(page, checksContent.documentId);
+
+    const checksTab = page.getByTestId(CHECKS_TAB);
     await checksTab.click();
 
     await expect(page).toHaveURL(/\/content-checks$/);
     await expect(page.locator("cc-document-checks-workspace-view")).toBeVisible();
 });
 
-const CHECKS_TAB = "workspace:view-link:ContentChecks.WorkspaceView.DocumentChecks";
-const SUMMARY_URL = "/content-checks/management/api/v1/check-summary/";
-
 test("shows the failure count on the Checks tab badge after a run, red when something must be fixed", async ({
     page,
+    checksContent,
 }) => {
-    const umbracoUi = new UiHelpers(page);
-    await umbracoUi.goToBackOffice();
-    await umbracoUi.content.goToSection("Content");
-
-    // Home, which the demo seed gives a failing Mandatory and a failing Recommended check.
-    await page.locator("umb-document-tree-item").first().getByRole("link").first().click();
+    await openDocument(page, checksContent.documentId);
 
     const checksTab = page.getByTestId(CHECKS_TAB);
     await checksTab.click();
 
-    // Start a run, so the result doesn't depend on what an earlier run left stored. The badge
-    // reads the summary again when the run ends.
-    const summaryResponse = page.waitForResponse((r) => r.url().includes(SUMMARY_URL));
-    await page.locator("cc-document-checks-workspace-view").getByRole("button", { name: /Run|Check again/ }).click();
-    const summaryAfterRun = await summaryResponse;
-    expect(summaryAfterRun.status()).toBe(200);
+    // The badge reads the summary again when the run ends.
+    const summaryAfterRun = await runChecks(page);
 
     // The redesigned list: a card that says how many things to fix, then the Must fix panel.
     const view = page.locator("cc-document-checks-workspace-view");
@@ -55,12 +61,10 @@ test("shows the failure count on the Checks tab badge after a run, red when some
     await expect(badge).toHaveAttribute("attention", "");
 });
 
-test("an admin opens the details table from Show details on the Checks tab", async ({ page }) => {
-    const umbracoUi = new UiHelpers(page);
-    await umbracoUi.goToBackOffice();
-    await umbracoUi.content.goToSection("Content");
-    await page.locator("umb-document-tree-item").first().getByRole("link").first().click();
+test("an admin opens the details table from Show details on the Checks tab", async ({ page, checksContent }) => {
+    await openDocument(page, checksContent.documentId);
     await page.getByTestId(CHECKS_TAB).click();
+    await runChecks(page);
 
     const view = page.locator("cc-document-checks-workspace-view");
     const foot = view.locator("cc-checks-foot");
@@ -79,12 +83,13 @@ test("an admin opens the details table from Show details on the Checks tab", asy
     await expect(details.locator("uui-box")).toHaveCount(0);
 });
 
-test("lists the to-do rows on the Checks tab, and a row with several places opens in place", async ({ page }) => {
-    const umbracoUi = new UiHelpers(page);
-    await umbracoUi.goToBackOffice();
-    await umbracoUi.content.goToSection("Content");
-    await page.locator("umb-document-tree-item").first().getByRole("link").first().click();
+test("lists the to-do rows on the Checks tab, and a row with several places opens in place", async ({
+    page,
+    checksContent,
+}) => {
+    await openDocument(page, checksContent.documentId);
     await page.getByTestId(CHECKS_TAB).click();
+    await runChecks(page);
 
     const view = page.locator("cc-document-checks-workspace-view");
     const rows = view.locator("cc-checks-row");

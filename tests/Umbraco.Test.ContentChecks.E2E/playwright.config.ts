@@ -21,7 +21,13 @@ export default defineConfig({
     testDir: "./tests",
     // One site and one SQLite database shared by every test, so run them one at a time.
     workers: 1,
-    use: { baseURL: process.env.URL, ignoreHTTPSErrors: true, testIdAttribute: "data-mark" },
+    // Generous because the first requests to a cold-started site are slow; a warm site answers fast.
+    expect: { timeout: 15_000 },
+    use: {
+        baseURL: process.env.URL,
+        ignoreHTTPSErrors: true,
+        testIdAttribute: "data-mark",
+    },
     webServer: {
         command: "dotnet run --project ../../demos/v18/Umbraco.Community.ContentChecks.DemoSite",
         url: `${process.env.URL}/umbraco`,
@@ -30,7 +36,8 @@ export default defineConfig({
         timeout: 180_000,
     },
     projects: [
-        { name: "setup", testMatch: "**/*.setup.ts" },
+        // A cold-started site can take well over the default 30 s to answer the first login.
+        { name: "setup", testMatch: "**/*.setup.ts", timeout: 180_000 },
         {
             name: "e2e",
             testMatch: "**/*.spec.ts",
