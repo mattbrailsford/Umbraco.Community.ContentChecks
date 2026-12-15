@@ -109,3 +109,5 @@
 - **15-12-2026** Variant pages evaluated once per available culture and stored per culture; results of a deleted language are not cleared (feature-build, task T23a, agent)
 - **15-12-2026** UmbValidationContext error not reproducible, no app change; --color-standalone kept (UUI dark default is near-white) (feature-build, task T25, agent)
 - **15-12-2026** Run progress forward-only compares done/total fractions, not raw counts, as cultures differ in totals (feature-build, task T25, agent)
+- **15-12-2026** Server estimates not-yet-run cultures as having the same target count as the running one; total can shift if cultures differ (feature-build, task T25a, agent)
+- **15-12-2026** A zero-target culture that is not the last sends no progress, and the client ignores total 0 updates (feature-build, task T25a, agent)
