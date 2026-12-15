@@ -104,7 +104,7 @@
   Acceptance: unit test for the block snapshot's names; on the demo site Home's block rows show the field names.
   depends-on: T16b
 
-- [ ] **T16d** - story: VIEW-2 (row text), user feedback on the demo. Make row text read like `mockups/checks-view.html`, and keep every text size at 12px or more.
+- [x] **T16d** - story: VIEW-2 (row text), user feedback on the demo. Make row text read like `mockups/checks-view.html`, and keep every text size at 12px or more.
   1. One place inside a block with a label: "Add an answer to "Can I cancel any time?"" (field name, then the block's label in quotes).
   2. Several places of one block type: "Add an icon to 2 cards" (count plus the element type name, simple English plural). Mixed block types: "Add an answer in 3 places".
   3. On the page itself (no block): "Add a meta description", as now but with the article.
