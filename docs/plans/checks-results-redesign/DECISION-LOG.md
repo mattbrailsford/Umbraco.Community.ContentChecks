@@ -94,3 +94,5 @@
 - **15-12-2026** list_content_check_policies gated on the Content Checks section, matching the policy API (feature-build, task T19a, user)
 - **15-12-2026** No [Obsolete] constructor proxies for the two tools' new constructor params; AI project unreleased (feature-build, task T19a, agent)
 - **15-12-2026** The agent tool, its result records and IContentCheckAgentPublishAssessor are internal now (whole-feature review pass 2), replacing the public types noted above; run_content_checks' description says publishBlocked and counts cover only the culture and segment given (feature-build, whole-feature review, user asked via orchestrator)
+- **15-12-2026** Publish gate left unchanged: it reads values only through ContentCheckResolutionService and the narrowed snapshots (feature-build, task T19b, agent)
+- **15-12-2026** Results stored before this fix keep the same content stamp, so a wrong earlier Fail can persist until the page is re-checked or edited (feature-build, task T19b, agent)
