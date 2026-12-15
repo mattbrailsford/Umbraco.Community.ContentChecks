@@ -111,3 +111,7 @@
 - **15-12-2026** Run progress forward-only compares done/total fractions, not raw counts, as cultures differ in totals (feature-build, task T25, agent)
 - **15-12-2026** Server estimates not-yet-run cultures as having the same target count as the running one; total can shift if cultures differ (feature-build, task T25a, agent)
 - **15-12-2026** A zero-target culture that is not the last sends no progress, and the client ignores total 0 updates (feature-build, task T25a, agent)
+- **15-12-2026** (feature-build, task T26, agent) Summary types and IContentCheckSummaryBuilder stay public: the public ByContentKeyCheckSummaryController takes the builder in its constructor and MVC only finds public controllers.
+- **15-12-2026** (feature-build, task T26, agent) Stored results for a language are cleared on language delete through an internal IContentCheckResultMaintenance implemented by ContentCheckResultService, so the public IContentCheckResultService is unchanged.
+- **15-12-2026** (feature-build, task T26, agent) RequiredProperty falls back to the alias split into words, not the raw alias; replaces the 14-12-2026 alias-fallback entries. The listed default uses the real property display name when the content type is found.
+- **15-12-2026** (feature-build, task T26, agent) ListContentCheckPoliciesTool constructor changed in place (no [Obsolete] overload) because the package is unreleased; the old hub constructor was already [Obsolete] (v20.0.0) and is unchanged.
