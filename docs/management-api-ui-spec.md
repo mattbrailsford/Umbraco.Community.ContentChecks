@@ -43,7 +43,8 @@ Check policies are editor-authored, so the UI is the product, not a wrapper arou
     mustFix: CheckSummaryItem[]      # failures of Mandatory checks
     suggestions: CheckSummaryItem[]  # Warn, plus failures of Recommended/Optional; most important first
     passedCount: int                 # Pass + NotApplicable
-    notEvaluatedCount: int           # never listed as rows
+    notEvaluatedCount: int           # errored or dependency failed; never listed as rows
+    skippedCount: int                # skipped because a blocking check failed; run once must-fix is fixed
     blocksPublish: bool              # fail-closed check, no usable result, guard resolves Block for this user
     totalCount: int                  # live-matched stored results, not rows
 

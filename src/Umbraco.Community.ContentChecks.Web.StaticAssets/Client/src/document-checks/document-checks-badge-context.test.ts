@@ -36,6 +36,7 @@ const summary = (passedCount: number): CheckSummary => ({
     suggestions: [],
     passedCount,
     notEvaluatedCount: 0,
+    skippedCount: 0,
     blocksPublish: false,
     totalCount: passedCount,
 });

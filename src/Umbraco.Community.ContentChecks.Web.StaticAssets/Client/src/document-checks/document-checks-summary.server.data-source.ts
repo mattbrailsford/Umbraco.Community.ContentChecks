@@ -34,6 +34,7 @@ export function toSummary(response: CheckSummaryResponseModel): CheckSummary {
         suggestions: response.suggestions.map(toItem),
         passedCount: Number(response.passedCount),
         notEvaluatedCount: Number(response.notEvaluatedCount),
+        skippedCount: Number(response.skippedCount),
         blocksPublish: response.blocksPublish,
         totalCount: Number(response.totalCount),
     };

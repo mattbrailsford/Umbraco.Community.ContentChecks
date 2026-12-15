@@ -41,9 +41,14 @@ public class CheckSummaryResponseModel
     public int PassedCount { get; set; }
 
     /// <summary>
-    /// The number of results that could not be evaluated. These never appear in a list.
+    /// The number of results that could not be evaluated (errored, or a dependency failed). These never appear in a list.
     /// </summary>
     public int NotEvaluatedCount { get; set; }
+
+    /// <summary>
+    /// The number of results skipped because a blocking check failed. They run once the must-fix items are fixed.
+    /// </summary>
+    public int SkippedCount { get; set; }
 
     /// <summary>
     /// Whether publishing is blocked for the current user because a fail-closed check has no usable result.

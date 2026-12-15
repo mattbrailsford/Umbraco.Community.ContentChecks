@@ -36,9 +36,17 @@ public sealed class CheckSummary
     public int PassedCount { get; init; }
 
     /// <summary>
-    /// Gets the number of results that could not be evaluated. These never appear in a list.
+    /// Gets the number of results that could not be evaluated (the check errored or a dependency
+    /// failed). These never appear in a list. Results skipped because a blocking check failed are
+    /// counted in <see cref="SkippedCount"/> instead.
     /// </summary>
     public int NotEvaluatedCount { get; init; }
+
+    /// <summary>
+    /// Gets the number of results skipped because a blocking check failed. They run once the
+    /// must-fix items are fixed.
+    /// </summary>
+    public int SkippedCount { get; init; }
 
     /// <summary>
     /// Gets a value indicating whether publishing is blocked for the current user because a

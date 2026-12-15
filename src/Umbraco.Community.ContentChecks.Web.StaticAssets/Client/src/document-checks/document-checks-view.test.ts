@@ -188,6 +188,17 @@ describe("VIEW-1: the Checks view shows what to fix", () => {
         });
     });
 
+    describe("AC5a: the foot says skipped checks will run later", () => {
+        it("reads '1 more check will run once the must-fix items are fixed.' for one skipped check", async () => {
+            const foot = await fixture<CcChecksFootElement>(
+                html`<cc-checks-foot .passedCount=${0} .skippedCount=${1}></cc-checks-foot>`,
+            );
+            expect(foot.shadowRoot!.querySelector(".line .text")!.textContent!.replace(/\s+/g, " ").trim()).to.equal(
+                "1 more check will run once the must-fix items are fixed.",
+            );
+        });
+    });
+
     describe("AC6: an empty list hides its panel", () => {
         it("draws no box for a panel with no rows", async () => {
             const panel = await fixture<CcChecksPanelElement>(

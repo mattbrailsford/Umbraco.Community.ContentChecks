@@ -36,6 +36,8 @@ export interface CheckSummary {
     suggestions: CheckSummaryItem[];
     passedCount: number;
     notEvaluatedCount: number;
+    /** Skipped because a blocking check failed; they run once the must-fix items are fixed. */
+    skippedCount: number;
     blocksPublish: boolean;
     totalCount: number;
 }

@@ -32,6 +32,7 @@ public class CheckSummaryMapDefinition : IMapDefinition
         target.Suggestions = context.MapEnumerable<CheckSummaryRow, CheckSummaryItemResponseModel>(source.Suggestions);
         target.PassedCount = source.PassedCount;
         target.NotEvaluatedCount = source.NotEvaluatedCount;
+        target.SkippedCount = source.SkippedCount;
         target.BlocksPublish = source.BlocksPublish;
         target.TotalCount = source.TotalCount;
     }

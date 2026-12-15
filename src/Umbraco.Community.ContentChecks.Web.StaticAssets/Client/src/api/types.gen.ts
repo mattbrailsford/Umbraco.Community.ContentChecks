@@ -77,6 +77,7 @@ export type CheckSummaryResponseModel = {
     suggestions: Array<CheckSummaryItemResponseModel>;
     passedCount: number | string;
     notEvaluatedCount: number | string;
+    skippedCount: number | string;
     blocksPublish: boolean;
     totalCount: number | string;
 };

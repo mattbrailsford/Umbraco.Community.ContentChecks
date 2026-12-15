@@ -122,6 +122,34 @@ public class CheckSummaryListsTests
 
     // ---------------------------------------------------------------- Sad path / edge cases
     [TestFixture]
+    public class GivenAResultSkippedBecauseABlockingCheckFailed : SummaryScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            var skipped = Check(RequirementLevel.Recommended);
+            var errored = Check(RequirementLevel.Recommended);
+            Arrange(
+                [Target(Root, [], skipped, errored)],
+                StoredFor(skipped, ContentCheckStatus.NotEvaluated, notEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited),
+                StoredFor(errored, ContentCheckStatus.NotEvaluated, notEvaluatedReason: ContentCheckNotEvaluatedReason.Error));
+        }
+
+        [Test]
+        public void SkippedCountIsOne()
+        {
+            Assert.That(Summary.SkippedCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ItIsNotCountedAsNotEvaluated()
+        {
+            Assert.That(Summary.NotEvaluatedCount, Is.EqualTo(1));
+        }
+    }
+
+    [TestFixture]
     public class GivenANotEvaluatedResultOnAMandatoryCheckSetToFailClosed : SummaryScenario
     {
         [SetUp]

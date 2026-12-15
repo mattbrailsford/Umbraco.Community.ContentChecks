@@ -161,8 +161,19 @@ public abstract class SummaryScenario
         string? propertyAlias = "title",
         string? message = null,
         string? instruction = null,
-        string? guidance = null)
-        => SummaryTestData.Stored(ContentKey, check, status, path, propertyAlias, message, CurrentStamp, instruction: instruction, guidance: guidance);
+        string? guidance = null,
+        ContentCheckNotEvaluatedReason? notEvaluatedReason = null)
+        => SummaryTestData.Stored(
+            ContentKey,
+            check,
+            status,
+            path,
+            propertyAlias,
+            message,
+            CurrentStamp,
+            instruction: instruction,
+            guidance: guidance,
+            notEvaluatedReason: notEvaluatedReason);
 
     /// <summary>
     /// One block at <paramref name="index"/> in <paramref name="propertyAlias"/>, the check resolved

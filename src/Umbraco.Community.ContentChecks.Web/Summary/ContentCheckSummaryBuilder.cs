@@ -112,11 +112,15 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             MustFix = mustFix,
             Suggestions = suggestions,
             PassedCount = matched.Count(r => r.Result.Status is ContentCheckStatus.Pass or ContentCheckStatus.NotApplicable),
-            NotEvaluatedCount = matched.Count(r => r.Result.Status == ContentCheckStatus.NotEvaluated),
+            NotEvaluatedCount = matched.Count(r => r.Result.Status == ContentCheckStatus.NotEvaluated && !IsSkipped(r)),
+            SkippedCount = matched.Count(IsSkipped),
             TotalCount = matched.Count,
             BlocksPublish = await BlocksPublishAsync(content, targets, matched, currentStamp, currentUserKey, cancellationToken),
         };
     }
+
+    private static bool IsSkipped(ContentCheckStoredResult stored) =>
+        stored.Result is { Status: ContentCheckStatus.NotEvaluated, NotEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited };
 
     /// <summary>
     /// Mandatory sorts before Recommended before Optional. Spelled out so the order doesn't depend on

@@ -11,6 +11,10 @@ export class CcChecksFootElement extends UmbLitElement {
     @property({ type: Number })
     notEvaluatedCount = 0;
 
+    /** Checks skipped because a blocking check failed; they run once the must-fix items are fixed. */
+    @property({ type: Number })
+    skippedCount = 0;
+
     @property({ type: Boolean })
     blocksPublish = false;
 
@@ -34,7 +38,9 @@ export class CcChecksFootElement extends UmbLitElement {
     }
 
     override render() {
-        if (this.passedCount === 0 && this.notEvaluatedCount === 0 && !this.canShowDetails) return nothing;
+        if (this.passedCount === 0 && this.notEvaluatedCount === 0 && this.skippedCount === 0 && !this.canShowDetails) {
+            return nothing;
+        }
 
         return html`
             <uui-box>
@@ -57,6 +63,17 @@ export class CcChecksFootElement extends UmbLitElement {
                                             @click=${() => this.#fire("toggle-details")}></uui-button>`
                                       : nothing
                               }
+                          </div>`
+                        : nothing
+                }
+                ${
+                    this.skippedCount > 0
+                        ? html`<div class="line">
+                              <span class="dot none"></span>
+                              <span class="text"
+                                  >${this.skippedCount} more ${plural(this.skippedCount, "check will", "checks will")}
+                                  run once the must-fix items are fixed.</span
+                              >
                           </div>`
                         : nothing
                 }

@@ -85,6 +85,12 @@ export class CcChecksStatusCardElement extends UmbLitElement {
                     meta: "Check this page to see what to fix before you publish.",
                     button: { label: "Check now", look: "primary", event: "check-again" },
                 };
+            case "unsaved":
+                return {
+                    mark: "ring",
+                    headline: "Save this page to check it",
+                    meta: "Once it's saved, we'll check it and list anything to fix here, with where to find it.",
+                };
             case "noChecks":
                 return {
                     mark: "ring",
@@ -159,7 +165,8 @@ export class CcChecksStatusCardElement extends UmbLitElement {
         // The unsaved note takes the place of the line under the headline where that line is about the
         // checked results; in the other states it is added to the end.
         const replacesMeta = ["checked", "allPassed", "never"].includes(this.state);
-        const showNote = this.hasUnsavedChanges && this.state !== "failed" && this.state !== "noChecks";
+        const showNote =
+            this.hasUnsavedChanges && this.state !== "failed" && this.state !== "noChecks" && this.state !== "unsaved";
         const meta = showNote
             ? [replacesMeta ? undefined : content.meta, UNSAVED_NOTE].filter(Boolean).join(" ")
             : content.meta;

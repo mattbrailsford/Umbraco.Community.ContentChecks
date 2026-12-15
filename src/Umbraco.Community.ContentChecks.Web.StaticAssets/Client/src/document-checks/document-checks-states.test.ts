@@ -44,9 +44,14 @@ class FakeDocumentContext extends UmbContextBase {
     persistedData = this.#data.asObservable();
     unique = new UmbBasicState<string | undefined>("doc-1").asObservable();
     view = { hints: { removeOne: () => {}, addOne: () => {} } };
+    #isNew = new UmbBasicState<boolean | undefined>(false);
+    isNew = this.#isNew.asObservable();
     hasUnsavedChanges = false;
     constructor(host: UmbControllerHost) {
         super(host, UMB_DOCUMENT_WORKSPACE_CONTEXT);
+    }
+    setIsNew(value: boolean) {
+        this.#isNew.setValue(value);
     }
     getEntityType = () => "document";
     getHasUnpersistedChanges = () => this.hasUnsavedChanges;
@@ -129,6 +134,7 @@ const summaryOf = (overrides: Partial<CheckSummary> = {}): CheckSummary => ({
     suggestions: [],
     passedCount: 0,
     notEvaluatedCount: 0,
+    skippedCount: 0,
     blocksPublish: false,
     totalCount: 0,
     ...overrides,
@@ -203,6 +209,10 @@ const cardAfterUpdate = async (view: CcDocumentChecksWorkspaceViewElement) => {
     await cardOf(view).updateComplete;
     return cardOf(view);
 };
+const ghostOf = (view: CcDocumentChecksWorkspaceViewElement) => view.shadowRoot!.querySelector("cc-checks-ghost");
+const ghostGroups = (view: CcDocumentChecksWorkspaceViewElement) => [
+    ...ghostOf(view)!.shadowRoot!.querySelectorAll("uui-box"),
+];
 const settle = async (view: CcDocumentChecksWorkspaceViewElement) => {
     await view.updateComplete;
     await cardOf(view)?.updateComplete;
@@ -222,6 +232,63 @@ describe("VIEW-3: every state looks like the same screen", () => {
             const { view } = await open(summaryOf({ state: "NeverChecked" }));
             expect(panelsOf(view).length).to.equal(0);
             expect(view.shadowRoot!.querySelector("cc-checks-foot")).to.equal(null);
+        });
+    });
+
+    describe("AC1a: never checked shows a ghost preview", () => {
+        it("draws a faded Must fix (2 rows) and Suggestions (1 row) under the card", async () => {
+            const { view } = await open(summaryOf({ state: "NeverChecked" }));
+            const groups = ghostGroups(view);
+            expect(groups.map((g) => g.querySelector("[slot='headline']")!.textContent!.trim())).to.deep.equal([
+                "Must fix",
+                "Suggestions",
+            ]);
+            expect(groups.map((g) => g.querySelectorAll(".row").length)).to.deep.equal([2, 1]);
+        });
+
+        it("hides the preview from assistive tech", async () => {
+            const { view } = await open(summaryOf({ state: "NeverChecked" }));
+            expect(ghostOf(view)!.getAttribute("aria-hidden")).to.equal("true");
+        });
+
+        it("has nothing in the preview to click", async () => {
+            const { view } = await open(summaryOf({ state: "NeverChecked" }));
+            expect(ghostOf(view)!.shadowRoot!.querySelectorAll("uui-button, a, button").length).to.equal(0);
+        });
+
+        it("draws no preview for a checked page", async () => {
+            const { view } = await open(withFailures());
+            expect(ghostOf(view)).to.equal(null);
+        });
+    });
+
+    describe("AC1b: a new, unsaved page", () => {
+        it("says 'Save this page to check it' instead of 'We couldn't load the checks'", async () => {
+            const { view, document } = await open(undefined, "failed");
+            document.setIsNew(true);
+            await waitUntil(() => text(cardOf(view), ".headline") === "Save this page to check it");
+        });
+
+        it("has no button on the card", async () => {
+            const { view, document } = await open(undefined, "failed");
+            document.setIsNew(true);
+            await waitUntil(() => text(cardOf(view), ".headline") === "Save this page to check it");
+            expect(cardOf(view).shadowRoot!.querySelector("uui-button")).to.equal(null);
+        });
+
+        it("shows the same ghost preview as never checked", async () => {
+            const { view, document } = await open(undefined, "failed");
+            document.setIsNew(true);
+            await waitUntil(() => ghostOf(view));
+            expect(ghostGroups(view).map((g) => g.querySelectorAll(".row").length)).to.deep.equal([2, 1]);
+        });
+
+        it("shows the card for a saved page again once the page is saved", async () => {
+            const { view, document } = await open(summaryOf({ state: "NeverChecked" }));
+            document.setIsNew(true);
+            await waitUntil(() => text(cardOf(view), ".headline") === "Save this page to check it");
+            document.setIsNew(false);
+            await waitUntil(() => text(cardOf(view), ".headline") === "Not checked yet");
         });
     });
 
@@ -682,6 +749,35 @@ describe("VIEW-4: admins can see the technical detail", () => {
             await settle(view);
             expect(footOf(view)).to.equal(null);
         });
+    });
+});
+
+describe("VIEW-4: checks skipped because a blocking check failed", () => {
+    const footText = (view: CcDocumentChecksWorkspaceViewElement) =>
+        [...footOf(view)!.shadowRoot!.querySelectorAll(".line .text")].map((l) =>
+            l.textContent!.replace(/\s+/g, " ").trim(),
+        );
+
+    it("shows them as 'will run once the must-fix items are fixed', not as couldn't be checked", async () => {
+        const { view } = await open(withFailures({ skippedCount: 3 }));
+        await settle(view);
+        expect(footText(view)).to.deep.equal([
+            "5 other checks look good",
+            "3 more checks will run once the must-fix items are fixed.",
+        ]);
+    });
+
+    it("has no Try again button for them", async () => {
+        const { view } = await open(withFailures({ skippedCount: 3 }));
+        await settle(view);
+        expect(footOf(view)!.shadowRoot!.querySelector("uui-button[label='Try again']")).to.equal(null);
+    });
+
+    it("keeps the couldn't-be-checked line and Try again for checks that couldn't be evaluated", async () => {
+        const { view } = await open(withFailures({ skippedCount: 2, notEvaluatedCount: 1 }));
+        await settle(view);
+        expect(footText(view)).to.include("1 couldn't be checked right now.");
+        expect(footOf(view)!.shadowRoot!.querySelector("uui-button[label='Try again']")).to.not.equal(null);
     });
 });
 

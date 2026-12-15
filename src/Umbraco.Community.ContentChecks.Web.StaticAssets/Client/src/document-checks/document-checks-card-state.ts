@@ -6,14 +6,17 @@ import type { CheckSummary } from "./document-checks-summary.types.js";
  * loader); the rest each draw one.
  */
 export type CheckCardState =
-    "loading" | "failed" | "never" | "noChecks" | "checking" | "changed" | "allPassed" | "checked";
+    "loading" | "failed" | "unsaved" | "never" | "noChecks" | "checking" | "changed" | "allPassed" | "checked";
 
 export function cardStateOf(input: {
     status: CheckSummaryStatus;
     summary?: CheckSummary;
     isRunning: boolean;
+    /** The open document has never been saved, so there is nothing to read or check yet. */
+    isNew?: boolean;
 }): CheckCardState {
-    const { status, summary, isRunning } = input;
+    const { status, summary, isRunning, isNew } = input;
+    if (isNew) return "unsaved";
     if (isRunning) return "checking";
     if (status === "loading") return "loading";
     if (status === "failed" || !summary) return "failed";

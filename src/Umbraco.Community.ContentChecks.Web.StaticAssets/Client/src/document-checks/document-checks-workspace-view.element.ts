@@ -16,6 +16,7 @@ import type { CheckSummary } from "./document-checks-summary.types.js";
 import { countPlaces } from "./summary-counts.js";
 import "./components/checks-details.element.js";
 import "./components/checks-foot.element.js";
+import "./components/checks-ghost.element.js";
 import "./components/checks-panel.element.js";
 import "./components/checks-status-card.element.js";
 
@@ -45,6 +46,10 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     /** The open document has edits that aren't saved. */
     @state()
     private _hasUnsavedChanges = false;
+
+    /** The open document has never been saved. */
+    @state()
+    private _isNew = false;
 
     /** The user has the Content Checks section, so they can open the technical details. */
     @state()
@@ -80,6 +85,13 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
             };
             this.observe(context?.data, update, "_observeDocumentData");
             this.observe(context?.persistedData, update, "_observePersistedData");
+            this.observe(
+                context?.isNew,
+                (isNew) => {
+                    this._isNew = isNew ?? false;
+                },
+                "_observeIsNew",
+            );
         });
         this.consumeContext(UMB_CURRENT_USER_CONTEXT, (context) => {
             this.observe(
@@ -153,7 +165,12 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
 
     override render() {
         const summary = this._summary;
-        const cardState = cardStateOf({ status: this._summaryStatus, summary, isRunning: this._isRunning });
+        const cardState = cardStateOf({
+            status: this._summaryStatus,
+            summary,
+            isRunning: this._isRunning,
+            isNew: this._isNew,
+        });
         if (cardState === "loading") return html`<uui-loader-bar></uui-loader-bar>`;
 
         const lastResults = summary && showsLastResults(cardState, summary) ? summary : undefined;
@@ -174,6 +191,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                     ?hasUnsavedChanges=${this._hasUnsavedChanges}
                     @check-again=${this.#onRun}
                     @try-again=${this.#onTryAgain}></cc-checks-status-card>
+                ${cardState === "unsaved" || cardState === "never" ? html`<cc-checks-ghost></cc-checks-ghost>` : nothing}
                 ${
                     lastResults
                         ? html`
@@ -197,6 +215,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                         ? html`<cc-checks-foot
                                   .passedCount=${foot.passedCount}
                                   .notEvaluatedCount=${foot.notEvaluatedCount}
+                                  .skippedCount=${foot.skippedCount}
                                   ?blocksPublish=${foot.blocksPublish}
                                   ?allPassed=${cardState === "allPassed"}
                                   ?canShowDetails=${this._canShowDetails}

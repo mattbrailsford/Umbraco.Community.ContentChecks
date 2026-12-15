@@ -104,7 +104,8 @@ internal static class SummaryTestData
         string? contentStamp = null,
         DateTime? ranAtUtc = null,
         string? instruction = null,
-        string? guidance = null)
+        string? guidance = null,
+        ContentCheckNotEvaluatedReason? notEvaluatedReason = null)
         => new()
         {
             ContentKey = contentKey,
@@ -119,6 +120,7 @@ internal static class SummaryTestData
                 Message = message ?? $"{status} on '{propertyAlias}'.",
                 Instruction = instruction,
                 Guidance = guidance,
+                NotEvaluatedReason = notEvaluatedReason,
                 Targets = propertyAlias is null ? null : [new ContentCheckTarget { PropertyAlias = propertyAlias }],
             },
         };
