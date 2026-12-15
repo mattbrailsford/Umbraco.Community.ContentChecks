@@ -18,7 +18,18 @@ export interface RunDeps {
     startRun(contentKey: string): Promise<string | undefined>;
     /** Builds the run hub connection, or returns undefined when it can't be built (e.g. no sign-in). */
     createHub(): Promise<RunHub | undefined>;
+    /**
+     * Reads the run's current state over plain HTTP, or undefined when it couldn't be read. When given,
+     * a hub that can't connect or drops for good falls back to polling this until the run completes.
+     */
+    getRun?(runId: string): Promise<EvaluationRunResponseModel | undefined>;
+    /** How long to wait between polls. Defaults to {@link POLL_INTERVAL_MS}. */
+    pollIntervalMs?: number;
 }
+
+export const POLL_INTERVAL_MS = 3000;
+/** Polls in a row that may fail before the run is given up on. */
+const MAX_POLL_FAILURES = 5;
 
 export interface RunProgress {
     done: number;
@@ -35,7 +46,8 @@ export interface RunCallbacks {
 
 /**
  * Starts a run and watches it over the backoffice's own SignalR hub, joining the run's group so the
- * server pushes progress as it happens -- no polling. `JoinRun` also replays whatever's already
+ * server pushes progress as it happens, with no polling while it's connected. If the hub can't connect
+ * or drops for good, it falls back to polling the run over HTTP. `JoinRun` also replays whatever's already
  * known about the run as soon as it's joined, so a client that connects after some (or all) items
  * have already finished still sees their state.
  */
@@ -44,6 +56,8 @@ export class CcCheckRun {
     #callbacks: RunCallbacks;
     #hub?: RunHub;
     #stopped = false;
+    #polling = false;
+    #pollTimer?: ReturnType<typeof setTimeout>;
     /** Item errors already reported, so a replay of an item doesn't toast it twice. */
     #reported = new Set<string>();
 
@@ -74,9 +88,9 @@ export class CcCheckRun {
 
         // A reconnect starts a new connection that is in no group, so join again; the server replays.
         hub.onreconnected(() => {
-            hub.invoke("JoinRun", runId).catch(() => this.#settle("failed", "Lost the connection to the run."));
+            hub.invoke("JoinRun", runId).catch(() => this.#fallBack(runId, "Lost the connection to the run."));
         });
-        hub.onclose(() => this.#settle("failed", "Lost the connection to the run."));
+        hub.onclose(() => this.#fallBack(runId, "Lost the connection to the run."));
 
         try {
             await hub.start();
@@ -84,13 +98,43 @@ export class CcCheckRun {
             await hub.invoke("JoinRun", runId);
         } catch {
             // The hub connection itself failed (e.g. a proxy blocking the WebSocket upgrade).
-            this.#settle("failed", "Could not watch the run.");
+            this.#fallBack(runId, "Could not watch the run.");
         }
+    }
+
+    /** The hub is no use: poll the run over HTTP if we can, otherwise give up with `error`. */
+    #fallBack(runId: string, error: string) {
+        if (this.#stopped || this.#polling) return;
+        if (!this.#deps.getRun) return this.#settle("failed", error);
+        this.#polling = true;
+        void this.#hub?.stop();
+        this.#hub = undefined;
+        this.#poll(runId, 0);
+    }
+
+    #poll(runId: string, failures: number) {
+        this.#pollTimer = setTimeout(async () => {
+            let run: EvaluationRunResponseModel | undefined;
+            try {
+                run = await this.#deps.getRun!(runId);
+            } catch {
+                // A rejected read counts as a failed poll.
+            }
+            if (this.#stopped) return;
+            if (!run) {
+                if (failures + 1 >= MAX_POLL_FAILURES) return this.#settle("failed", "Lost the connection to the run.");
+                return this.#poll(runId, failures + 1);
+            }
+            run.items.forEach((item) => this.#onItem(item));
+            if (run.status === "Completed") return this.#settle("finished");
+            this.#poll(runId, 0);
+        }, this.#deps.pollIntervalMs ?? POLL_INTERVAL_MS);
     }
 
     /** Stops watching (the run itself carries on on the server) without reporting an outcome. */
     stop() {
         this.#stopped = true;
+        clearTimeout(this.#pollTimer);
         void this.#hub?.stop();
         this.#hub = undefined;
     }

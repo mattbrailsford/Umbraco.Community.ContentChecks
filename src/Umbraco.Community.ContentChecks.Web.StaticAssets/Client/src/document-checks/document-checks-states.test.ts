@@ -1,4 +1,4 @@
-import { expect, fixture, html, waitUntil } from "@open-wc/testing";
+import { aTimeout, expect, fixture, html, waitUntil } from "@open-wc/testing";
 import { customElement } from "@umbraco-cms/backoffice/external/lit";
 import { UmbContextBase } from "@umbraco-cms/backoffice/class-api";
 import type { UmbControllerHost } from "@umbraco-cms/backoffice/controller-api";
@@ -139,6 +139,7 @@ const summaryOf = (overrides: Partial<CheckSummary> = {}): CheckSummary => ({
     blocksPublish: false,
     blocksPublishFromSkipped: false,
     blocksPublishFromNotEvaluated: false,
+    canRun: true,
     totalCount: 0,
     ...overrides,
 });
@@ -829,5 +830,116 @@ describe("VIEW-1: Try again on the couldn't-be-checked line", () => {
         await settle(view);
         footOf(view)!.shadowRoot!.querySelector<HTMLElement>("uui-button[label='Try again']")!.click();
         await waitUntil(() => hub.handlers.has("complete"));
+    });
+});
+
+describe("VIEW-3: results still arrive when the live connection is off", () => {
+    const running = { runId: "run-1", status: "Running", items: [] } as const;
+    const completed = { runId: "run-1", status: "Completed", items: [] } as const;
+
+    function watch(hub: FakeHub, polls: Array<typeof running | typeof completed | undefined>) {
+        const events: string[] = [];
+        let polled = 0;
+        const run = new CcCheckRun(
+            {
+                startRun: async () => "run-1",
+                createHub: async () => hub,
+                getRun: async () => polls[Math.min(polled++, polls.length - 1)],
+                pollIntervalMs: 5,
+            },
+            {
+                onProgress: () => events.push("progress"),
+                onError: (message) => events.push(`error:${message}`),
+                onSettled: (outcome) => events.push(`settled:${outcome}`),
+            },
+        );
+        return { run, events, polled: () => polled };
+    }
+
+    it("polls the run and finishes it when the hub refuses to connect", async () => {
+        const hub = new FakeHub();
+        hub.start = async () => {
+            throw new Error("blocked");
+        };
+        const { run, events } = watch(hub, [running, completed]);
+        await run.start("doc-1");
+        await waitUntil(() => events.includes("settled:finished"));
+        expect(events).to.deep.equal(["settled:finished"]);
+    });
+
+    it("polls the run when the hub drops for good", async () => {
+        const hub = new FakeHub();
+        const { run, events } = watch(hub, [completed]);
+        await run.start("doc-1");
+        hub.drop();
+        await waitUntil(() => events.includes("settled:finished"));
+        expect(hub.stopCount).to.equal(1);
+    });
+
+    it("gives up after repeated failed polls", async () => {
+        const hub = new FakeHub();
+        hub.start = async () => {
+            throw new Error("blocked");
+        };
+        const { run, events } = watch(hub, [undefined]);
+        await run.start("doc-1");
+        await waitUntil(() => events.includes("settled:failed"));
+        expect(events).to.deep.equal(["error:Lost the connection to the run.", "settled:failed"]);
+    });
+
+    it("stops polling when stopped", async () => {
+        const hub = new FakeHub();
+        hub.start = async () => {
+            throw new Error("blocked");
+        };
+        const { run, polled } = watch(hub, [running]);
+        await run.start("doc-1");
+        await waitUntil(() => polled() >= 1);
+        run.stop();
+        const at = polled();
+        // Longer than the 5ms interval, so a leftover timer would have polled again.
+        await aTimeout(30);
+        expect(polled()).to.equal(at);
+    });
+
+    it("does not poll while the hub is connected", async () => {
+        const { run, polled } = watch(new FakeHub(), [running]);
+        await run.start("doc-1");
+        await aTimeout(30);
+        run.stop();
+        expect(polled()).to.equal(0);
+    });
+});
+
+describe("VIEW-3: a user who can't update the page can't start a run", () => {
+    it("shows Check again when the user may run checks", async () => {
+        const { view } = await open(withFailures());
+        expect(buttonOf(view)).to.not.equal(null);
+    });
+
+    it("hides Check again on a checked page", async () => {
+        const { view } = await open(withFailures({ canRun: false }));
+        await settle(view);
+        expect(buttonOf(view)).to.equal(null);
+    });
+
+    it("hides Check now on a page that was never checked", async () => {
+        const { view } = await open(summaryOf({ state: "NeverChecked", canRun: false, totalCount: 3 }));
+        await settle(view);
+        expect(cardOf(view).state).to.equal("never");
+        expect(buttonOf(view)).to.equal(null);
+    });
+
+    it("still lists the saved results", async () => {
+        const { view } = await open(withFailures({ canRun: false }));
+        await settle(view);
+        expect(rowsShown(view)).to.equal(2);
+    });
+
+    it("hides the foot's Try again for checks that couldn't be evaluated", async () => {
+        const { view } = await open(withFailures({ canRun: false, notEvaluatedCount: 2 }));
+        await settle(view);
+        const foot = view.shadowRoot!.querySelector("cc-checks-foot")!;
+        expect(foot.shadowRoot!.querySelector("uui-button[label='Try again']")).to.equal(null);
     });
 });

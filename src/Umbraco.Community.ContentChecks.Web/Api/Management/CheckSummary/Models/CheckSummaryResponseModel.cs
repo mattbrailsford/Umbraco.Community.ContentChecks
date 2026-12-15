@@ -74,4 +74,10 @@ public class CheckSummaryResponseModel
     /// The number of live-matched stored results (not rows).
     /// </summary>
     public int TotalCount { get; set; }
+
+    /// <summary>
+    /// Whether the current user may start a run on this content item (Update permission on it).
+    /// A user without it can still read the summary.
+    /// </summary>
+    public bool CanRun { get; set; }
 }

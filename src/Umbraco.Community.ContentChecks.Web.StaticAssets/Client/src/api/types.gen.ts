@@ -84,6 +84,7 @@ export type CheckSummaryResponseModel = {
     blocksPublishFromSkipped: boolean;
     blocksPublishFromNotEvaluated: boolean;
     totalCount: number | string;
+    canRun: boolean;
 };
 
 export type CheckSummaryState = 'NoChecks' | 'NeverChecked' | 'Checked';

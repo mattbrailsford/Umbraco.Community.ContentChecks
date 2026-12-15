@@ -48,4 +48,6 @@ export interface CheckSummary {
     /** Publishing is blocked because a check couldn't be evaluated or has no fresh result. */
     blocksPublishFromNotEvaluated: boolean;
     totalCount: number;
+    /** The user may start a run on the page (Update permission); without it they only read results. */
+    canRun: boolean;
 }

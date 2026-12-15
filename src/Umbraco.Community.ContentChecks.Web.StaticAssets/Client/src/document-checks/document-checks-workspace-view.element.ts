@@ -163,6 +163,11 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
 
     #getPropertyValue = (alias: string) => this.#documentContext?.getPropertyValue(alias);
 
+    // Only a summary that says no hides the button; while it's loading or failed, nothing is claimed.
+    get _canRun() {
+        return this._summary?.canRun !== false;
+    }
+
     override render() {
         const summary = this._summary;
         const cardState = cardStateOf({
@@ -189,6 +194,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                     .now=${this._now}
                     .progress=${this._progress}
                     ?hasUnsavedChanges=${this._hasUnsavedChanges}
+                    .canRun=${this._canRun}
                     @check-again=${this.#onRun}
                     @try-again=${this.#onTryAgain}></cc-checks-status-card>
                 ${
@@ -227,6 +233,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                                   ?canShowDetails=${this._canShowDetails}
                                   ?detailsOpen=${this._detailsOpen}
                                   ?isRunning=${this._isRunning}
+                                  .canRun=${this._canRun}
                                   @toggle-details=${this.#onToggleDetails}
                                   @check-again=${this.#onRun}></cc-checks-foot>
                               ${

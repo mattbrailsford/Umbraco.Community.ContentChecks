@@ -24,4 +24,10 @@ public static class ContentChecksAuthorizationPolicies
     /// in the route's <c>contentKey</c> value, with no Content Checks section access needed.
     /// </summary>
     public const string DocumentBrowse = nameof(DocumentBrowse);
+
+    /// <summary>
+    /// Requires the current backoffice user to have Update permission on the document whose key is
+    /// the resource: the permission needed to start a run on it.
+    /// </summary>
+    public const string DocumentUpdate = nameof(DocumentUpdate);
 }

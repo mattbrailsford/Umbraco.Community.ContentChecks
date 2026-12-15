@@ -136,6 +136,16 @@ export class CcDocumentChecksBadgeWorkspaceContext extends UmbContextBase {
                 );
                 return error || !data ? undefined : data.runId;
             },
+            getRun: async (runId) => {
+                const { data, error } = await tryExecute(
+                    this,
+                    EvaluationService.getEvaluationByRunId({ path: { runId } }),
+                    {
+                        disableNotifications: true,
+                    },
+                );
+                return error || !data ? undefined : data;
+            },
             createHub: async () => {
                 const [authContext, serverContext] = await Promise.all([
                     this.getContext(UMB_AUTH_CONTEXT),

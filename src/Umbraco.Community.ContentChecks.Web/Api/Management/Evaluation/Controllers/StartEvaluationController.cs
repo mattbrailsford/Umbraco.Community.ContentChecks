@@ -13,8 +13,8 @@ namespace Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Controll
 /// <summary>
 /// Controller to start a run — one or more content items, checked in the background. A single
 /// content key is just the N=1 case of the same mechanism, not a separate endpoint. Section access
-/// is checked in the action, not by a policy on the class, because a Browse-only user may start a
-/// run for the one document they can browse.
+/// is checked in the action, not by a policy on the class, because a user without it may start a run
+/// for the one document they can update. Every document in the run needs Update, as saving does.
 /// </summary>
 [ApiVersion("1.0")]
 [ApiExplorerSettings(GroupName = Constants.ManagementApi.Feature.Evaluation.GroupName)]
@@ -65,7 +65,7 @@ public class StartEvaluationController : ContentChecksApiControllerBase
             return BadRequest(CreateProblemDetails("Too many content keys", detail));
         }
 
-        if (!await ContentChecksRunAccess.CanAccessAsync(_authorizationService, User, requestModel.ContentKeys))
+        if (!await ContentChecksRunAccess.CanStartAsync(_authorizationService, User, requestModel.ContentKeys))
         {
             return Forbid();
         }

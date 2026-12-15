@@ -42,6 +42,10 @@ export class CcChecksFootElement extends UmbLitElement {
     @property({ type: Boolean })
     isRunning = false;
 
+    /** The user may start a run; without it there is no Try again button. */
+    @property({ type: Boolean })
+    canRun = true;
+
     #fire(name: "toggle-details" | "check-again") {
         this.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true }));
     }
@@ -96,11 +100,15 @@ export class CcChecksFootElement extends UmbLitElement {
                                   }</span
                               >
                               <span class="grow"></span>
-                              <uui-button
-                                  compact
-                                  label="Try again"
-                                  ?disabled=${this.isRunning}
-                                  @click=${() => this.#fire("check-again")}></uui-button>
+                              ${
+                                  this.canRun
+                                      ? html`<uui-button
+                                            compact
+                                            label="Try again"
+                                            ?disabled=${this.isRunning}
+                                            @click=${() => this.#fire("check-again")}></uui-button>`
+                                      : nothing
+                              }
                           </div>`
                         : nothing
                 }

@@ -50,6 +50,10 @@ export class CcChecksStatusCardElement extends UmbLitElement {
     @property({ type: Boolean })
     hasUnsavedChanges = false;
 
+    /** The user may start a run. Without it (no Update on the page) there is no Check now / Check again button. */
+    @property({ type: Boolean })
+    canRun = true;
+
     #fire(name: "check-again" | "try-again") {
         this.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true }));
     }
@@ -170,7 +174,8 @@ export class CcChecksStatusCardElement extends UmbLitElement {
         const meta = showNote
             ? [replacesMeta ? undefined : content.meta, UNSAVED_NOTE].filter(Boolean).join(" ")
             : content.meta;
-        const button = content.button;
+        // Try again re-reads the checks, so it stays; starting a run needs Update on the page.
+        const button = content.button?.event === "check-again" && !this.canRun ? undefined : content.button;
 
         return html`
             <uui-box>

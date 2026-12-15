@@ -38,6 +38,7 @@ public class CheckSummaryMapDefinition : IMapDefinition
         target.BlocksPublishFromSkipped = source.BlocksPublishFromSkipped;
         target.BlocksPublishFromNotEvaluated = source.BlocksPublishFromNotEvaluated;
         target.TotalCount = source.TotalCount;
+        target.CanRun = false; // Depends on the user, so the controller sets it.
     }
 
     // Umbraco.Code.MapAll

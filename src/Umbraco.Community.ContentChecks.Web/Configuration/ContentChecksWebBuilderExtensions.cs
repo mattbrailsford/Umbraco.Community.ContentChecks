@@ -66,6 +66,7 @@ public static class ContentChecksWebBuilderExtensions
         builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksSectionAccessHandler>();
         builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksSettingsSectionAccessHandler>();
         builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksDocumentBrowseHandler>();
+        builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksDocumentUpdateHandler>();
         builder.Services.AddAuthorization(o =>
         {
             o.AddPolicy(ContentChecksAuthorizationPolicies.SectionAccessContentChecks, policy =>
@@ -74,6 +75,8 @@ public static class ContentChecksWebBuilderExtensions
                 policy.Requirements.Add(new ContentChecksSettingsSectionAccessRequirement()));
             o.AddPolicy(ContentChecksAuthorizationPolicies.DocumentBrowse, policy =>
                 policy.Requirements.Add(new ContentChecksDocumentBrowseRequirement()));
+            o.AddPolicy(ContentChecksAuthorizationPolicies.DocumentUpdate, policy =>
+                policy.Requirements.Add(new ContentChecksDocumentUpdateRequirement()));
         });
 
         // The live-run mechanism: a singleton tracker holding run state, a singleton queue

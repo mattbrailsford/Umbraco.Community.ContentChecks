@@ -41,6 +41,7 @@ export function toSummary(response: CheckSummaryResponseModel): CheckSummary {
         blocksPublishFromSkipped: response.blocksPublishFromSkipped,
         blocksPublishFromNotEvaluated: response.blocksPublishFromNotEvaluated,
         totalCount: Number(response.totalCount),
+        canRun: response.canRun,
     };
 }
 

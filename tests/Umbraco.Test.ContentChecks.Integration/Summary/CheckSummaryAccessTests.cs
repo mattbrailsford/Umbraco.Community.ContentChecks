@@ -1,4 +1,4 @@
-// SUM-5 — Editors can see and run checks on pages they can browse
+// SUM-5 — Editors can see checks on pages they can browse, and run them on pages they can update
 using System.Linq.Expressions;
 using System.Net;
 using System.Net.Http.Json;
@@ -71,18 +71,34 @@ public class CheckSummaryAccessTests
         }
 
         /// <summary>
-        /// Signs <c>Client</c> in as a user in a new group with the given sections, and Browse on
-        /// <see cref="Document"/> only when <paramref name="withBrowse"/> is set.
+        /// Signs <c>Client</c> in as a user in a new group with the given sections, and Browse and/or
+        /// Update on <see cref="Document"/> as asked. <paramref name="startNodeId"/> limits the group
+        /// to a start node.
         /// </summary>
-        protected async Task AuthenticateAsync(string[] sections, bool withBrowse)
+        protected async Task AuthenticateAsync(string[] sections, bool withBrowse, bool withUpdate = false, int? startNodeId = null)
         {
-            var group = new UserGroupBuilder()
-                .WithAlias(withBrowse ? "browseGroup" : "noBrowseGroup")
+            var permissions = new HashSet<string>();
+            if (withBrowse)
+            {
+                permissions.Add(ActionBrowse.ActionLetter);
+            }
+
+            if (withUpdate)
+            {
+                permissions.Add(ActionUpdate.ActionLetter);
+            }
+
+            var builder = new UserGroupBuilder()
+                .WithAlias($"group{string.Concat(permissions)}")
                 .WithName("Test group")
                 .WithAllowedSections(sections)
-                .WithPermissions(withBrowse ? new HashSet<string> { ActionBrowse.ActionLetter } : new HashSet<string>())
-                .Build();
-            var created = await GetRequiredService<IUserGroupService>().CreateAsync(group, Constants.Security.SuperUserKey);
+                .WithPermissions(permissions);
+            if (startNodeId is { } startNode)
+            {
+                builder = builder.WithStartContentId(startNode);
+            }
+
+            var created = await GetRequiredService<IUserGroupService>().CreateAsync(builder.Build(), Constants.Security.SuperUserKey);
             Assert.That(created.Success, Is.True, created.Status.ToString());
 
             await AuthenticateClientAsync(Client, "user@example.com", "1234567890", created.Result.Key);
@@ -91,8 +107,16 @@ public class CheckSummaryAccessTests
         /// <summary>A user with Browse on the document and only the Content section, not Content Checks.</summary>
         protected Task AuthenticateBrowseOnlyAsync() => AuthenticateAsync([Constants.Applications.Content], withBrowse: true);
 
-        /// <summary>A user with the Content Checks section but no Browse permission at all.</summary>
+        /// <summary>A user with Update (and Browse) on the document and only the Content section.</summary>
+        protected Task AuthenticateUpdaterAsync(int? startNodeId = null)
+            => AuthenticateAsync([Constants.Applications.Content], withBrowse: true, withUpdate: true, startNodeId);
+
+        /// <summary>A user with the Content Checks section but no Browse or Update permission at all.</summary>
         protected Task AuthenticateSectionOnlyAsync() => AuthenticateAsync([ContentChecksConstants.Sections.ContentChecks], withBrowse: false);
+
+        /// <summary>A user with the Content Checks section and Update (and Browse) on the document.</summary>
+        protected Task AuthenticateSectionUpdaterAsync()
+            => AuthenticateAsync([Constants.Applications.Content, ContentChecksConstants.Sections.ContentChecks], withBrowse: true, withUpdate: true);
 
         /// <summary>A user with the Content section and no Browse permission, and no Content Checks section.</summary>
         protected Task AuthenticateNoBrowseAsync() => AuthenticateAsync([Constants.Applications.Content], withBrowse: false);
@@ -210,14 +234,14 @@ public class CheckSummaryAccessTests
     }
 
     [TestFixture]
-    public class GivenABrowseOnlyUserStartingARunForThatOneDocument : CheckSummaryTestServer
+    public class GivenAnUpdaterStartingARunForThatOneDocument : CheckSummaryTestServer
     {
         [SetUp]
         public async Task SetUp()
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
 
-            await AuthenticateBrowseOnlyAsync();
+            await AuthenticateUpdaterAsync();
         }
 
         [Test]
@@ -229,7 +253,7 @@ public class CheckSummaryAccessTests
     }
 
     [TestFixture]
-    public class GivenABrowseOnlyUserWhoStartedARunOnTheDocument : CheckSummaryTestServer
+    public class GivenABrowseOnlyUserStartingARunForThatOneDocument : CheckSummaryTestServer
     {
         [SetUp]
         public async Task SetUp()
@@ -237,11 +261,139 @@ public class CheckSummaryAccessTests
             await CreateCheckedDocumentTypeAndDocumentAsync();
 
             await AuthenticateBrowseOnlyAsync();
+        }
 
-            var start = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
-            Assert.That(start.StatusCode, Is.EqualTo(HttpStatusCode.Created), await start.Content.ReadAsStringAsync());
-            using var body = JsonDocument.Parse(await start.Content.ReadAsStringAsync());
-            _runId = body.RootElement.GetProperty("runId").GetGuid();
+        [Test]
+        public async Task TheResponseIs403()
+        {
+            var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAnUpdaterOutsideTheirStartNodesStartingARun : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            var other = ContentBuilder.CreateSimpleContent(GetRequiredService<IContentTypeService>().Get(Document.ContentType.Key)!, "Other");
+            GetRequiredService<IContentService>().Save(other);
+
+            await AuthenticateUpdaterAsync(startNodeId: other.Id);
+        }
+
+        [Test]
+        public async Task TheResponseIs403()
+        {
+            var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        }
+    }
+
+    [TestFixture]
+    public class GivenASectionUserWithoutUpdateStartingARun : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            await AuthenticateSectionOnlyAsync();
+        }
+
+        [Test]
+        public async Task TheResponseIs403()
+        {
+            var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key, Guid.NewGuid() } });
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        }
+    }
+
+    [TestFixture]
+    public class GivenTheSummaryRequestedByAnUpdater : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            await AuthenticateUpdaterAsync();
+        }
+
+        [Test]
+        public async Task CanRunIsTrue()
+        {
+            using var body = JsonDocument.Parse(await Client.GetStringAsync(SummaryUrl(Document.Key)));
+            Assert.That(body.RootElement.GetProperty("canRun").GetBoolean(), Is.True);
+        }
+    }
+
+    [TestFixture]
+    public class GivenTheSummaryRequestedByABrowseOnlyUser : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            await AuthenticateBrowseOnlyAsync();
+        }
+
+        [Test]
+        public async Task CanRunIsFalse()
+        {
+            using var body = JsonDocument.Parse(await Client.GetStringAsync(SummaryUrl(Document.Key)));
+            Assert.That(body.RootElement.GetProperty("canRun").GetBoolean(), Is.False);
+        }
+    }
+
+    [TestFixture]
+    public class GivenAnUpdaterWithoutSectionAccessStartingARunOverTwoPages : CheckSummaryTestServer
+    {
+        private Guid _otherKey;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            var other = ContentBuilder.CreateSimpleContent(GetRequiredService<IContentTypeService>().Get(Document.ContentType.Key)!, "Other");
+            GetRequiredService<IContentService>().Save(other);
+            _otherKey = other.Key;
+
+            await AuthenticateUpdaterAsync();
+        }
+
+        [Test]
+        public async Task TheResponseIs403()
+        {
+            var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key, _otherKey } });
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        }
+    }
+
+    [TestFixture]
+    public class GivenNoUserStartingARun : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp() => await CreateCheckedDocumentTypeAndDocumentAsync();
+
+        [Test]
+        public async Task TheResponseIs401()
+        {
+            var response = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        }
+    }
+
+    [TestFixture]
+    public class GivenABrowseOnlyUserWatchingARunOnTheDocument : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+
+            _runId = StartRunDirectly(Document.Key);
+            await AuthenticateBrowseOnlyAsync();
         }
 
         private Guid _runId;
@@ -319,13 +471,13 @@ public class CheckSummaryAccessTests
     }
 
     [TestFixture]
-    public class GivenASectionOnlyUserStartingAndJoiningARun : CheckSummaryTestServer
+    public class GivenASectionUserWithUpdateStartingAndJoiningARun : CheckSummaryTestServer
     {
         [SetUp]
         public async Task SetUp()
         {
             await CreateCheckedDocumentTypeAndDocumentAsync();
-            await AuthenticateSectionOnlyAsync();
+            await AuthenticateSectionUpdaterAsync();
         }
 
         [Test]

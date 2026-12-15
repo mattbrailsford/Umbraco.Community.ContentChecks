@@ -1,10 +1,12 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Core.Mapping;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Web.Api.Management.CheckSummary.Models;
+using Umbraco.Community.ContentChecks.Web.Authorization;
 using Umbraco.Community.ContentChecks.Web.Summary;
 
 namespace Umbraco.Community.ContentChecks.Web.Api.Management.CheckSummary.Controllers;
@@ -20,6 +22,7 @@ public class ByContentKeyCheckSummaryController : CheckSummaryControllerBase
     private readonly IContentCheckSummaryBuilder _summaryBuilder;
     private readonly IBackOfficeSecurityAccessor _backOfficeSecurityAccessor;
     private readonly IUmbracoMapper _umbracoMapper;
+    private readonly IAuthorizationService _authorizationService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ByContentKeyCheckSummaryController"/> class.
@@ -28,16 +31,19 @@ public class ByContentKeyCheckSummaryController : CheckSummaryControllerBase
     /// <param name="summaryBuilder">Builds the summary.</param>
     /// <param name="backOfficeSecurityAccessor">Resolves the current user, for the publish-blocking answer.</param>
     /// <param name="umbracoMapper">Maps the summary to its API response model.</param>
+    /// <param name="authorizationService">Says whether the user may start a run on the content item.</param>
     public ByContentKeyCheckSummaryController(
         IContentService contentService,
         IContentCheckSummaryBuilder summaryBuilder,
         IBackOfficeSecurityAccessor backOfficeSecurityAccessor,
-        IUmbracoMapper umbracoMapper)
+        IUmbracoMapper umbracoMapper,
+        IAuthorizationService authorizationService)
     {
         _contentService = contentService;
         _summaryBuilder = summaryBuilder;
         _backOfficeSecurityAccessor = backOfficeSecurityAccessor;
         _umbracoMapper = umbracoMapper;
+        _authorizationService = authorizationService;
     }
 
     /// <summary>
@@ -63,6 +69,8 @@ public class ByContentKeyCheckSummaryController : CheckSummaryControllerBase
 
         var currentUserKey = _backOfficeSecurityAccessor.BackOfficeSecurity?.CurrentUser?.Key;
         var summary = await _summaryBuilder.BuildAsync(content, culture, segment, currentUserKey, cancellationToken);
-        return Ok(_umbracoMapper.Map<CheckSummaryResponseModel>(summary));
+        var response = _umbracoMapper.Map<CheckSummaryResponseModel>(summary)!;
+        response.CanRun = await ContentChecksRunAccess.CanStartAsync(_authorizationService, User, [contentKey]);
+        return Ok(response);
     }
 }

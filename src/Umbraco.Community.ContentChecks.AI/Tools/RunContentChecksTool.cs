@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Umbraco.AI.Core.Tools;
 using Umbraco.AI.Core.Tools.Umbraco;
+using Umbraco.Cms.Core.Actions;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Policies;
 
@@ -33,7 +34,7 @@ internal record RunContentChecksArgs(
 [AITool("run_content_checks", "Run Content Checks", ScopeId = ContentChecksToolScope.ScopeId)]
 internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
 {
-    private readonly IUmbracoReadAuthorizer _readAuthorizer;
+    private readonly IUmbracoWriteAuthorizer _writeAuthorizer;
     private readonly IContentService _contentService;
     private readonly IContentCheckEvaluationService _evaluationService;
     private readonly IContentCheckAgentRoundTracker _roundTracker;
@@ -43,21 +44,21 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// <summary>
     /// Initializes a new instance of the <see cref="RunContentChecksTool"/> class.
     /// </summary>
-    /// <param name="readAuthorizer">Checks the calling user may browse the content item.</param>
+    /// <param name="writeAuthorizer">Checks the calling user may update the content item, the same rule as saving it.</param>
     /// <param name="contentService">Loads the content item to check.</param>
     /// <param name="evaluationService">Runs the checks.</param>
     /// <param name="roundTracker">Counts check rounds per content item, to stop endless retries.</param>
     /// <param name="publishAssessor">Says whether publishing is blocked for the calling user.</param>
     /// <param name="entryMapper">Turns the report into the entries, with check and location names.</param>
     public RunContentChecksTool(
-        IUmbracoReadAuthorizer readAuthorizer,
+        IUmbracoWriteAuthorizer writeAuthorizer,
         IContentService contentService,
         IContentCheckEvaluationService evaluationService,
         IContentCheckAgentRoundTracker roundTracker,
         IContentCheckAgentPublishAssessor publishAssessor,
         RunContentChecksEntryMapper entryMapper)
     {
-        _readAuthorizer = readAuthorizer;
+        _writeAuthorizer = writeAuthorizer;
         _entryMapper = entryMapper;
         _publishAssessor = publishAssessor;
         _contentService = contentService;
@@ -89,10 +90,11 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(RunContentChecksArgs args, CancellationToken cancellationToken = default)
     {
-        // Authorize before the lookup, so a page the user can't browse and one that doesn't exist
+        // Authorize before the lookup, so a page the user can't update and one that doesn't exist
         // get the same answer, and neither runs a check or counts a round. The CMS's content and
-        // evaluation services don't filter by user.
-        var content = await _readAuthorizer.CanReadContentAsync(args.ContentKey)
+        // evaluation services don't filter by user. Starting a check needs Update, as saving does.
+        var authorization = await _writeAuthorizer.AuthorizeContentAsync(ActionUpdate.ActionLetter, args.ContentKey);
+        var content = authorization.IsAuthorized
             ? _contentService.GetById(args.ContentKey)
             : null;
         if (content is null)
