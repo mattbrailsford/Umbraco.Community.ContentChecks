@@ -80,3 +80,7 @@
 - **15-12-2026** web-test-runner config now serves from repo root and loads UUI light theme so font-size tests measure real values (feature-build, task T16d, agent)
 - **15-12-2026** Details table level shown in its own narrow column after Result (solid tag Mandatory, outlined Recommended, plain grey Optional), replacing the tag-in-check-cell design, after the user saw it on the demo (feature-build, task T16e, user)
 - **15-12-2026** Result pills use look=primary like the Mandatory level tag, colours kept; Not checked (default) now looks the same as the Mandatory tag, a trade-off of the request (feature-build, task T16f, user)
+- **15-12-2026** Not checked pill is solid grey, level tags use secondary look: Mandatory red, Recommended orange, Optional blue (feature-build, task T16g, user)
+- **15-12-2026** UUI tag has no grey or blue colour: grey overrides --color to --uui-palette-grey-dark with space-cadet text; blue overrides --color-standalone with --uui-color-selected-standalone so it stays blue in all themes (feature-build, task T16g, agent)
+- **15-12-2026** Recommended uses UUI warning, which renders amber/yellow-orange rather than true orange (feature-build, task T16g, agent)
+- **15-12-2026** Only Not checked is grey; Not applicable stays the navy default pill (feature-build, task T16g, agent)

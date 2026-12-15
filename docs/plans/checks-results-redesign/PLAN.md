@@ -131,7 +131,7 @@
   Acceptance: component test for each result's look; on the demo site Home's details show solid result pills.
   depends-on: T16e
 
-- [ ] **T16g** - story: VIEW-4 (details table), user feedback on the demo. In `components/checks-details.element.ts`:
+- [x] **T16g** - story: VIEW-4 (details table), user feedback on the demo. In `components/checks-details.element.ts`:
   1. "Not checked" result pill: solid grey (it now looks like the solid navy Mandatory tag).
   2. Level tags use the UUI tag's secondary look, coloured by level: Mandatory red, Recommended orange, Optional blue. Optional becomes a tag too (was plain grey text).
   Acceptance: component tests for each look and colour; on the demo site Home's details show the new looks, and Not checked no longer matches any level tag.
