@@ -36,7 +36,7 @@ function sortRows(rows: CheckResultRow[]): CheckResultRow[] {
 
 /** Reads a document's results. A test swaps this for a fake. */
 export interface CheckResultsSource {
-    read(contentKey: string): Promise<{ data?: CheckResultRow[]; error?: unknown }>;
+    read(contentKey: string, culture?: string): Promise<{ data?: CheckResultRow[]; error?: unknown }>;
 }
 
 /**
@@ -48,6 +48,10 @@ export interface CheckResultsSource {
 export class CcChecksDetailsElement extends UmbLitElement {
     @property()
     contentKey = "";
+
+    /** The culture whose results to read; leave it out for an invariant document. */
+    @property()
+    culture?: string;
 
     /** The time of the last run; a new value means there are new results to read. */
     @property()
@@ -69,7 +73,12 @@ export class CcChecksDetailsElement extends UmbLitElement {
     #loadId = 0;
 
     override willUpdate(changed: Map<string, unknown>) {
-        if (changed.has("contentKey") || changed.has("checkedAtUtc") || changed.has("source")) {
+        if (
+            changed.has("contentKey") ||
+            changed.has("culture") ||
+            changed.has("checkedAtUtc") ||
+            changed.has("source")
+        ) {
             void this.#load();
         }
     }
@@ -78,7 +87,7 @@ export class CcChecksDetailsElement extends UmbLitElement {
         if (!this.contentKey) return;
         const loadId = ++this.#loadId;
         const source = this.source ?? new CcCheckResultsServerDataSource(this);
-        const { data, error } = await source.read(this.contentKey);
+        const { data, error } = await source.read(this.contentKey, this.culture);
         // A newer read started meanwhile; only the latest answer is drawn.
         if (loadId !== this.#loadId) return;
         this._failed = !!error || !data;

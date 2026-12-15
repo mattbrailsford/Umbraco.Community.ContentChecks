@@ -53,10 +53,14 @@ export class CcCheckSummaryServerDataSource {
         this.#host = host;
     }
 
-    async read(contentKey: string) {
+    /** Reads the summary for one culture; leave it out for an invariant document. */
+    async read(contentKey: string, culture?: string) {
         const { data, error } = await tryExecute(
             this.#host,
-            CheckSummaryService.getCheckSummaryByContentKey({ path: { contentKey } }),
+            CheckSummaryService.getCheckSummaryByContentKey({
+                path: { contentKey },
+                query: { culture },
+            }),
             { disableNotifications: true },
         );
         if (error || !data) {

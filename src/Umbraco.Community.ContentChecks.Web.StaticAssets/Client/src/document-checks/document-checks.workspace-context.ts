@@ -48,12 +48,15 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
     #run?: CcCheckRun;
     #summary = new UmbBasicState<CheckSummary | undefined>(undefined);
     #status = new UmbBasicState<CheckSummaryStatus>("loading");
+    #culture = new UmbBasicState<string | undefined>(undefined);
     #isRunning = new UmbBasicState(false);
     #progress = new UmbBasicState<RunProgress | undefined>(undefined);
 
     /** The latest summary for the open document; undefined until loaded, or if it couldn't be. */
     readonly summary = this.#summary.asObservable();
     readonly status = this.#status.asObservable();
+    /** The culture of the variant being edited; undefined for an invariant document. */
+    readonly culture = this.#culture.asObservable();
     /** True while a run started from the Checks view is going. */
     readonly isRunning = this.#isRunning.asObservable();
     readonly progress = this.#progress.asObservable();
@@ -79,6 +82,17 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
                     void this.refresh();
                 },
                 "_observeUnique",
+            );
+            // Results are stored per culture (never per segment), so read the ones for the variant being edited.
+            this.observe(
+                context?.splitView.firstActiveVariantInfo,
+                (variant) => {
+                    const culture = variant?.culture ?? undefined;
+                    if (culture === this.#culture.getValue()) return;
+                    this.#culture.setValue(culture);
+                    if (this.#contentKey) void this.refresh();
+                },
+                "_observeActiveVariant",
             );
             // A save (or publish) replaces the persisted data, and the stored results may now be stale.
             this.observe(
@@ -199,7 +213,7 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
         // Try again from a failed load shows the loading state until the new read ends.
         if (this.#status.getValue() === "failed") this.#status.setValue("loading");
 
-        const { data: summary } = await this.#dataSource.read(contentKey);
+        const { data: summary } = await this.#dataSource.read(contentKey, this.#culture.getValue());
 
         // A newer refresh, or another document, took over while this one was loading.
         if (loadId !== this.#loadId) return this.#latest;

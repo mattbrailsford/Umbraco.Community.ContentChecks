@@ -182,10 +182,19 @@ public class CheckSummaryAccessTests
         /// <summary>
         /// A saved "Home" page with a Mandatory "required title" check on its type.
         /// </summary>
-        protected async Task CreateCheckedDocumentTypeAndDocumentAsync()
+        protected async Task CreateCheckedDocumentTypeAndDocumentAsync(bool variesByCulture = false)
         {
             var contentTypeService = GetRequiredService<IContentTypeService>();
             var pageType = ContentTypeBuilder.CreateSimpleContentType("page", "Page");
+            if (variesByCulture)
+            {
+                pageType.Variations = ContentVariation.Culture;
+                foreach (var propertyType in pageType.PropertyTypes)
+                {
+                    propertyType.Variations = ContentVariation.Culture;
+                }
+            }
+
             await contentTypeService.CreateAsync(pageType, Constants.Security.SuperUserKey);
 
             await GetRequiredService<IContentCheckPolicyService>().SavePolicyAsync(new ContentCheckPolicy
@@ -207,7 +216,14 @@ public class CheckSummaryAccessTests
                 ],
             });
 
-            var content = ContentBuilder.CreateSimpleContent(pageType, "Home");
+            var content = variesByCulture
+                ? ContentBuilder.CreateSimpleContent(pageType, "Home", culture: "en-US")
+                : ContentBuilder.CreateSimpleContent(pageType, "Home");
+            if (variesByCulture)
+            {
+                content.SetCultureName("Home", "en-US");
+            }
+
             GetRequiredService<IContentService>().Save(content);
             Document = content;
         }
@@ -515,6 +531,116 @@ public class CheckSummaryAccessTests
                 Assert.That(error, Is.Null);
                 Assert.That(messages, Does.Contain("progress"));
             });
+        }
+    }
+
+    // ---------------------------------------------------------------- Culture-variant pages
+    [TestFixture]
+    public class GivenACultureVariantDocumentAfterARun : CheckSummaryTestServer
+    {
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync(variesByCulture: true);
+
+            // The run's own evaluator stores a variant page's results under each culture.
+            var evaluator = ActivatorUtilities.CreateInstance<ContentCheckItemEvaluator>(Services);
+            await evaluator.EvaluateAndStoreAsync(Document, progress: null, CancellationToken.None);
+
+            await AuthenticateBrowseOnlyAsync();
+        }
+
+        private async Task<string> StateAsync(string url)
+        {
+            using var body = JsonDocument.Parse(await Client.GetStringAsync(url));
+            return body.RootElement.GetProperty("state").GetString()!;
+        }
+
+        [Test]
+        public async Task TheSummaryForItsCultureIsChecked()
+            => Assert.That(await StateAsync($"{SummaryUrl(Document.Key)}?culture=en-US"), Is.EqualTo("Checked"));
+
+        [Test]
+        public async Task TheSummaryWithNoCultureIsNeverChecked()
+            => Assert.That(await StateAsync(SummaryUrl(Document.Key)), Is.EqualTo("NeverChecked"));
+    }
+
+    // ---------------------------------------------------------------- Polling a run
+    [TestFixture]
+    public class GivenAnUpdaterWithoutSectionAccessPollingTheirOwnSinglePageRun : CheckSummaryTestServer
+    {
+        private Guid _runId;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            await AuthenticateUpdaterAsync();
+
+            var start = await Client.PostAsJsonAsync(StartRunUrl, new { contentKeys = new[] { Document.Key } });
+            Assert.That(start.StatusCode, Is.EqualTo(HttpStatusCode.Created), await start.Content.ReadAsStringAsync());
+            using var body = JsonDocument.Parse(await start.Content.ReadAsStringAsync());
+            _runId = body.RootElement.GetProperty("runId").GetGuid();
+        }
+
+        [Test]
+        public async Task TheResponseIs200()
+        {
+            var response = await Client.GetAsync($"{StartRunUrl}/{_runId}");
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
+        }
+    }
+
+    [TestFixture]
+    public class GivenAUserWithoutBrowseOrUpdatePollingARunOnTheDocument : CheckSummaryTestServer
+    {
+        private Guid _runId;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            _runId = StartRunDirectly(Document.Key);
+            await AuthenticateNoBrowseAsync();
+        }
+
+        [Test]
+        public async Task TheResponseIs403()
+        {
+            var response = await Client.GetAsync($"{StartRunUrl}/{_runId}");
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAnUpdateOnlyUserWatchingARunOnTheDocument : CheckSummaryTestServer
+    {
+        private Guid _runId;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            _runId = StartRunDirectly(Document.Key);
+            await AuthenticateAsync([Constants.Applications.Content], withBrowse: false, withUpdate: true);
+        }
+
+        [Test]
+        public async Task JoiningTheRunOnTheRunHubDeliversItsProgress()
+        {
+            var (messages, error) = await JoinRunAsync(_runId);
+            Assert.Multiple(() =>
+            {
+                Assert.That(error, Is.Null);
+                Assert.That(messages, Does.Contain("progress"));
+            });
+        }
+
+        [Test]
+        public async Task PollingTheRunIsAllowed()
+        {
+            var response = await Client.GetAsync($"{StartRunUrl}/{_runId}");
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         }
     }
 

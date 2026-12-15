@@ -41,6 +41,11 @@ class FakeDocumentContext extends UmbContextBase {
     data = this.#data.asObservable();
     persistedData = this.#data.asObservable();
     unique = new UmbBasicState<string | undefined>("doc-1").asObservable();
+    #variant = new UmbBasicState<{ culture: string | null; segment: string | null } | undefined>(undefined);
+    splitView = { firstActiveVariantInfo: this.#variant.asObservable() };
+    setCulture(culture: string) {
+        this.#variant.setValue({ culture, segment: null });
+    }
     view = { hints: { removeOne: () => {}, addOne: () => {} } };
     #isNew = new UmbBasicState<boolean | undefined>(false);
     isNew = this.#isNew.asObservable();
@@ -788,6 +793,17 @@ describe("VIEW-4: admins can see the technical detail", () => {
             expect(footButtons(view)).to.deep.equal(["Hide details"]);
             footOf(view)!.shadowRoot!.querySelector<HTMLElement>("uui-button")!.click();
             await waitUntil(() => !view.shadowRoot!.querySelector("cc-checks-details"));
+        });
+
+        it("hands the active variant's culture to the details, so they read that culture's results", async () => {
+            const { view, document } = await open(withFailures(), "loaded", ["contentChecks"]);
+            await settle(view);
+            document.setCulture("da-DK");
+            footOf(view)!.shadowRoot!.querySelector<HTMLElement>("uui-button")!.click();
+            await waitUntil(() => view.shadowRoot!.querySelector("cc-checks-details"));
+            const details = view.shadowRoot!.querySelector("cc-checks-details") as HTMLElement & { culture?: string };
+            await waitUntil(() => details.culture === "da-DK");
+            expect(details.culture).to.equal("da-DK");
         });
     });
 

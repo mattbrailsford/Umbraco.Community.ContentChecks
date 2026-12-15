@@ -27,6 +27,9 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     @state()
     private _contentKey?: string;
 
+    @state()
+    private _culture?: string;
+
     /** The check summary the view is drawn from. Owned by the document checks context. */
     @state()
     private _summary?: CheckSummary;
@@ -109,6 +112,13 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                     this._now = Date.now();
                 },
                 "_observeSummary",
+            );
+            this.observe(
+                context?.culture,
+                (culture) => {
+                    this._culture = culture;
+                },
+                "_observeCulture",
             );
             this.observe(
                 context?.isRunning,
@@ -237,6 +247,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                                   this._canShowDetails && this._detailsOpen
                                       ? html`<cc-checks-details
                                             .contentKey=${this._contentKey ?? ""}
+                                            .culture=${this._culture}
                                             .checkedAtUtc=${foot.checkedAtUtc}></cc-checks-details>`
                                       : nothing
                               }`

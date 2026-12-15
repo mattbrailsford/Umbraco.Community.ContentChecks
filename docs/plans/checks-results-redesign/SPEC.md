@@ -59,9 +59,9 @@ CheckSummaryPlace
 
 **`POST /evaluation`** starts a run, and the run hub streams it.
 - Starting a run on one document needs Update permission on it (no section needed). A run over several documents needs Update on all of them plus Content Checks section access.
-- Watching a run through the hub needs Content Checks section access, or Browse permission for a run on one document.
+- Watching a run (the hub, and the `GET /evaluation/{runId}` poll fallback) needs Content Checks section access, or Browse or Update permission for a run on one document, so anyone who can start a run can watch it.
 - **404** any requested document key doesn't exist (checked after authorization; nothing is evaluated)
-- **403** the user lacks the access above
+- **403** the user lacks the access above (starting, or polling a run). The hub has no status code: it refuses `JoinRun` with `HubException("Forbidden")`.
 
 The summary response also carries `canRun` (the user may start a check), `skippedCount`, `skippedMandatoryCount`, `blocksPublishFromSkipped` and `blocksPublishFromNotEvaluated` (`blocksPublish` is their OR).
 

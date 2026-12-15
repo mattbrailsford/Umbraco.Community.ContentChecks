@@ -5,7 +5,7 @@ namespace Umbraco.Community.ContentChecks.Web.Authorization;
 
 /// <summary>
 /// Who may start or watch a run. Watching: Content Checks section access for any run, or, for a run
-/// on exactly one document, Browse on it. Starting: Update on every document in the run (the CMS's
+/// on exactly one document, Browse or Update on it, so anyone who can start a run can watch it. Starting: Update on every document in the run (the CMS's
 /// rule for saving), and either Content Checks section access or a run on exactly one document.
 /// Reuses the policies rather than checking permissions itself.
 /// </summary>
@@ -35,7 +35,14 @@ internal static class ContentChecksRunAccess
 
         var browse = await authorizationService.AuthorizeAsync(
             user, contentKeys[0], ContentChecksAuthorizationPolicies.DocumentBrowse);
-        return browse.Succeeded;
+        if (browse.Succeeded)
+        {
+            return true;
+        }
+
+        var update = await authorizationService.AuthorizeAsync(
+            user, contentKeys[0], ContentChecksAuthorizationPolicies.DocumentUpdate);
+        return update.Succeeded;
     }
 
     /// <summary>

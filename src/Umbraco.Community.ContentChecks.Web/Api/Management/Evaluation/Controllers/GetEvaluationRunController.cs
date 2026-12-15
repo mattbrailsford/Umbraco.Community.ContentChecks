@@ -16,21 +16,24 @@ namespace Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Controll
 /// WebSocket upgrades).
 /// </summary>
 [ApiVersion("1.0")]
-[Authorize(Policy = ContentChecksAuthorizationPolicies.SectionAccessContentChecks)]
 public class GetEvaluationRunController : EvaluationControllerBase
 {
     private readonly IContentCheckRunTracker _tracker;
     private readonly IUmbracoMapper _umbracoMapper;
+    private readonly IAuthorizationService _authorizationService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GetEvaluationRunController"/> class.
     /// </summary>
     /// <param name="tracker">The live-run registry.</param>
     /// <param name="umbracoMapper">Maps run state to API response models.</param>
-    public GetEvaluationRunController(IContentCheckRunTracker tracker, IUmbracoMapper umbracoMapper)
+    /// <param name="authorizationService">Checks who may watch a run.</param>
+    public GetEvaluationRunController(
+        IContentCheckRunTracker tracker, IUmbracoMapper umbracoMapper, IAuthorizationService authorizationService)
     {
         _tracker = tracker;
         _umbracoMapper = umbracoMapper;
+        _authorizationService = authorizationService;
     }
 
     /// <summary>
@@ -42,9 +45,16 @@ public class GetEvaluationRunController : EvaluationControllerBase
     [MapToApiVersion("1.0")]
     [ProducesResponseType(typeof(EvaluationRunResponseModel), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public IActionResult GetRun(Guid runId)
+    public async Task<IActionResult> GetRun(Guid runId)
     {
+        // The same rule as joining the run on the hub; a run the tracker doesn't know has no document
+        // to check, so only section access passes it (and then gets the 404).
         var run = _tracker.GetRun(runId);
+        if (!await ContentChecksRunAccess.CanAccessAsync(_authorizationService, User, run?.ContentKeys))
+        {
+            return Forbid();
+        }
+
         return run is null ? RunNotFound() : Ok(_umbracoMapper.Map<EvaluationRunResponseModel>(run));
     }
 }

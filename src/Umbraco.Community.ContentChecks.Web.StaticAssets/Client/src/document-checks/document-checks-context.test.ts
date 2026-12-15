@@ -22,6 +22,11 @@ class FakeDocumentContext extends UmbContextBase {
     save() {
         this.#persisted.setValue({});
     }
+    #variant = new UmbBasicState<{ culture: string | null; segment: string | null } | undefined>(undefined);
+    splitView = { firstActiveVariantInfo: this.#variant.asObservable() };
+    setVariant(culture: string | null, segment: string | null = null) {
+        this.#variant.setValue({ culture, segment });
+    }
     view = { hints: { removeOne: () => {}, addOne: () => {} } };
     constructor(host: UmbControllerHost) {
         super(host, UMB_DOCUMENT_WORKSPACE_CONTEXT);
@@ -48,9 +53,14 @@ const summary = (passedCount: number): CheckSummary => ({
 /** A data source whose reads finish when the test says so. */
 function controlledSource() {
     const pending: Array<(summary: CheckSummary | undefined) => void> = [];
+    const calls: Array<{ culture?: string }> = [];
     return {
         pending,
-        read: () => new Promise<{ data?: CheckSummary }>((resolve) => pending.push((s) => resolve({ data: s }))),
+        calls,
+        read: (_contentKey: string, culture?: string) => {
+            calls.push({ culture });
+            return new Promise<{ data?: CheckSummary }>((resolve) => pending.push((s) => resolve({ data: s })));
+        },
     };
 }
 
@@ -166,6 +176,41 @@ describe("VIEW-3: the document checks context behind the Checks view", () => {
             await waitUntil(async () => (await statusOf(context)) === "failed");
             document.save();
             await waitUntil(() => source.pending.length === 2);
+        });
+    });
+
+    describe("a document that varies by culture", () => {
+        it("reads the summary for the active variant's culture, and never sends its segment", async () => {
+            const source = controlledSource();
+            const { document } = await open(source, "doc-1");
+            await waitUntil(() => source.pending.length === 1);
+
+            document.setVariant("da-DK", "mobile");
+            await waitUntil(() => source.pending.length === 2);
+
+            expect(source.calls[1]).to.deep.equal({ culture: "da-DK" });
+        });
+
+        it("reads again when the active variant changes", async () => {
+            const source = controlledSource();
+            const { document } = await open(source, "doc-1");
+            document.setVariant("en-US");
+            await waitUntil(() => source.pending.length === 2);
+
+            document.setVariant("da-DK");
+            await waitUntil(() => source.pending.length === 3);
+
+            expect(source.calls[2].culture).to.equal("da-DK");
+        });
+
+        it("sends no culture for an invariant document", async () => {
+            const source = controlledSource();
+            const { document } = await open(source, "doc-1");
+            document.setVariant(null);
+            await waitUntil(() => source.pending.length === 1);
+
+            expect(source.calls[0]).to.deep.equal({ culture: undefined });
+            expect(source.pending.length).to.equal(1);
         });
     });
 

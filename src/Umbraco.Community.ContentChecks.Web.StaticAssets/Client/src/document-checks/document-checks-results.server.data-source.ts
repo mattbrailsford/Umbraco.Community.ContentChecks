@@ -46,15 +46,23 @@ export class CcCheckResultsServerDataSource {
         this.#host = host;
     }
 
-    async read(contentKey: string) {
+    async read(contentKey: string, culture?: string) {
         // The applicable checks only give names, so a failure there just leaves the alias fallback.
         const [{ data, error }, applicable] = await Promise.all([
-            tryExecute(this.#host, CheckResultsService.getCheckResultsByContentKey({ path: { contentKey } }), {
-                disableNotifications: true,
-            }),
-            tryExecute(this.#host, ApplicableChecksService.getApplicableChecksByContentKey({ path: { contentKey } }), {
-                disableNotifications: true,
-            }),
+            tryExecute(
+                this.#host,
+                CheckResultsService.getCheckResultsByContentKey({ path: { contentKey }, query: { culture } }),
+                {
+                    disableNotifications: true,
+                },
+            ),
+            tryExecute(
+                this.#host,
+                ApplicableChecksService.getApplicableChecksByContentKey({ path: { contentKey }, query: { culture } }),
+                {
+                    disableNotifications: true,
+                },
+            ),
         ]);
         if (error || !data) {
             return { error };

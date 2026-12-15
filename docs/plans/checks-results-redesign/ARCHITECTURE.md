@@ -7,7 +7,7 @@ A new server endpoint turns a document's stored results into a ready-to-show sum
 > [!IMPORTANT]
 > **3 guesses need your OK.**
 >
-> 1. The summary endpoint and starting a single-document run are allowed for any user with Browse permission on that document, not only users with Content Checks section access. Everything else stays behind section access.\
+> 1. The summary endpoint is allowed for any user with Browse permission on that document, and starting (or watching) a single-document run for any user with Update permission on it, not only users with Content Checks section access. Everything else stays behind section access.\
 >    *If not:* editors without the section still get 403s, and the redesign only helps admins.
 > 2. Block names are drawn in the browser with the CMS's own `umb-ufm-render`, fed the block's label template (from the server) and its current values (from the open document). The server also sends a fallback name: the first short text value, else "Type N".\
 >    *If not:* we show only the server fallback, which won't match what editors see in the block list.
@@ -54,7 +54,7 @@ Api/Management/CheckSummary/
 Summary/
   IContentCheckSummaryBuilder.cs                   # internal
   ContentCheckSummaryBuilder.cs                    # states, lists, merge, order, labels
-Api/Management/Evaluation/Controllers/StartEvaluationController.cs   # allow Browse for one document
+Api/Management/Evaluation/Controllers/StartEvaluationController.cs   # allow Update for one document
 Runs/ContentCheckRunHub.cs                         # same auth for watching that run
 Authorization/                                     # document Browse requirement + handler
 Constants.cs                                       # CheckSummary route and group
