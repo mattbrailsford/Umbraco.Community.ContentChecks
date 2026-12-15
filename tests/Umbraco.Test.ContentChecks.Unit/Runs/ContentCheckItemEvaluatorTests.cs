@@ -71,6 +71,67 @@ public class ContentCheckItemEvaluatorTests
         Assert.That(report.Entries.Single().Entry.Result.Message, Is.EqualTo("en-US"));
     }
 
+    [Test]
+    public async Task ProgressForAVariantPageCountsAcrossItsCulturesAndNeverReachesTheEndEarly()
+    {
+        var evaluation = new Mock<IContentCheckEvaluationService>();
+        evaluation
+            .Setup(e => e.EvaluateAsync(It.IsAny<IContent>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<IProgress<ContentCheckEvaluationProgress>?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IContent c, string? culture, string? _, IProgress<ContentCheckEvaluationProgress>? p, CancellationToken _) =>
+            {
+                p!.Report(new ContentCheckEvaluationProgress { TargetsTotal = 2, TargetsCompleted = 0 });
+                p.Report(new ContentCheckEvaluationProgress { TargetsTotal = 2, TargetsCompleted = 2 });
+                return new ContentCheckAggregateReport { ContentKey = c.Key, ContentStamp = "stamp", Entries = [] };
+            });
+        var languages = new Mock<ILanguageService>();
+        languages.Setup(l => l.GetDefaultIsoCodeAsync()).ReturnsAsync("en-US");
+        var evaluator = new ContentCheckItemEvaluator(evaluation.Object, _results, languages.Object);
+        var seen = new List<(int Done, int Total)>();
+
+        await evaluator.EvaluateAndStoreAsync(
+            Content(ContentVariation.Culture, "da-DK", "en-US").Object,
+            new InlineProgress(p => seen.Add((p.TargetsCompleted, p.TargetsTotal))),
+            CancellationToken.None);
+
+        Assert.That(seen, Is.EqualTo(new[] { (0, 4), (2, 4), (2, 4), (4, 4) }));
+    }
+
+    [Test]
+    public async Task ACultureWithNoTargetsInTheMiddleNeverMakesProgressReadAsFinishedEarly()
+    {
+        var totals = new Queue<int>([2, 0, 2]);
+        var evaluation = new Mock<IContentCheckEvaluationService>();
+        evaluation
+            .Setup(e => e.EvaluateAsync(It.IsAny<IContent>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<IProgress<ContentCheckEvaluationProgress>?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IContent c, string? culture, string? _, IProgress<ContentCheckEvaluationProgress>? p, CancellationToken _) =>
+            {
+                var total = totals.Dequeue();
+                p!.Report(new ContentCheckEvaluationProgress { TargetsTotal = total, TargetsCompleted = 0 });
+                p.Report(new ContentCheckEvaluationProgress { TargetsTotal = total, TargetsCompleted = total });
+                return new ContentCheckAggregateReport { ContentKey = c.Key, ContentStamp = "stamp", Entries = [] };
+            });
+        var languages = new Mock<ILanguageService>();
+        languages.Setup(l => l.GetDefaultIsoCodeAsync()).ReturnsAsync("en-US");
+        var evaluator = new ContentCheckItemEvaluator(evaluation.Object, _results, languages.Object);
+        var seen = new List<(int Done, int Total)>();
+
+        await evaluator.EvaluateAndStoreAsync(
+            Content(ContentVariation.Culture, "a", "b", "c").Object,
+            new InlineProgress(p => seen.Add((p.TargetsCompleted, p.TargetsTotal))),
+            CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(seen.SkipLast(1).Where(p => p.Done == p.Total), Is.Empty);
+            Assert.That(seen.Last(), Is.EqualTo((4, 4)));
+        });
+    }
+
+    private sealed class InlineProgress(Action<ContentCheckEvaluationProgress> report) : IProgress<ContentCheckEvaluationProgress>
+    {
+        public void Report(ContentCheckEvaluationProgress value) => report(value);
+    }
+
     private static ContentCheckReportEntry EntryFor(string? culture) => new()
     {
         CheckKey = Guid.NewGuid(),

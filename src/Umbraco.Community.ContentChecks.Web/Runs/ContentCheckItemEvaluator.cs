@@ -10,7 +10,8 @@ namespace Umbraco.Community.ContentChecks.Web.Runs;
 /// Evaluates one content item for a background run and stores what came out. A culture-variant page
 /// is evaluated once per culture and each set stored under that culture, so the Checks tab and the
 /// publish gate, which read by culture, find them. An invariant page is evaluated once with no
-/// culture and stored under none.
+/// culture and stored under none. Progress is reported for the whole item across its cultures,
+/// assuming each later culture has as many targets as the one running.
 /// </summary>
 internal sealed class ContentCheckItemEvaluator
 {
@@ -49,9 +50,35 @@ internal sealed class ContentCheckItemEvaluator
         var defaultCulture = await _languageService.GetDefaultIsoCodeAsync();
         ContentCheckAggregateReport? shown = null;
 
-        foreach (var culture in CulturesToEvaluate(content, defaultCulture))
+        var cultures = CulturesToEvaluate(content, defaultCulture);
+        var targetsDone = 0;
+        for (var index = 0; index < cultures.Count; index++)
         {
-            var report = await _evaluationService.EvaluateAsync(content, culture, progress: progress, cancellationToken: cancellationToken);
+            var culture = cultures[index];
+            var cultureTotal = 0;
+            var offset = targetsDone;
+            var remaining = cultures.Count - index - 1;
+            var cultureProgress = progress is null
+                ? null
+                : new SynchronousProgress(p =>
+                {
+                    cultureTotal = p.TargetsTotal;
+
+                    // A culture with no targets can't size the cultures still to run, and reporting
+                    // it would make the estimate read "N of N" before the last culture has run.
+                    if (p.TargetsTotal == 0 && remaining > 0)
+                    {
+                        return;
+                    }
+
+                    progress.Report(new ContentCheckEvaluationProgress
+                    {
+                        TargetsCompleted = offset + p.TargetsCompleted,
+                        TargetsTotal = offset + p.TargetsTotal + (remaining * p.TargetsTotal),
+                    });
+                });
+            var report = await _evaluationService.EvaluateAsync(content, culture, progress: cultureProgress, cancellationToken: cancellationToken);
+            targetsDone += cultureTotal;
             if (shown is null || string.Equals(culture, defaultCulture, StringComparison.OrdinalIgnoreCase))
             {
                 shown = report;
@@ -73,6 +100,12 @@ internal sealed class ContentCheckItemEvaluator
         }
 
         return shown!;
+    }
+
+    // Unlike Progress<T>, runs the callback inline, so the culture's total is known when its evaluation ends.
+    private sealed class SynchronousProgress(Action<ContentCheckEvaluationProgress> report) : IProgress<ContentCheckEvaluationProgress>
+    {
+        public void Report(ContentCheckEvaluationProgress value) => report(value);
     }
 
     private static IReadOnlyList<string?> CulturesToEvaluate(IContent content, string defaultCulture)

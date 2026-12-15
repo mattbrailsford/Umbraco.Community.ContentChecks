@@ -60,8 +60,8 @@ export class CcCheckRun {
     #pollTimer?: ReturnType<typeof setTimeout>;
     /** Item errors already reported, so a replay of an item doesn't toast it twice. */
     #reported = new Set<string>();
-    /** The furthest progress shown so far, as a fraction; a page with several cultures reports each one's own count. */
-    #furthest = 0;
+    /** The furthest progress shown so far, as a fraction; starts below 0 so the first "0 of N" shows. */
+    #furthest = -1;
 
     constructor(deps: RunDeps, callbacks: RunCallbacks) {
         this.#deps = deps;
@@ -154,8 +154,9 @@ export class CcCheckRun {
         if (item.progress) {
             const done = Number(item.progress.targetsCompleted);
             const total = Number(item.progress.targetsTotal);
-            const fraction = total > 0 ? done / total : 0;
-            // Another culture's lower count must not pull the bar back.
+            if (total <= 0) return;
+            const fraction = done / total;
+            // A replayed or out-of-order update must not pull the bar back.
             if (fraction <= this.#furthest) return;
             this.#furthest = fraction;
             this.#callbacks.onProgress({ done, total });

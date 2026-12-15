@@ -539,8 +539,8 @@ describe("VIEW-3: a run that can't be watched", () => {
     });
 });
 
-describe("a run on a page with several cultures", () => {
-    it("never moves the progress backwards when a culture reports a lower count", async () => {
+describe("a run whose progress updates arrive replayed or out of order", () => {
+    it("never moves the progress backwards on a replayed or out-of-order update", async () => {
         const hub = new FakeHub();
         const counts: number[] = [];
         const run = new CcCheckRun(
@@ -559,6 +559,42 @@ describe("a run on a page with several cultures", () => {
         hub.emit("progress", at(1));
         hub.emit("progress", at(7));
         expect(counts).to.deep.equal([2, 6, 7]);
+    });
+
+    it("ignores an update with no targets, so it never shows 0 of 0", async () => {
+        const hub = new FakeHub();
+        const counts: string[] = [];
+        const run = new CcCheckRun(
+            { startRun: async () => "run-1", createHub: async () => hub },
+            {
+                onProgress: (progress) => counts.push(`${progress.done} of ${progress.total}`),
+                onError: () => {},
+                onSettled: () => {},
+            },
+        );
+        await run.start("doc-1");
+        await waitUntil(() => hub.handlers.has("progress"));
+        hub.emit("progress", { contentKey: "doc-1", progress: { targetsCompleted: 0, targetsTotal: 0 } });
+        expect(counts).to.deep.equal([]);
+    });
+
+    it("shows the first update even when it is 0 of N", async () => {
+        const hub = new FakeHub();
+        const counts: string[] = [];
+        const run = new CcCheckRun(
+            { startRun: async () => "run-1", createHub: async () => hub },
+            {
+                onProgress: (progress) => counts.push(`${progress.done} of ${progress.total}`),
+                onError: () => {},
+                onSettled: () => {},
+            },
+        );
+        await run.start("doc-1");
+        await waitUntil(() => hub.handlers.has("progress"));
+        hub.emit("progress", { contentKey: "doc-1", progress: { targetsCompleted: 0, targetsTotal: 6 } });
+        hub.emit("progress", { contentKey: "doc-1", progress: { targetsCompleted: 0, targetsTotal: 6 } });
+        hub.emit("progress", { contentKey: "doc-1", progress: { targetsCompleted: 3, targetsTotal: 6 } });
+        expect(counts).to.deep.equal(["0 of 6", "3 of 6"]);
     });
 });
 
