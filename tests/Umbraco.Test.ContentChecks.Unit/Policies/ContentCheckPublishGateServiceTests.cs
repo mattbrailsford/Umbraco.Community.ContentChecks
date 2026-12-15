@@ -9,7 +9,7 @@ namespace Umbraco.Community.ContentChecks.Tests.Unit.Policies;
 [TestFixture]
 public class ContentCheckPublishGateServiceTests
 {
-    private const string CurrentStamp = "1000";
+    private const string CurrentStamp = ContentCheckSnapshot.RuleVersion + "1000";
     private const string CheckTypeAlias = "myCheck";
     private static readonly Guid _checkKey = Guid.NewGuid();
 
@@ -203,7 +203,7 @@ public class ContentCheckPublishGateServiceTests
     {
         var mock = new Mock<IContent>();
         mock.SetupGet(c => c.Key).Returns(Guid.NewGuid());
-        mock.SetupGet(c => c.UpdateDate).Returns(new DateTime(long.Parse(CurrentStamp), DateTimeKind.Utc));
+        mock.SetupGet(c => c.UpdateDate).Returns(new DateTime(1000, DateTimeKind.Utc));
         return mock.Object;
     }
 

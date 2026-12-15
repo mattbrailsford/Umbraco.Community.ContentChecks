@@ -11,6 +11,13 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 /// </summary>
 public sealed class ContentCheckSnapshot : IContentCheckSnapshot
 {
+    /// <summary>
+    /// Prefix on every stored content stamp. Bump it when a rule change means results stored under
+    /// the old rules may be wrong, so they read as stale and re-evaluate (v2: culture/segment
+    /// narrowed by property variance).
+    /// </summary>
+    internal const string RuleVersion = "v2:";
+
     private readonly IContent _content;
 
     /// <summary>
@@ -38,7 +45,7 @@ public sealed class ContentCheckSnapshot : IContentCheckSnapshot
     /// in the version id would force a needless re-evaluation of unchanged content every time a
     /// draft is published.
     /// </remarks>
-    public string? ContentStamp => _content.UpdateDate.Ticks.ToString(CultureInfo.InvariantCulture);
+    public string? ContentStamp => RuleVersion + _content.UpdateDate.Ticks.ToString(CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
     public bool HasProperty(string alias) => _content.HasProperty(alias);

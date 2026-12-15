@@ -80,7 +80,55 @@ public class ContentCheckElementInstanceSnapshotTests
             => Assert.That(_snapshot.GetValue<string>("title", "en-US"), Is.EqualTo("english title"));
 
         [Test]
+        public void TheVariantFieldFallsBackToItsStoredCultureWhenNoCultureIsGiven()
+            => Assert.That(_snapshot.GetValue<string>("title"), Is.EqualTo("english title"));
+
+        [Test]
         public void TheVariantFieldIsEmptyInAnotherCulture()
             => Assert.That(_snapshot.GetValue<string>("title", "da-DK"), Is.Null);
+    }
+
+    [TestFixture]
+    public class GivenABlockWithASegmentVariantField
+    {
+        private ContentCheckElementInstanceSnapshot _snapshot = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var plain = new Mock<IPropertyType>();
+            plain.Setup(t => t.Alias).Returns("plain");
+            plain.Setup(t => t.Variations).Returns(ContentVariation.Nothing);
+            var teaser = new Mock<IPropertyType>();
+            teaser.Setup(t => t.Alias).Returns("teaser");
+            teaser.Setup(t => t.Variations).Returns(ContentVariation.Segment);
+            var elementType = new Mock<IContentTypeComposition>();
+            elementType.Setup(t => t.CompositionPropertyTypes).Returns([plain.Object, teaser.Object]);
+
+            var instance = new ContentCheckElementInstance
+            {
+                Key = Guid.NewGuid(),
+                ContentTypeKey = Guid.NewGuid(),
+                ContentTypeAlias = "hero",
+                Values =
+                [
+                    new ContentCheckElementPropertyValue { Alias = "plain", Value = "plain value" },
+                    new ContentCheckElementPropertyValue { Alias = "teaser", Segment = "mobile", Value = "mobile teaser" },
+                ],
+            };
+            _snapshot = new ContentCheckElementInstanceSnapshot(instance, 1, elementType.Object);
+        }
+
+        [Test]
+        public void TheNonSegmentFieldIsReadWhenASegmentIsGiven()
+            => Assert.That(_snapshot.GetValue<string>("plain", segment: "mobile"), Is.EqualTo("plain value"));
+
+        [Test]
+        public void TheSegmentFieldIsReadInTheGivenSegment()
+            => Assert.That(_snapshot.GetValue<string>("teaser", segment: "mobile"), Is.EqualTo("mobile teaser"));
+
+        [Test]
+        public void TheSegmentFieldIsEmptyInAnotherSegment()
+            => Assert.That(_snapshot.GetValue<string>("teaser", segment: "desktop"), Is.Null);
     }
 }

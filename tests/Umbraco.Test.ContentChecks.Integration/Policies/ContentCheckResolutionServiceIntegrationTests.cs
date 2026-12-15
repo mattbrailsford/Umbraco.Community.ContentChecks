@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
@@ -6,6 +7,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Tests.Common.Builders;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
+using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Extensions;
 
@@ -30,6 +32,8 @@ public class ContentCheckResolutionServiceIntegrationTests : UmbracoIntegrationT
     private IContentCheckPolicyService PolicyService => GetRequiredService<IContentCheckPolicyService>();
 
     private IContentCheckResolutionService ResolutionService => GetRequiredService<IContentCheckResolutionService>();
+
+    private IContentCheckEvaluationService EvaluationService => GetRequiredService<IContentCheckEvaluationService>();
 
     protected override void CustomTestSetup(IUmbracoBuilder builder) => builder.AddContentChecks();
 
@@ -108,5 +112,40 @@ public class ContentCheckResolutionServiceIntegrationTests : UmbracoIntegrationT
         Assert.That(targets, Has.Count.EqualTo(1));
         Assert.That(targets[0].PolicyMatches.Single().Provenance, Is.EqualTo(ContentCheckEffectiveCheckProvenance.Composition));
         Assert.That(targets[0].PolicyMatches.Single().Policy.ContentTypeKey, Is.EqualTo(seoComposition.Key));
+    }
+
+    [Test]
+    public async Task EvaluateAsync_InvariantPageCheckedWithACulture_ReadsTheFilledFieldAndStampsTheRuleVersion()
+    {
+        var pageType = ContentTypeBuilder.CreateSimpleContentType("page", "Page");
+        var createResult = await ContentTypeService.CreateAsync(pageType, Constants.Security.SuperUserKey);
+        Assert.That(createResult.Success, Is.True);
+
+        await PolicyService.SavePolicyAsync(new ContentCheckPolicy
+        {
+            Alias = "required-title",
+            Name = "Required title",
+            ContentTypeKey = pageType.Key,
+            Checks =
+            [
+                new ContentCheckPolicyCheck
+                {
+                    CheckTypeAlias = "required-property",
+                    Config = new ContentCheckConfig
+                    {
+                        Config = JsonSerializer.SerializeToElement(new { propertyAlias = "title" }),
+                    },
+                },
+            ],
+        });
+
+        var content = ContentBuilder.CreateSimpleContent(pageType, "Home");
+        content.SetValue("title", "A real title");
+        ContentService.Save(content);
+
+        var report = await EvaluationService.EvaluateAsync(content, "en-US");
+
+        Assert.That(report.Entries.Single().Entry.Result.Status, Is.EqualTo(ContentCheckStatus.Pass));
+        Assert.That(report.ContentStamp, Does.StartWith(ContentCheckSnapshot.RuleVersion));
     }
 }

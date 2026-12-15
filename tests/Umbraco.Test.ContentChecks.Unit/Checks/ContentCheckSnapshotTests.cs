@@ -81,6 +81,49 @@ public class ContentCheckSnapshotTests
         }
     }
 
+    [TestFixture]
+    public class GivenAPageWithAFieldThatDoesNotVaryBySegment
+    {
+        [Test]
+        public void ASegmentGivesTheSameValueAsNone()
+        {
+            var content = new Mock<IContent>();
+            var properties = new Mock<IPropertyCollection>();
+            AddProperty(content, properties, "title", ContentVariation.Culture, "en-US", "english title");
+            content.Setup(c => c.Properties).Returns(properties.Object);
+            var snapshot = new ContentCheckSnapshot(content.Object);
+
+            Assert.That(snapshot.GetValue<string>("title", "en-US", "mobile"), Is.EqualTo("english title"));
+        }
+    }
+
+    [TestFixture]
+    public class GivenAContentItemUpdatedAtAKnownTime
+    {
+        [Test]
+        public void TheStampCarriesTheRuleVersion()
+        {
+            var content = new Mock<IContent>();
+            content.Setup(c => c.UpdateDate).Returns(new DateTime(2026, 12, 15, 0, 0, 0, DateTimeKind.Utc));
+
+            var stamp = new ContentCheckSnapshot(content.Object).ContentStamp;
+
+            Assert.That(stamp, Is.EqualTo(ContentCheckSnapshot.RuleVersion + new DateTime(2026, 12, 15, 0, 0, 0, DateTimeKind.Utc).Ticks));
+        }
+
+        [Test]
+        public void AStampFromBeforeTheRuleVersionIsNotTheCurrentOne()
+        {
+            var updateDate = new DateTime(2026, 12, 15, 0, 0, 0, DateTimeKind.Utc);
+            var content = new Mock<IContent>();
+            content.Setup(c => c.UpdateDate).Returns(updateDate);
+
+            var oldFormatStamp = updateDate.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+            Assert.That(new ContentCheckSnapshot(content.Object).ContentStamp, Is.Not.EqualTo(oldFormatStamp));
+        }
+    }
+
     // Only the culture/segment the property really holds returns the value, as in Umbraco.
     private static void AddProperty(
         Mock<IContent> content, Mock<IPropertyCollection> properties, string alias, ContentVariation variation, string? heldCulture, string value)

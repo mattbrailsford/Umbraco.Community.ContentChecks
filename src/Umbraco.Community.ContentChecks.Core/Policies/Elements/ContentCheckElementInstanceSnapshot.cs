@@ -64,20 +64,50 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// <inheritdoc />
     public TValue? GetValue<TValue>(string alias, string? culture = null, string? segment = null)
     {
-        // Narrow to what the property varies by before matching, as stored values are keyed on it.
         var propertyType = _elementType?.CompositionPropertyTypes
             .FirstOrDefault(t => string.Equals(t.Alias, alias, StringComparison.OrdinalIgnoreCase));
-        if (propertyType is not null)
-        {
-            culture = propertyType.VariesByCulture() ? culture : null;
-            segment = propertyType.VariesBySegment() ? segment : null;
-        }
-
-        var match = _instance.Values.FirstOrDefault(v =>
-            string.Equals(v.Alias, alias, StringComparison.OrdinalIgnoreCase)
-            && v.Culture == culture
-            && v.Segment == segment);
+        var match = SelectValue(
+            _instance.Values.Where(v => string.Equals(v.Alias, alias, StringComparison.OrdinalIgnoreCase)),
+            propertyType,
+            culture,
+            segment);
 
         return match?.Value is TValue typed ? typed : default;
+    }
+
+    /// <summary>
+    /// Picks the one stored value of a property for the requested culture/segment, narrowing both
+    /// by the property's variance (null when it is invariant). When no culture is requested but the
+    /// property varies by culture, Umbraco stores the value under the default culture, so the first
+    /// culture's value (ordered by culture) is taken. With an unknown property type, falls back to
+    /// the invariant value.
+    /// </summary>
+    /// <param name="values">The stored values of one property alias.</param>
+    /// <param name="propertyType">The property's type, or null when unknown.</param>
+    /// <param name="culture">The requested culture, or null.</param>
+    /// <param name="segment">The requested segment, or null.</param>
+    /// <returns>The matching value, or null.</returns>
+    internal static ContentCheckElementPropertyValue? SelectValue(
+        IEnumerable<ContentCheckElementPropertyValue> values, IPropertyType? propertyType, string? culture, string? segment)
+    {
+        var all = values.ToList();
+        if (propertyType is null)
+        {
+            return all.FirstOrDefault(v => v.Culture == culture && v.Segment == segment)
+                ?? all.FirstOrDefault(v => v.Culture is null && v.Segment is null);
+        }
+
+        var wantedCulture = propertyType.VariesByCulture() ? culture : null;
+        var wantedSegment = propertyType.VariesBySegment() ? segment : null;
+        var match = all.FirstOrDefault(v => v.Culture == wantedCulture && v.Segment == wantedSegment);
+        if (match is null && propertyType.VariesByCulture() && culture is null)
+        {
+            match = all
+                .Where(v => v.Segment == wantedSegment)
+                .OrderBy(v => v.Culture, StringComparer.Ordinal)
+                .FirstOrDefault();
+        }
+
+        return match;
     }
 }

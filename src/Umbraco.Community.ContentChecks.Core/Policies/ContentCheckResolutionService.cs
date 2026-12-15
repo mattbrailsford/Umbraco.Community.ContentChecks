@@ -85,7 +85,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
                     p.PropertyType.VariesBySegment() ? segment : null)))
             .ToList();
 
-        await CascadeAsync(rootProperties, content, results, cache, cancellationToken, path: []);
+        await CascadeAsync(rootProperties, content, culture, segment, results, cache, cancellationToken, path: []);
 
         return results;
     }
@@ -93,6 +93,8 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
     private async Task CascadeAsync(
         IReadOnlyList<(string Alias, string? PropertyEditorAlias, object? RawValue)> properties,
         IContent rootContent,
+        string? culture,
+        string? segment,
         List<ContentCheckResolvedTarget> results,
         ResolutionCache cache,
         CancellationToken cancellationToken,
@@ -137,12 +139,39 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
                     }
                 }
 
-                var nestedProperties = instance.Values
-                    .Select(v => (v.Alias, v.PropertyEditorAlias, (object?)v.Value))
-                    .ToList();
-                await CascadeAsync(nestedProperties, rootContent, results, cache, cancellationToken, stepPath);
+                var nestedProperties = NarrowNestedValues(instance, elementType, culture, segment);
+                await CascadeAsync(nestedProperties, rootContent, culture, segment, results, cache, cancellationToken, stepPath);
             }
         }
+    }
+
+    /// <summary>
+    /// Picks, per property alias, the one nested value for the requested culture/segment, narrowing
+    /// the culture and segment by the property's variance (null when it is invariant) like the
+    /// snapshots do (see <see cref="ContentCheckElementInstanceSnapshot.SelectValue"/>).
+    /// </summary>
+    /// <param name="instance">The nested element instance whose values are narrowed.</param>
+    /// <param name="elementType">The instance's element type, or null when it couldn't be loaded.</param>
+    /// <param name="culture">The requested culture, or null.</param>
+    /// <param name="segment">The requested segment, or null.</param>
+    /// <returns>One entry per property alias that has a value for the requested culture/segment.</returns>
+    internal static List<(string Alias, string? PropertyEditorAlias, object? RawValue)> NarrowNestedValues(
+        ContentCheckElementInstance instance, IContentTypeComposition? elementType, string? culture, string? segment)
+    {
+        var result = new List<(string Alias, string? PropertyEditorAlias, object? RawValue)>();
+        foreach (var group in instance.Values.GroupBy(v => v.Alias, StringComparer.OrdinalIgnoreCase))
+        {
+            var propertyType = elementType?.CompositionPropertyTypes
+                .FirstOrDefault(t => string.Equals(t.Alias, group.Key, StringComparison.OrdinalIgnoreCase));
+            var match = ContentCheckElementInstanceSnapshot.SelectValue(group, propertyType, culture, segment);
+
+            if (match is not null)
+            {
+                result.Add((match.Alias, match.PropertyEditorAlias, match.Value));
+            }
+        }
+
+        return result;
     }
 
     private async Task<IContentType?> GetContentTypeAsync(Guid contentTypeKey, ResolutionCache cache)
