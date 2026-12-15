@@ -42,6 +42,16 @@ export class CcChecksRowElement extends UmbLitElement {
         });
     }
 
+    /** "... to "Can I cancel any time?"": the block's own label finishes an open instruction. */
+    #renderBlockName(item: CheckSummaryItem) {
+        const place = item.namesBlock && item.places.length === 1 ? item.places[0] : undefined;
+        if (!place || place.path.length === 0) return nothing;
+        return html` to “<cc-block-label
+                .steps=${place.path}
+                .getPropertyValue=${this.getPropertyValue}></cc-block-label
+            >”`;
+    }
+
     /** What open rows are remembered under, so a row key shared by two documents opens on neither. */
     @property({ attribute: false })
     openScope = "";
@@ -116,7 +126,7 @@ export class CcChecksRowElement extends UmbLitElement {
                     aria-expanded=${expandable ? String(this._open) : nothing}
                     @keydown=${expandable ? this.#onSummaryKeydown : nothing}>
                     <div>
-                        <div class="instruction">${item.instruction}</div>
+                        <div class="instruction">${item.instruction}${this.#renderBlockName(item)}</div>
                         <div class="meta">${item.isWholePage ? "Whole page" : this.#renderWhere(item)}</div>
                     </div>
                     ${

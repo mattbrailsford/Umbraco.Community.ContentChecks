@@ -2,13 +2,15 @@ import { css, customElement, html, nothing, property, state } from "@umbraco-cms
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import type { UmbUfmResolvedEvent } from "@umbraco-cms/backoffice/ufm";
 import type { CheckSummaryStep } from "../document-checks-summary.types.js";
+import { isUsableBlockLabel } from "./block-label-text.js";
 import { resolveBlockValues } from "./block-label-values.js";
 
 /**
  * A block's name, the way the block editor shows it: the block type's label template rendered by
  * `umb-ufm-render` with the block's current values from the open document. The server's
  * fallback name shows until the label has rendered, and stays if it never does (no template, or
- * the block is gone from the open document).
+ * the block is gone from the open document) or if what rendered isn't a usable name (see
+ * `isUsableBlockLabel`).
  */
 @customElement("cc-block-label")
 export class CcBlockLabelElement extends UmbLitElement {
@@ -24,7 +26,7 @@ export class CcBlockLabelElement extends UmbLitElement {
     private _rendered = false;
 
     #onResolved(event: UmbUfmResolvedEvent) {
-        this._rendered = event.detail.text.trim().length > 0;
+        this._rendered = isUsableBlockLabel(event.detail.text);
     }
 
     override render() {

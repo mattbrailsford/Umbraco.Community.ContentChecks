@@ -148,9 +148,9 @@ public class CheckSummaryPlainWordsTests
         }
 
         [Test]
-        public void TheOuterBlocksFallbackLabelIsItsElementTypeNameAndIndex()
+        public void TheOuterBlocksFallbackLabelIsItsElementTypeName()
         {
-            Assert.That(Summary.Suggestions.Single().Places.Single().Path[0].FallbackLabel, Is.EqualTo("Section 1"));
+            Assert.That(Summary.Suggestions.Single().Places.Single().Path[0].FallbackLabel, Is.EqualTo("Section"));
         }
 
         [Test]
@@ -158,7 +158,7 @@ public class CheckSummaryPlainWordsTests
         {
             Assert.That(
                 Summary.Suggestions.Single().Where,
-                Is.EqualTo(new[] { "Content", "Sections", "Section 1", "Cards", "Card 2" }));
+                Is.EqualTo(new[] { "Content", "Sections", "Section", "Cards", "Card" }));
         }
     }
 
@@ -280,9 +280,9 @@ public class CheckSummaryPlainWordsTests
         }
 
         [Test]
-        public void ItsFallbackLabelIsTestimonialThree()
+        public void ItsFallbackLabelIsTheElementTypeName()
         {
-            Assert.That(Summary.Suggestions.Single().Places.Single().Path.Single().FallbackLabel, Is.EqualTo("Testimonial 3"));
+            Assert.That(Summary.Suggestions.Single().Places.Single().Path.Single().FallbackLabel, Is.EqualTo("Testimonial"));
         }
     }
 }

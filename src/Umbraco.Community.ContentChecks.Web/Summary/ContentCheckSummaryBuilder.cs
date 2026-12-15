@@ -1,6 +1,7 @@
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
+using Umbraco.Community.ContentChecks.Core.Checks.Examples;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
 
@@ -170,8 +171,8 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         var places = new List<PlaceDraft>();
         foreach (var target in finding.Targets.Where(t => !string.IsNullOrEmpty(t.PropertyAlias)))
         {
-            var (place, where, order) = await names.DescribeAsync(stored.Path, target, finding.Advice);
-            places.Add(new PlaceDraft(place, where, order));
+            var (place, where, order, blockTypeName) = await names.DescribeAsync(stored.Path, target, finding.Advice);
+            places.Add(new PlaceDraft(place, where, order, blockTypeName));
         }
 
         return new RowDraft(
@@ -202,13 +203,42 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             Key = first.Key,
             CheckKey = first.CheckKey,
             CheckTypeAlias = first.CheckTypeAlias,
-            Instruction = first.Instruction,
+            Instruction = InstructionFor(first, places),
+            NamesBlock = NamesBlock(first, places),
             Guidance = guidance,
-            Where = CommonPrefix(places.Select(p => p.Where).ToList()),
+            Where = SharedWhere(places),
             Places = places.Select(p => p.Place).ToList(),
             IsWholePage = places.Count == 0,
         };
         return (row, group.Min(d => d.LevelRank), places.Count == 0 ? null : places[0].Order);
+    }
+
+    /// <summary>
+    /// Only the required-property check's "Add ..." instruction is finished with where the field is; other
+    /// checks word their own instruction. Whether a row is in that shape is a matter of the check type.
+    /// </summary>
+    private static bool IsAddInstruction(RowDraft draft) => draft.CheckTypeAlias == RequiredPropertyCheck.CheckAlias;
+
+    private static bool AllInBlocks(IReadOnlyList<PlaceDraft> places) => places.Count > 0 && places.All(p => p.Place.Path.Count > 0);
+
+    private static bool NamesBlock(RowDraft draft, IReadOnlyList<PlaceDraft> places)
+        => IsAddInstruction(draft) && places.Count == 1 && AllInBlocks(places);
+
+    /// <summary>
+    /// The row's text. A merged "Add ..." row says how many blocks: "Add an icon to 2 cards" when they
+    /// share a block type, "Add an icon in 3 places" when they don't.
+    /// </summary>
+    private static string InstructionFor(RowDraft draft, IReadOnlyList<PlaceDraft> places)
+    {
+        if (!IsAddInstruction(draft) || places.Count < 2 || !AllInBlocks(places))
+        {
+            return draft.Instruction;
+        }
+
+        var typeNames = places.Select(p => p.BlockTypeName).Distinct().ToList();
+        return typeNames is [{ } typeName]
+            ? $"{draft.Instruction} to {places.Count} {EnglishWording.Plural(EnglishWording.MidSentence(typeName))}"
+            : $"{draft.Instruction} in {places.Count} places";
     }
 
     /// <summary>
@@ -237,11 +267,43 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         }
     }
 
-    private sealed record PlaceDraft(CheckSummaryPlace Place, IReadOnlyList<string> Where, IReadOnlyList<int> Order);
+    private sealed record PlaceDraft(CheckSummaryPlace Place, IReadOnlyList<string> Where, IReadOnlyList<int> Order, string? BlockTypeName);
 
     private sealed record RowDraft(
         string Key, Guid CheckKey, string CheckTypeAlias, string Instruction, string? Guidance, int LevelRank,
         IReadOnlyList<PlaceDraft> Places);
+
+    /// <summary>
+    /// The part of where that all the places share. Block names are compared by block, not by name: two
+    /// blocks with the same name (both "Card") are still different places.
+    /// </summary>
+    private static IReadOnlyList<string> SharedWhere(IReadOnlyList<PlaceDraft> places)
+    {
+        var shared = CommonPrefix(places.Select(p => p.Where).ToList());
+        var first = places.FirstOrDefault()?.Place;
+        if (first is null)
+        {
+            return shared;
+        }
+
+        // Where holds the tab (when there is one), then a block property's name and the block's name per step.
+        var firstBlockName = (first.TabAlias is null ? 0 : 1) + 1;
+        for (var step = 0; step < first.Path.Count; step++)
+        {
+            var index = firstBlockName + (2 * step);
+            if (index >= shared.Count)
+            {
+                break;
+            }
+
+            if (places.Any(p => p.Place.Path.Count <= step || p.Place.Path[step].ElementKey != first.Path[step].ElementKey))
+            {
+                return shared.Take(index).ToList();
+            }
+        }
+
+        return shared;
+    }
 
     private static IReadOnlyList<string> CommonPrefix(IReadOnlyList<IReadOnlyList<string>> lists)
     {

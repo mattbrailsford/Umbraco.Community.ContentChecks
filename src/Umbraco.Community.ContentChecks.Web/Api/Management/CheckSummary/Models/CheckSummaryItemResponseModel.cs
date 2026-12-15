@@ -53,4 +53,9 @@ public class CheckSummaryItemResponseModel
     /// Whether the result names no property, so it is about the page as a whole.
     /// </summary>
     public bool IsWholePage { get; set; }
+
+    /// <summary>
+    /// Whether the instruction is an open sentence the Checks view finishes with the block's own name.
+    /// </summary>
+    public bool NamesBlock { get; set; }
 }

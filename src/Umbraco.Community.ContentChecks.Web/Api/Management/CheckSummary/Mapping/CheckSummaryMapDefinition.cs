@@ -51,6 +51,7 @@ public class CheckSummaryMapDefinition : IMapDefinition
         target.Where = source.Where;
         target.Places = context.MapEnumerable<CheckSummaryPlace, CheckSummaryPlaceResponseModel>(source.Places);
         target.IsWholePage = source.IsWholePage;
+        target.NamesBlock = source.NamesBlock;
     }
 
     // Umbraco.Code.MapAll

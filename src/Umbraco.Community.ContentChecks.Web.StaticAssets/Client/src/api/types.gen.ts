@@ -52,6 +52,7 @@ export type CheckSummaryItemResponseModel = {
     where: Array<string>;
     places: Array<CheckSummaryPlaceResponseModel>;
     isWholePage: boolean;
+    namesBlock: boolean;
 };
 
 export type CheckSummaryPathStepResponseModel = {

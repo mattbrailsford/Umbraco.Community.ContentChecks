@@ -259,6 +259,21 @@ describe("VIEW-3: every state looks like the same screen", () => {
             expect(ghostOf(view)!.shadowRoot!.querySelectorAll("uui-button, a, button").length).to.equal(0);
         });
 
+        it("shows the same preview when the page has no checks", async () => {
+            const { view } = await open(summaryOf({ state: "NoChecks" }));
+            expect(ghostGroups(view).map((g) => g.querySelectorAll(".row").length)).to.deep.equal([2, 1]);
+        });
+
+        it("draws no preview when the checks couldn't be loaded", async () => {
+            const { view } = await open(undefined, "failed");
+            expect(ghostOf(view)).to.equal(null);
+        });
+
+        it("draws no preview for an all-passed page", async () => {
+            const { view } = await open(summaryOf({ passedCount: 67, totalCount: 67 }));
+            expect(ghostOf(view)).to.equal(null);
+        });
+
         it("draws no preview for a checked page", async () => {
             const { view } = await open(withFailures());
             expect(ghostOf(view)).to.equal(null);

@@ -11,6 +11,7 @@ function toItem(item: CheckSummaryItemResponseModel): CheckSummaryItem {
         guidance: item.guidance ?? undefined,
         where: item.where,
         isWholePage: item.isWholePage,
+        namesBlock: item.namesBlock,
         places: item.places.map((place) => ({
             propertyAlias: place.propertyAlias,
             tabAlias: place.tabAlias ?? undefined,

@@ -22,9 +22,15 @@ public class RequiredPropertyCheckConfig
 /// value. Exercises <see cref="ContentCheckStatus.NotApplicable"/> (via <see cref="IContentCheckSnapshot.HasProperty"/>),
 /// <see cref="ContentCheckStatus.Fail"/>/<see cref="ContentCheckStatus.Pass"/>, and <see cref="ContentCheckTarget"/>.
 /// </summary>
-[ContentCheck("required-property", "Required property")]
+[ContentCheck(CheckAlias, "Required property")]
 public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPropertyCheckConfig>
 {
+    /// <summary>
+    /// The alias of this check type. The Checks view finishes this check's "Add ..." instruction with
+    /// where the field is, so it needs to know which rows are this check's.
+    /// </summary>
+    internal const string CheckAlias = "required-property";
+
     /// <inheritdoc />
     public override string Description => "Fails when a given property has no value.";
 
@@ -76,7 +82,7 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
             {
                 Status = ContentCheckStatus.Fail,
                 Message = $"'{config.PropertyAlias}' has no value.",
-                Instruction = $"Add {DescribeProperty(context.Content, config.PropertyAlias)}",
+                Instruction = $"Add {EnglishWording.WithArticle(DescribeProperty(context.Content, config.PropertyAlias))}",
                 Targets = [target],
             }
             : new ContentCheckResult
@@ -89,19 +95,11 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
 
     /// <summary>
     /// The property's display name for use mid-sentence ("Meta description" becomes "meta description"),
-    /// or the alias when the snapshot has no display name. A word with a capital after its first
-    /// letter (SEO, iPhone) is kept as written.
+    /// or the alias when the snapshot has no display name.
     /// </summary>
     private static string DescribeProperty(IContentCheckSnapshot content, string alias)
     {
         var name = content.GetPropertyName(alias);
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return alias;
-        }
-
-        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(word => word.Skip(1).Any(char.IsUpper) ? word : word.ToLowerInvariant());
-        return string.Join(' ', words);
+        return string.IsNullOrWhiteSpace(name) ? alias : EnglishWording.MidSentence(name);
     }
 }

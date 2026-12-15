@@ -65,14 +65,15 @@ internal sealed class CheckSummaryNames
     /// <param name="path">The blocks the result sits in, outermost first. Empty for the document itself.</param>
     /// <param name="target">The property the result is about; it must have a property alias.</param>
     /// <param name="advice">The result's own advice for this place, if any.</param>
-    /// <returns>The place, and the names for its row's where.</returns>
-    public async Task<(CheckSummaryPlace Place, IReadOnlyList<string> Where, IReadOnlyList<int> Order)> DescribeAsync(
+    /// <returns>The place, the names for its row's where, its page order, and the name of the innermost block's element type (null off a block or when unknown).</returns>
+    public async Task<(CheckSummaryPlace Place, IReadOnlyList<string> Where, IReadOnlyList<int> Order, string? BlockTypeName)> DescribeAsync(
         IReadOnlyList<ContentCheckLocationStep> path, ContentCheckTarget target, string? advice)
     {
         var where = new List<string>();
         var steps = new List<CheckSummaryPathStep>();
         var ownerType = _rootType;
         ContentCheckElementInstance? parent = null;
+        string? blockTypeName = null;
         var topLevelAlias = path.Count > 0 ? path[0].PropertyAlias : target.PropertyAlias!;
 
         var tab = TabOf(topLevelAlias);
@@ -92,7 +93,7 @@ internal sealed class CheckSummaryNames
             var blockProperty = FindPropertyType(ownerType, step.PropertyAlias);
             var instance = FindInstance(path.Take(i + 1), parent, step, target);
             var elementType = instance is null ? null : await ElementTypeAsync(instance.ContentTypeKey);
-            var label = FallbackLabel(instance, elementType, step.Index, target.Culture);
+            var label = FallbackLabel(instance, elementType, target.Culture);
             order.Add(blockProperty?.SortOrder ?? int.MaxValue);
             order.Add(step.Index);
 
@@ -107,6 +108,7 @@ internal sealed class CheckSummaryNames
             });
             ownerType = elementType;
             parent = instance;
+            blockTypeName = string.IsNullOrWhiteSpace(elementType?.Name) ? null : elementType.Name;
         }
 
         var targetProperty = FindPropertyType(ownerType, target.PropertyAlias!);
@@ -127,7 +129,7 @@ internal sealed class CheckSummaryNames
             Path = steps,
             Advice = advice,
         };
-        return (place, where, order);
+        return (place, where, order, blockTypeName);
     }
 
     private async Task<IContentType?> ElementTypeAsync(Guid key)
@@ -282,9 +284,9 @@ internal sealed class CheckSummaryNames
 
     /// <summary>
     /// The block's first non-empty short text value (by tab, then property order) cut to 40 characters,
-    /// else "{element type name} {index}".
+    /// else the element type's name ("Image block"). Never an index or the alias of a type with a name.
     /// </summary>
-    private static string FallbackLabel(ContentCheckElementInstance? instance, IContentType? elementType, int index, string? culture)
+    private static string FallbackLabel(ContentCheckElementInstance? instance, IContentType? elementType, string? culture)
     {
         if (instance is not null && elementType is not null)
         {
@@ -302,7 +304,6 @@ internal sealed class CheckSummaryNames
             }
         }
 
-        var typeName = string.IsNullOrWhiteSpace(elementType?.Name) ? instance?.ContentTypeAlias ?? "Block" : elementType.Name;
-        return $"{typeName} {index}";
+        return string.IsNullOrWhiteSpace(elementType?.Name) ? instance?.ContentTypeAlias ?? "Block" : elementType.Name;
     }
 }

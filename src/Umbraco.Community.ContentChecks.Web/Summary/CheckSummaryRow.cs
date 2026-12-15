@@ -39,6 +39,13 @@ public sealed class CheckSummaryRow
     public IReadOnlyList<string> Where { get; init; } = [];
 
     /// <summary>
+    /// Gets a value indicating whether the instruction is an open sentence ("Add an answer") that the
+    /// Checks view finishes with the block's own name ("... to "Can I cancel any time?""). True for a
+    /// single-place row inside a block, so the name can be drawn with the block label.
+    /// </summary>
+    public bool NamesBlock { get; init; }
+
+    /// <summary>
     /// Gets the places the row points at. Empty when <see cref="IsWholePage"/> is true.
     /// </summary>
     public IReadOnlyList<CheckSummaryPlace> Places { get; init; } = [];

@@ -26,9 +26,9 @@ public class CheckInstructionTests
         public async Task SetUp() => _result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "Title");
 
         [Test]
-        public void TheInstructionReadsAddTitle()
+        public void TheInstructionReadsAddATitle()
         {
-            Assert.That(_result.Instruction, Is.EqualTo("Add title"));
+            Assert.That(_result.Instruction, Is.EqualTo("Add a title"));
         }
     }
 
@@ -39,21 +39,28 @@ public class CheckInstructionTests
         public async Task TheInstructionUsesTheLowerCasedDisplayName()
         {
             var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "Meta Description");
-            Assert.That(result.Instruction, Is.EqualTo("Add meta description"));
+            Assert.That(result.Instruction, Is.EqualTo("Add a meta description"));
         }
 
         [Test]
         public async Task AnAcronymKeepsItsCapitals()
         {
             var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "SEO Title");
-            Assert.That(result.Instruction, Is.EqualTo("Add SEO title"));
+            Assert.That(result.Instruction, Is.EqualTo("Add a SEO title"));
+        }
+
+        [Test]
+        public async Task AVowelLetterGivesAn()
+        {
+            var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "Icon");
+            Assert.That(result.Instruction, Is.EqualTo("Add an icon"));
         }
 
         [Test]
         public async Task TheInstructionFallsBackToTheAliasWithoutADisplayName()
         {
             var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, alias: "metaDescription");
-            Assert.That(result.Instruction, Is.EqualTo("Add metaDescription"));
+            Assert.That(result.Instruction, Is.EqualTo("Add a metaDescription"));
         }
     }
 

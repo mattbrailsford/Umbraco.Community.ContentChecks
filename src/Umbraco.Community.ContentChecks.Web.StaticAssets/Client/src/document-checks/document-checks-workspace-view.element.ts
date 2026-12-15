@@ -191,7 +191,11 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                     ?hasUnsavedChanges=${this._hasUnsavedChanges}
                     @check-again=${this.#onRun}
                     @try-again=${this.#onTryAgain}></cc-checks-status-card>
-                ${cardState === "unsaved" || cardState === "never" ? html`<cc-checks-ghost></cc-checks-ghost>` : nothing}
+                ${
+                    cardState === "unsaved" || cardState === "never" || cardState === "noChecks"
+                        ? html`<cc-checks-ghost></cc-checks-ghost>`
+                        : nothing
+                }
                 ${
                     lastResults
                         ? html`
@@ -249,7 +253,6 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                 display: flex;
                 flex-direction: column;
                 gap: var(--uui-size-layout-1);
-                max-width: 1000px;
             }
         `,
     ];

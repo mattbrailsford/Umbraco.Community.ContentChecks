@@ -212,21 +212,27 @@ public class CheckSummaryMergeAndOrderTests
     [TestFixture]
     public class GivenAMergedRowWithPlacesInBlocksFiveTwoAndNine : SummaryScenario
     {
+        private Dictionary<int, Guid> _keysByIndex = null!;
+
         [SetUp]
         public void SetUp()
         {
             NewDocument();
             var check = Check(RequirementLevel.Recommended);
             var blocks = new[] { 5, 2, 9 }
-                .Select(i => FailingBlock(check, "testimonials", "testimonial", i))
+                .Select(i => (Index: i, Block: FailingBlock(check, "testimonials", "testimonial", i)))
                 .ToList();
-            Arrange([Target(Root, []), .. blocks.Select(b => b.Target)], [.. blocks.Select(b => b.Stored)]);
+            _keysByIndex = blocks.ToDictionary(b => b.Index, b => b.Block.Target.Path[0].ElementKey);
+            Arrange([Target(Root, []), .. blocks.Select(b => b.Block.Target)], [.. blocks.Select(b => b.Block.Stored)]);
         }
 
         [Test]
         public void ThePlacesAreInPageOrder()
         {
-            Assert.That(Summary.Suggestions.Single().Places.Select(p => p.Path.Single().FallbackLabel), Is.EqualTo(new[] { "Block 2", "Block 5", "Block 9" }));
+            var keysByIndex = _keysByIndex;
+            Assert.That(
+                Summary.Suggestions.Single().Places.Select(p => p.Path.Single().ElementKey),
+                Is.EqualTo(new[] { keysByIndex[2], keysByIndex[5], keysByIndex[9] }));
         }
     }
 }

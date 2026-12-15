@@ -26,6 +26,8 @@ export interface CheckSummaryItem {
     where: string[];
     places: CheckSummaryPlace[];
     isWholePage: boolean;
+    /** The instruction is an open sentence ("Add an answer"); the view finishes it with " to " and the block's label. */
+    namesBlock: boolean;
 }
 
 export interface CheckSummary {
