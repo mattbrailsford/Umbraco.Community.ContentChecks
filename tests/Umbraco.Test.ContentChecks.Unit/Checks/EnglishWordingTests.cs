@@ -14,6 +14,16 @@ public class EnglishWordingTests
     public void TheArticleFollowsTheFirstLetter(string word, string expected)
         => Assert.That(EnglishWording.WithArticle(word), Is.EqualTo(expected));
 
+    [TestCase("meta keywords", "meta keywords")]
+    [TestCase("tags", "tags")]
+    [TestCase("meta description", "a meta description")]
+    [TestCase("address", "an address")]
+    [TestCase("status", "a status")]
+    [TestCase("analysis", "an analysis")]
+    [TestCase("class", "a class")]
+    public void APluralNameTakesNoArticle(string name, string expected)
+        => Assert.That(EnglishWording.WithArticle(name), Is.EqualTo(expected));
+
     [TestCase("card", "cards")]
     [TestCase("image block", "image blocks")]
     [TestCase("category", "categories")]

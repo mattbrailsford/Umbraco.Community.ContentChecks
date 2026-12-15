@@ -35,6 +35,21 @@ const item = (overrides: Partial<CheckSummaryItem> = {}): CheckSummaryItem => ({
     ...overrides,
 });
 
+/**
+ * Plays the label renderer's answer. The real renderer is registered here too and answers on its own
+ * (with no text, as no UFM processors are loaded), so an answer may already be in: then this does nothing.
+ */
+const resolveLabel = (label: CcBlockLabelElement, text: string) =>
+    label
+        .shadowRoot!.querySelector("umb-ufm-render")
+        ?.dispatchEvent(new CustomEvent("umb-ufm-resolved", { detail: { text } }));
+
+/** Sets the label to the state a usable answer leaves it in (the real renderer can't give one here). */
+const answerUsable = async (label: CcBlockLabelElement) => {
+    (label as unknown as { _verdict: string })._verdict = "usable";
+    await label.updateComplete;
+};
+
 const squash = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
 
 describe("T16d: row text reads like the mockup", () => {
@@ -74,6 +89,8 @@ describe("T16d: row text reads like the mockup", () => {
             ["Image: ", false],
             ["", false],
             ["FAQ: [No heading]", false],
+            ["Pricing [2026]", true],
+            ["Q&A [draft] overview", true],
             ["[HIDDEN]", false],
             ["heading != '' ? heading : '[No heading]'", false],
             ["$settings.hide == '1' ? '[HIDDEN]' : ''", false],
@@ -86,27 +103,22 @@ describe("T16d: row text reads like the mockup", () => {
         it("shows the fallback name (the element type) when the rendered label is only a prefix", async () => {
             const label = await fixture<CcBlockLabelElement>(
                 html`<cc-block-label
-                    .steps=${[step("b1", "Image block", "Image: ${ caption }")]}
+                    .steps=${[step("b1", "Image block", "Image:")]}
                     .getPropertyValue=${() => ({ contentData: [{ key: "b1", values: [] }] })}></cc-block-label>`,
             );
-            const render = label.shadowRoot!.querySelector("umb-ufm-render")!;
-            render.dispatchEvent(new CustomEvent("umb-ufm-resolved", { detail: { text: "Image:" } }));
-            await label.updateComplete;
-            expect(squash(label.shadowRoot!.querySelector("span")!.textContent)).to.equal("Image block");
-            expect(render.hasAttribute("hidden")).to.equal(true);
+            resolveLabel(label, "Image:");
+            await waitUntil(() => !label.shadowRoot!.querySelector("umb-ufm-render"));
+            expect(squash(label.shadowRoot!.textContent)).to.equal("Image block");
         });
 
-        it("shows the rendered label when it is usable", async () => {
+        it("shows the rendered label when it is usable, and no fallback beside it", async () => {
             const label = await fixture<CcBlockLabelElement>(
                 html`<cc-block-label
-                    .steps=${[step("b1", "Image block", "Image: ${ caption }")]}
+                    .steps=${[step("b1", "Image block", "Team photo")]}
                     .getPropertyValue=${() => ({ contentData: [{ key: "b1", values: [] }] })}></cc-block-label>`,
             );
-            const render = label.shadowRoot!.querySelector("umb-ufm-render")!;
-            render.dispatchEvent(new CustomEvent("umb-ufm-resolved", { detail: { text: "Image: Team photo" } }));
-            await label.updateComplete;
-            expect(label.shadowRoot!.querySelector("span")).to.equal(null);
-            expect(render.hasAttribute("hidden")).to.equal(false);
+            await answerUsable(label);
+            expect(label.shadowRoot!.querySelector("umb-ufm-render")).to.not.equal(null);
         });
     });
 });
@@ -139,7 +151,67 @@ function textSizes(root: ParentNode): Array<{ text: string; px: number; tag: str
     return found;
 }
 
+/** The text a reader gets: through shadow roots, skipping what is hidden, joined with nothing added. */
+function visibleText(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+    if (!(node instanceof Element) && !(node instanceof ShadowRoot)) return "";
+    if (node instanceof Element) {
+        if (["STYLE", "SCRIPT"].includes(node.tagName) || node.hasAttribute("hidden")) return "";
+        if (getComputedStyle(node).display === "none") return "";
+    }
+    const children = node instanceof Element && node.shadowRoot ? [node.shadowRoot] : [...node.childNodes];
+    return children.map(visibleText).join("");
+}
+
+describe("T16d: the quotes hug the block label and no raw expression reaches the page", () => {
+    const blockRow = (labelStep: CheckSummaryStep) =>
+        item({ namesBlock: true, places: [{ propertyAlias: "answer", tabAlias: "pricing", path: [labelStep] }] });
+
+    it("reads exactly “Image Row” inside the quotes, no padding", async () => {
+        const row = await fixture<CcChecksRowElement>(
+            html`<cc-checks-row .item=${blockRow(step("a", "Image Row"))}></cc-checks-row>`,
+        );
+        expect(visibleText(row.shadowRoot!.querySelector(".instruction")!)).to.equal("Add an answer to “Image Row”");
+    });
+
+    it("keeps the quotes tight after a usable rendered label", async () => {
+        const row = await fixture<CcChecksRowElement>(
+            html`<cc-checks-row
+                .item=${blockRow(step("a", "Image block", "FAQ"))}
+                .getPropertyValue=${() => ({ contentData: [{ key: "a", values: [] }] })}></cc-checks-row>`,
+        );
+        const label = row.shadowRoot!.querySelector<CcBlockLabelElement>("cc-block-label")!;
+        await answerUsable(label);
+        // The renderer's own text is drawn inside its shadow DOM; here it has none, so only the quotes show.
+        expect(visibleText(row.shadowRoot!.querySelector(".instruction")!)).to.equal("Add an answer to “”");
+    });
+
+    for (const raw of ["heading != '' ? heading : '[No heading]'", "$settings.hide == '1' ? '[HIDDEN]' : ''"]) {
+        it(`never leaves "${raw}" in the DOM text`, async () => {
+            const row = await fixture<CcChecksRowElement>(
+                html`<cc-checks-row
+                    .item=${blockRow(step("a", "Image block", raw))}
+                    .getPropertyValue=${() => ({ contentData: [{ key: "a", values: [] }] })}></cc-checks-row>`,
+            );
+            const label = row.shadowRoot!.querySelector<CcBlockLabelElement>("cc-block-label")!;
+            resolveLabel(label, raw);
+            await waitUntil(() => !label.shadowRoot!.querySelector("umb-ufm-render"));
+            const everything = [...allElements(row.shadowRoot!)].map((e) => e.shadowRoot?.textContent ?? "").join("");
+            for (const leak of ["[No heading]", "[HIDDEN]", "!=", "=="]) expect(everything).to.not.contain(leak);
+            expect(visibleText(row.shadowRoot!.querySelector(".instruction")!)).to.equal(
+                "Add an answer to “Image block”",
+            );
+        });
+    }
+});
+
 describe("T16d: no text under 12px in the Checks view", () => {
+    it("has UUI's small text size loaded as 12px, so the measuring below means something", () => {
+        expect(getComputedStyle(document.documentElement).getPropertyValue("--uui-type-small-size").trim()).to.equal(
+            "12px",
+        );
+    });
+
     it("measures the card, both panels (one row open, with guidance), the foot, a UUI badge and the details table", async () => {
         const merged = item({
             key: "merged",

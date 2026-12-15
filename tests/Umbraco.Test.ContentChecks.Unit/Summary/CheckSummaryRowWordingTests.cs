@@ -18,6 +18,9 @@ public class CheckSummaryRowWordingTests
     public abstract class BlocksScenario : SummaryScenario
     {
         protected void ArrangeBlocks(IContentCheck? checkType, params Mock<IContentType>[] elementTypes)
+            => ArrangeBlocksWithInstruction(checkType, "Add an icon", elementTypes);
+
+        protected void ArrangeBlocksWithInstruction(IContentCheck? checkType, string? instruction, params Mock<IContentType>[] elementTypes)
         {
             NewDocument();
             var cards = NamedPropertyType("cards", "Cards", "Umbraco.BlockList");
@@ -40,7 +43,7 @@ public class CheckSummaryRowWordingTests
                 .Select(s => Target(new InMemoryContentCheckSnapshot(s.ElementKey, "card").SetValue("icon", string.Empty), [s], check))
                 .ToList();
             var stored = steps
-                .Select(s => StoredFor(check, ContentCheckStatus.Fail, [s], "icon", instruction: "Add an icon"))
+                .Select(s => StoredFor(check, ContentCheckStatus.Fail, [s], "icon", instruction: instruction))
                 .ToArray();
             Arrange([Target(Root, []), .. targets], stored);
         }
@@ -93,6 +96,42 @@ public class CheckSummaryRowWordingTests
         public void TheRowDoesNotAskForABlockName()
         {
             Assert.That(Summary.MustFix.Single().NamesBlock, Is.False);
+        }
+    }
+
+    [TestFixture]
+    public class GivenARequiredFieldResultWithNoInstructionInOneBlock : BlocksScenario
+    {
+        [SetUp]
+        public void SetUp() => ArrangeBlocksWithInstruction(RequiredPropertyCheck(), null, Element("Card"));
+
+        [Test]
+        public void TheRowIsTheChecksNameWithNoBlockNameAsked()
+        {
+            Assert.That(Summary.MustFix.Single().NamesBlock, Is.False);
+        }
+
+        [Test]
+        public void TheInstructionIsTheChecksName()
+        {
+            Assert.That(Summary.MustFix.Single().Instruction, Is.EqualTo("Required property"));
+        }
+    }
+
+    [TestFixture]
+    public class GivenARequiredFieldResultWithNoInstructionInTwoBlocksOfOneType : BlocksScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            var card = Element("Card");
+            ArrangeBlocksWithInstruction(RequiredPropertyCheck(), null, card, card);
+        }
+
+        [Test]
+        public void TheInstructionIsTheChecksNameWithNoCount()
+        {
+            Assert.That(Summary.MustFix.Single().Instruction, Is.EqualTo("Required property"));
         }
     }
 

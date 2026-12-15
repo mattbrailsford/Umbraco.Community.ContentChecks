@@ -22,11 +22,28 @@ export class CcBlockLabelElement extends UmbLitElement {
     @property({ attribute: false })
     getPropertyValue?: (alias: string) => unknown;
 
+    /**
+     * What the label renderer made of the template. Until it has answered, the fallback name shows. An
+     * unusable answer (see `isUsableBlockLabel`) removes the renderer from the DOM altogether, so its
+     * placeholder or raw expression text can't reach the page, a screen reader or `textContent`.
+     */
     @state()
-    private _rendered = false;
+    private _verdict: "pending" | "usable" | "unusable" = "pending";
+
+    #templateKey?: string;
 
     #onResolved(event: UmbUfmResolvedEvent) {
-        this._rendered = isUsableBlockLabel(event.detail.text);
+        this._verdict = isUsableBlockLabel(event.detail.text) ? "usable" : "unusable";
+    }
+
+    override willUpdate() {
+        // A different block or template is a new question for the renderer.
+        const block = this.steps[this.steps.length - 1];
+        const key = `${block?.elementKey}|${block?.labelTemplate}`;
+        if (key !== this.#templateKey) {
+            this.#templateKey = key;
+            this._verdict = "pending";
+        }
     }
 
     override render() {
@@ -35,19 +52,19 @@ export class CcBlockLabelElement extends UmbLitElement {
         const template = block.labelTemplate;
         const values = this.getPropertyValue ? resolveBlockValues(this.getPropertyValue, this.steps) : undefined;
 
-        return html`
-            ${this._rendered ? nothing : html`<span>${block.fallbackLabel}</span>`}
-            ${
-                template && values
-                    ? html`<umb-ufm-render
-                          inline
-                          ?hidden=${!this._rendered}
-                          .markdown=${template}
-                          .value=${values}
-                          @umb-ufm-resolved=${this.#onResolved}></umb-ufm-render>`
-                    : nothing
-            }
-        `;
+        // Each branch is one run of markup with no whitespace around it: this element sits inline inside
+        // a sentence, and a stray space would show as padding inside the quotes.
+        const fallback = html`<span>${block.fallbackLabel}</span>`;
+        if (!template || !values || this._verdict === "unusable") return fallback;
+
+        const rendered = html`<umb-ufm-render
+            inline
+            ?hidden=${this._verdict !== "usable"}
+            aria-hidden=${this._verdict === "usable" ? "false" : "true"}
+            .markdown=${template}
+            .value=${values}
+            @umb-ufm-resolved=${this.#onResolved}></umb-ufm-render>`;
+        return this._verdict === "usable" ? rendered : [fallback, rendered];
     }
 
     static override styles = css`

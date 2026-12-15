@@ -50,6 +50,13 @@ public class CheckInstructionTests
         }
 
         [Test]
+        public async Task APluralDisplayNameTakesNoArticle()
+        {
+            var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "Meta Keywords");
+            Assert.That(result.Instruction, Is.EqualTo("Add meta keywords"));
+        }
+
+        [Test]
         public async Task AVowelLetterGivesAn()
         {
             var result = await FourChecks.RunRequiredPropertyAsync(title: string.Empty, displayName: "Icon");

@@ -16,11 +16,23 @@ internal static class EnglishWording
         => word.Length > 0 && "aeiouAEIOU".Contains(word[0]) ? "an" : "a";
 
     /// <summary>
-    /// The word with its article in front: "an icon", "a card".
+    /// The word with its article in front: "an icon", "a card". A plural name takes none: "meta keywords".
     /// </summary>
     /// <param name="word">The word.</param>
-    /// <returns>The article and the word.</returns>
-    public static string WithArticle(string word) => $"{Article(word)} {word}";
+    /// <returns>The article and the word, or the word alone when it is plural.</returns>
+    public static string WithArticle(string word) => IsPlural(word) ? word : $"{Article(word)} {word}";
+
+    /// <summary>
+    /// Whether the last word looks plural: it ends in "s" but not in "ss", "us" or "is" (address, status,
+    /// analysis). A guess from the spelling, like <see cref="Plural"/>.
+    /// </summary>
+    /// <param name="name">The name, one or more words.</param>
+    /// <returns>True when the last word looks plural.</returns>
+    public static bool IsPlural(string name)
+    {
+        var last = name.TrimEnd().Split(' ')[^1].ToLowerInvariant();
+        return last.Length > 1 && last.EndsWith('s') && !last.EndsWith("ss") && !last.EndsWith("us") && !last.EndsWith("is");
+    }
 
     /// <summary>
     /// A name in the middle of a sentence: each word in lower case, except a word with a capital after

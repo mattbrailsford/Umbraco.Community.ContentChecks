@@ -161,7 +161,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         var advice = string.IsNullOrWhiteSpace(stored.Result.Message) || stored.Result.Message == instruction
             ? null
             : stored.Result.Message;
-        yield return new Finding(instruction, stored.Result.Guidance, advice, stored.Result.Targets ?? []);
+        yield return new Finding(instruction, stored.Result.Guidance, advice, stored.Result.Targets ?? [], !string.IsNullOrWhiteSpace(stored.Result.Instruction));
     }
 
     private static async Task<RowDraft> DraftForAsync(
@@ -182,7 +182,8 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             finding.Instruction,
             string.IsNullOrWhiteSpace(finding.Guidance) ? null : finding.Guidance,
             levelRank,
-            places);
+            places,
+            finding.HasOwnInstruction);
     }
 
     private static (CheckSummaryRow Row, int LevelRank, IReadOnlyList<int>? Order) Merge(IGrouping<string, RowDraft> group)
@@ -214,10 +215,12 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     }
 
     /// <summary>
-    /// Only the required-property check's "Add ..." instruction is finished with where the field is; other
-    /// checks word their own instruction. Whether a row is in that shape is a matter of the check type.
+    /// Only the required-property check's own "Add ..." instruction is finished with where the field is; other
+    /// checks word their own instruction. A result with no instruction of its own (stored before results
+    /// had one) shows the check's name, which is no open sentence, so it is left as it is.
     /// </summary>
-    private static bool IsAddInstruction(RowDraft draft) => draft.CheckTypeAlias == RequiredPropertyCheck.CheckAlias;
+    private static bool IsAddInstruction(RowDraft draft)
+        => draft.HasOwnInstruction && draft.CheckTypeAlias == RequiredPropertyCheck.CheckAlias;
 
     private static bool AllInBlocks(IReadOnlyList<PlaceDraft> places) => places.Count > 0 && places.All(p => p.Place.Path.Count > 0);
 
@@ -271,7 +274,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
     private sealed record RowDraft(
         string Key, Guid CheckKey, string CheckTypeAlias, string Instruction, string? Guidance, int LevelRank,
-        IReadOnlyList<PlaceDraft> Places);
+        IReadOnlyList<PlaceDraft> Places, bool HasOwnInstruction);
 
     /// <summary>
     /// The part of where that all the places share. Block names are compared by block, not by name: two
@@ -324,7 +327,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
     private static string? FirstNonBlank(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 
-    private sealed record Finding(string Instruction, string? Guidance, string? Advice, IReadOnlyList<ContentCheckTarget> Targets);
+    private sealed record Finding(string Instruction, string? Guidance, string? Advice, IReadOnlyList<ContentCheckTarget> Targets, bool HasOwnInstruction);
 
     /// <summary>
     /// Whether a fail-closed live check missed (no fresh result, or a fresh one not evaluated) and the
