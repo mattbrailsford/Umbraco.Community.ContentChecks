@@ -90,3 +90,6 @@
 - **15-12-2026** list_content_check_policies reads 'instruction' from the check's config JSON, so it shows null where run entries show a check-type default instruction; public IContentCheckAgentPublishAssessor added; one entry per property (feature-build, task T19, agent)
 - **15-12-2026** Not checked pill is an outlined uui-tag with a dotted border and no fill, text in the default text colour, replacing the solid grey of T16g; user said the grey bg was too dark (feature-build, task T16h, user)
 - 15-12-2026: T16h Not checked pill uses uui-tag look="placeholder" (UUI draws a dashed border, no fill), no custom CSS; user pointed out the placeholder look exists, replacing the custom dotted outline first built (feature-build, task T16h, user)
+- **15-12-2026** run_content_checks authorizes through Umbraco.AI's IUmbracoReadAuthorizer (Content section + Browse), stricter than the summary endpoint's Content Checks section + Browse; denied and missing give the same plain refusal (feature-build, task T19a, user)
+- **15-12-2026** list_content_check_policies gated on the Content Checks section, matching the policy API (feature-build, task T19a, user)
+- **15-12-2026** No [Obsolete] constructor proxies for the two tools' new constructor params; AI project unreleased (feature-build, task T19a, agent)
