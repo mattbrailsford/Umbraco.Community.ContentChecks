@@ -5,13 +5,13 @@ import type { CheckResultRow } from "../document-checks-results.types.js";
 
 const STATUS_TAGS: Record<
     CheckResultRow["status"],
-    { color: "positive" | "warning" | "danger" | "default"; label: string }
+    { color: "positive" | "warning" | "danger" | "default"; label: string; grey?: true }
 > = {
     Pass: { color: "positive", label: "Pass" },
     Warn: { color: "warning", label: "Warn" },
     Fail: { color: "danger", label: "Fail" },
     NotApplicable: { color: "default", label: "Not applicable" },
-    NotEvaluated: { color: "default", label: "Not checked" },
+    NotEvaluated: { color: "default", label: "Not checked", grey: true },
 };
 
 /** Fail first, then Warn, then what couldn't be checked, then Pass. */
@@ -125,14 +125,13 @@ export class CcChecksDetailsElement extends UmbLitElement {
         </button>`;
     }
 
-    /** Mandatory is a solid tag, Recommended an outlined one, anything else plain grey text. */
+    /** Every level is a secondary tag: Mandatory red, Recommended orange, Optional blue (UUI's default colour is blue only in the light theme, so Optional overrides it). */
     #renderLevel(level: string) {
-        const label = `Level: ${level}`;
-        if (level === "Mandatory")
-            return html`<uui-tag class="level" look="primary" aria-label=${label}>${level}</uui-tag>`;
-        if (level === "Recommended")
-            return html`<uui-tag class="level" look="outline" aria-label=${label}>${level}</uui-tag>`;
-        return html`<span class="level plain" aria-label=${label}>${level}</span>`;
+        const color = level === "Mandatory" ? "danger" : level === "Recommended" ? "warning" : "default";
+        const blue = level === "Optional" ? "blue" : "";
+        return html`<uui-tag class="level ${blue}" color=${color} look="secondary" aria-label=${`Level: ${level}`}
+            >${level}</uui-tag
+        >`;
     }
 
     #renderRow(row: CheckResultRow) {
@@ -141,7 +140,7 @@ export class CcChecksDetailsElement extends UmbLitElement {
         return html`
             <uui-table-row>
                 <uui-table-cell
-                    ><uui-tag color=${tag.color} look="primary">${tag.label}</uui-tag>
+                    ><uui-tag class=${tag.grey ? "grey" : ""} color=${tag.color} look="primary">${tag.label}</uui-tag>
                     <div class="meta">${row.message}</div></uui-table-cell
                 >
                 <uui-table-cell class="level-cell">${this.#renderLevel(row.level)}</uui-table-cell>
@@ -169,8 +168,12 @@ export class CcChecksDetailsElement extends UmbLitElement {
         .level {
             font-size: var(--uui-type-small-size);
         }
-        .level.plain {
-            color: var(--uui-color-text-alt);
+        .grey {
+            --color: var(--uui-palette-grey-dark);
+            --color-contrast: var(--uui-palette-space-cadet);
+        }
+        .level.blue {
+            --color-standalone: var(--uui-color-selected-standalone);
         }
         .level-cell {
             width: 1%;

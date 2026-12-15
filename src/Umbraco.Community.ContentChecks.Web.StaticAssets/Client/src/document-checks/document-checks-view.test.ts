@@ -582,22 +582,33 @@ describe("VIEW-4: the details table", () => {
             return { levelCell: cells[1], checkCell: cells[2] };
         };
 
-        it("shows Mandatory as a solid tag in the Level column", async () => {
-            const { levelCell: cell } = await levelCell("Mandatory");
-            const tag = cell.querySelector("uui-tag.level")!;
-            expect(tag.getAttribute("look")).to.equal("primary");
-            expect(tag.textContent).to.equal("Mandatory");
-        });
+        const levelCases: [string, string][] = [
+            ["Mandatory", "danger"],
+            ["Recommended", "warning"],
+            ["Optional", "default"],
+        ];
+        for (const [level, color] of levelCases) {
+            it(`shows ${level} as a secondary ${color} tag in the Level column`, async () => {
+                const { levelCell: cell } = await levelCell(level);
+                const tag = cell.querySelector("uui-tag.level")!;
+                expect(tag.getAttribute("look")).to.equal("secondary");
+                expect(tag.getAttribute("color")).to.equal(color);
+                expect(tag.textContent).to.equal(level);
+            });
+        }
 
-        it("shows Recommended as an outlined tag in the Level column", async () => {
-            const { levelCell: cell } = await levelCell("Recommended");
-            expect(cell.querySelector("uui-tag.level")!.getAttribute("look")).to.equal("outline");
-        });
-
-        it("shows Optional as plain grey text with no tag", async () => {
-            const { levelCell: cell } = await levelCell("Optional");
-            expect(cell.querySelector("uui-tag")).to.equal(null);
-            expect(cell.querySelector(".level.plain")!.textContent).to.equal("Optional");
+        it("colours only Optional with the backoffice selected colour", async () => {
+            const element = await draw({
+                data: [
+                    { ...rows[1], level: "Optional" },
+                    { ...rows[1], level: "Mandatory" },
+                ],
+            });
+            element.style.setProperty("--uui-color-selected-standalone", "rgb(1, 2, 3)");
+            const tags = element.shadowRoot!.querySelectorAll("uui-table-cell.level-cell uui-tag.level");
+            const colors = Array.from(tags).map((t) => ({ text: t.textContent, color: getComputedStyle(t).color }));
+            expect(colors.find((c) => c.text === "Optional")!.color).to.equal("rgb(1, 2, 3)");
+            expect(colors.find((c) => c.text === "Mandatory")!.color).to.not.equal("rgb(1, 2, 3)");
         });
 
         it("puts no level tag in the check cell", async () => {
@@ -627,6 +638,13 @@ describe("VIEW-4: the details table", () => {
                 ["Warn", "warning", "Warn"],
                 ["NotEvaluated", "default", "Not checked"],
             ];
+            it("shows Not checked in a different colour from Not applicable (the grey override)", async () => {
+                const notChecked = await pill("NotEvaluated");
+                const notApplicable = await pill("NotApplicable");
+                expect(getComputedStyle(notChecked).backgroundColor).to.not.equal(
+                    getComputedStyle(notApplicable).backgroundColor,
+                );
+            });
             for (const [status, color, label] of cases) {
                 it(`shows ${status} as a solid ${color} pill reading '${label}'`, async () => {
                     const tag = await pill(status);
