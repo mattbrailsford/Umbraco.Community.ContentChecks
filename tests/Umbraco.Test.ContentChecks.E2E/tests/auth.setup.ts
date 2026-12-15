@@ -1,10 +1,6 @@
 import { expect, test as setup } from "@playwright/test";
 import { UiHelpers } from "@umbraco-cms/acceptance-test-helpers";
-import { STORAGE_STATE } from "../playwright.config";
-
-// A cold-started site compiles and boots on its first requests, which can take well over the
-// default 30 s, so the whole login gets more room.
-const COLD_START_MS = 180_000;
+import { COLD_START_MS, STORAGE_STATE } from "../playwright.config";
 
 setup("authenticate", async ({ page, request }) => {
     // Warm up: poll until the backoffice answers, so the login below starts against a ready site.

@@ -53,4 +53,15 @@ internal sealed class InMemoryContentCheckResultRepository : IContentCheckResult
 
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public Task DeleteByContentKeysAsync(IReadOnlyCollection<Guid> contentKeys, CancellationToken cancellationToken = default)
+    {
+        foreach (var contentKey in contentKeys)
+        {
+            _resultsByContentKey.TryRemove(contentKey, out _);
+        }
+
+        return Task.CompletedTask;
+    }
 }

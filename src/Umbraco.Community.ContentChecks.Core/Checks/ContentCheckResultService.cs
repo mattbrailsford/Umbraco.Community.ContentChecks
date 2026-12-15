@@ -36,4 +36,8 @@ internal sealed class ContentCheckResultService : IContentCheckResultService, IC
     /// <inheritdoc />
     public Task DeleteByCultureAsync(string culture, CancellationToken cancellationToken = default)
         => _repository.DeleteByCultureAsync(culture, cancellationToken);
+
+    /// <inheritdoc />
+    public Task DeleteByContentKeysAsync(IReadOnlyCollection<Guid> contentKeys, CancellationToken cancellationToken = default)
+        => _repository.DeleteByContentKeysAsync(contentKeys, cancellationToken);
 }

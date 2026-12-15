@@ -56,6 +56,7 @@ public static class ContentChecksBuilderExtensions
         builder.Services.AddSingleton<IContentCheckResultService>(sp => sp.GetRequiredService<ContentCheckResultService>());
         builder.Services.AddSingleton<IContentCheckResultMaintenance>(sp => sp.GetRequiredService<ContentCheckResultService>());
         builder.AddNotificationAsyncHandler<LanguageDeletedNotification, LanguageDeletedResultsHandler>();
+        builder.AddNotificationAsyncHandler<ContentDeletedNotification, ContentDeletedResultsHandler>();
         builder.Services.AddSingleton<IContentCheckRunner, ContentCheckRunner>();
 
         // Check types are auto-discovered via [ContentCheck] + IDiscoverable -- not

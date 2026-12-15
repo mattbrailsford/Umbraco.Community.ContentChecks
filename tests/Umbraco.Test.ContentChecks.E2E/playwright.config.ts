@@ -14,6 +14,10 @@ if (!process.env.URL) {
     process.env.URL = `https://localhost:${port}`;
 }
 
+// A cold-started site compiles and boots on its first requests, which can take well over the
+// default 30 s, so the site start-up and the login each get this long.
+export const COLD_START_MS = 180_000;
+
 export const STORAGE_STATE = process.env.STORAGE_STATE_PATH ?? "playwright/.auth/user.json";
 process.env.STORAGE_STATE_PATH = STORAGE_STATE;
 
@@ -33,11 +37,10 @@ export default defineConfig({
         url: `${process.env.URL}/umbraco`,
         ignoreHTTPSErrors: true,
         reuseExistingServer: true,
-        timeout: 180_000,
+        timeout: COLD_START_MS,
     },
     projects: [
-        // A cold-started site can take well over the default 30 s to answer the first login.
-        { name: "setup", testMatch: "**/*.setup.ts", timeout: 180_000 },
+        { name: "setup", testMatch: "**/*.setup.ts", timeout: COLD_START_MS },
         {
             name: "e2e",
             testMatch: "**/*.spec.ts",

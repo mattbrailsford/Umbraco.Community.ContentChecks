@@ -47,6 +47,11 @@ async function createPolicy(
     return key;
 }
 
+async function deletePolicy(api: ApiHelpers, key: string): Promise<void> {
+    const response = await api.delete(`${api.baseUrl}${POLICIES_URL}/${key}`);
+    expect(response.ok(), `Deleting policy ${key} returned ${response.status()}`).toBeTruthy();
+}
+
 async function build(api: ApiHelpers, undo: Array<() => Promise<unknown>>): Promise<ChecksContent> {
     const unique = `${Date.now().toString(36)}${randomUUID().slice(0, 4)}`;
     const names = {
@@ -144,7 +149,7 @@ async function build(api: ApiHelpers, undo: Array<() => Promise<unknown>>): Prom
             level: "Recommended",
         },
     ]);
-    undo.push(() => api.delete(`${api.baseUrl}${POLICIES_URL}/${pagePolicy}`));
+    undo.push(() => deletePolicy(api, pagePolicy));
     const blockPolicy = await createPolicy(api, names.policyBlock, elementId, [
         {
             name: "Block heading recommended",
@@ -152,7 +157,7 @@ async function build(api: ApiHelpers, undo: Array<() => Promise<unknown>>): Prom
             level: "Recommended",
         },
     ]);
-    undo.push(() => api.delete(`${api.baseUrl}${POLICIES_URL}/${blockPolicy}`));
+    undo.push(() => deletePolicy(api, blockPolicy));
 
     const blockKeys = [randomUUID(), randomUUID()];
     const blockList = new DocumentBuilder()

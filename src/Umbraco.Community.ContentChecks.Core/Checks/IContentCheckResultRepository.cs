@@ -48,4 +48,12 @@ internal interface IContentCheckResultRepository
     /// <param name="cancellationToken">A token to cancel the delete.</param>
     /// <returns>A task that completes once the results are gone.</returns>
     Task DeleteByCultureAsync(string culture, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes every stored result for the given content, whatever the culture or segment.
+    /// </summary>
+    /// <param name="contentKeys">The keys of the content whose results to delete.</param>
+    /// <param name="cancellationToken">A token to cancel the delete.</param>
+    /// <returns>A task that completes once the results are gone.</returns>
+    Task DeleteByContentKeysAsync(IReadOnlyCollection<Guid> contentKeys, CancellationToken cancellationToken = default);
 }
