@@ -27,3 +27,4 @@ PR: https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/pull/4
 ## SPEC goals measured (15-12-2026, demo site, SQLite, dev machine; no permanent test, user)
 - Summary endpoint on Home: first 17.2 ms, median 10.5 ms, p90 24.4 ms, max 40.2 ms over 10 loads (goal under 300 ms). Home has about 28 checks, not the 67 the goal names.
 - Layout at 1440x900: Checks view 801 px collapsed (0.89 screens), 1056 px with both expandable rows open (1.17 screens); goal 2 screens. Home has 6 must-fix rows and 9 places, not 41 failures in 14 places, so the goal's size was not tested.
+- **Whole-feature review round 1** (a872c8d): FAIL on copied gate rule and path key; fixed by sharing ContentCheckLocations in Core. Re-review PASS. Unit 193, Integration 28, npm 134 pass; format and lint clean.
