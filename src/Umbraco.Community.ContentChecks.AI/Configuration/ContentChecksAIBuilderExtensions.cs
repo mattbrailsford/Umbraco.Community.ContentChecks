@@ -21,6 +21,7 @@ public static class ContentChecksAIBuilderExtensions
     public static IUmbracoBuilder AddContentChecksAI(this IUmbracoBuilder builder)
     {
         builder.Services.AddSingleton<IContentCheckAgentRoundTracker, InMemoryContentCheckAgentRoundTracker>();
+        builder.Services.AddSingleton<IContentCheckAgentPublishAssessor, AgentPublishAssessor>();
 
         return builder;
     }

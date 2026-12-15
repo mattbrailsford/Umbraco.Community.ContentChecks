@@ -88,15 +88,14 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             })
             .ToList();
 
-        var names = await CheckSummaryNames.CreateAsync(_contentTypeService, _dataTypeService, _elementSources, content);
+        var names = await ContentCheckLocationNames.CreateAsync(_contentTypeService, _dataTypeService, _elementSources, content);
         var mustFix = await RowsForAsync(
             names,
-            rows.Where(x => x.Result.Result.Status == ContentCheckStatus.Fail && x.Level == RequirementLevel.Mandatory));
+            rows.Where(x => ContentCheckLocations.IsMustFix(x.Result.Result.Status, x.Level)));
         var suggestions = await RowsForAsync(
             names,
             rows
-                .Where(x => x.Result.Result.Status == ContentCheckStatus.Warn
-                    || (x.Result.Result.Status == ContentCheckStatus.Fail && x.Level != RequirementLevel.Mandatory))
+                .Where(x => ContentCheckLocations.IsSuggestion(x.Result.Result.Status, x.Level))
                 .OrderBy(x => ContentCheckLocations.LevelRank(x.Level)));
 
         var (blocksSkipped, blocksNotEvaluated) = await BlocksPublishAsync(content, targets, storedResults, currentStamp, currentUserKey, cancellationToken);
@@ -124,7 +123,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         stored.Result is { Status: ContentCheckStatus.NotEvaluated, NotEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited };
 
     private static async Task<List<CheckSummaryRow>> RowsForAsync(
-        CheckSummaryNames names,
+        ContentCheckLocationNames names,
         IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check, RequirementLevel Level)> rows)
     {
         var drafts = new List<RowDraft>();
@@ -165,14 +164,30 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     }
 
     private static async Task<RowDraft> DraftForAsync(
-        CheckSummaryNames names, ContentCheckStoredResult stored, Finding finding, int levelRank)
+        ContentCheckLocationNames names, ContentCheckStoredResult stored, Finding finding, int levelRank)
     {
         // A target with no property says nothing about where; a result with none is about the page.
         var places = new List<PlaceDraft>();
         foreach (var target in finding.Targets.Where(t => !string.IsNullOrEmpty(t.PropertyAlias)))
         {
-            var (place, where, order, blockTypeName) = await names.DescribeAsync(stored.Path, target, finding.Advice);
-            places.Add(new PlaceDraft(place, where, order, blockTypeName));
+            var described = await names.DescribeAsync(stored.Path, target);
+            var place = new CheckSummaryPlace
+            {
+                PropertyAlias = target.PropertyAlias!,
+                Culture = target.Culture,
+                TabAlias = described.TabAlias,
+                Path = described.Steps
+                    .Select(step => new CheckSummaryPathStep
+                    {
+                        PropertyAlias = step.PropertyAlias,
+                        ElementKey = step.ElementKey,
+                        LabelTemplate = step.LabelTemplate,
+                        FallbackLabel = step.FallbackLabel,
+                    })
+                    .ToList(),
+                Advice = finding.Advice,
+            };
+            places.Add(new PlaceDraft(place, described.Where, described.Order, described.BlockTypeName));
         }
 
         return new RowDraft(

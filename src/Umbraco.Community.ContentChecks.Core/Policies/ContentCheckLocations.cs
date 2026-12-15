@@ -1,3 +1,4 @@
+using Umbraco.Cms.Core.Models;
 using Umbraco.Community.ContentChecks.Core.Checks;
 
 namespace Umbraco.Community.ContentChecks.Core.Policies;
@@ -45,6 +46,67 @@ internal static class ContentCheckLocations
         RequirementLevel.Recommended => 1,
         _ => 2,
     };
+
+    /// <summary>
+    /// Whether a result counts as failing for the publish gate: a real <see cref="ContentCheckStatus.Fail"/>,
+    /// or a <see cref="ContentCheckStatus.NotEvaluated"/> one under a fail-closed check.
+    /// </summary>
+    /// <param name="status">The result's status.</param>
+    /// <param name="notEvaluatedPolicy">The check's live not-evaluated policy.</param>
+    /// <returns><c>true</c> if the gate treats the result as failing.</returns>
+    public static bool CountsAsFailing(ContentCheckStatus status, ContentCheckNotEvaluatedPolicy notEvaluatedPolicy) =>
+        status == ContentCheckStatus.Fail
+        || (status == ContentCheckStatus.NotEvaluated && notEvaluatedPolicy == ContentCheckNotEvaluatedPolicy.FailClosed);
+
+    /// <summary>
+    /// Whether a result is a must-fix item: a failed Mandatory check.
+    /// </summary>
+    /// <param name="status">The result's status.</param>
+    /// <param name="level">The check's live level.</param>
+    /// <returns><c>true</c> for a must-fix item.</returns>
+    public static bool IsMustFix(ContentCheckStatus status, RequirementLevel level) =>
+        status == ContentCheckStatus.Fail && level == RequirementLevel.Mandatory;
+
+    /// <summary>
+    /// Whether a result is a suggestion: any warning, or a failed Recommended or Optional check.
+    /// </summary>
+    /// <param name="status">The result's status.</param>
+    /// <param name="level">The check's live level.</param>
+    /// <returns><c>true</c> for a suggestion.</returns>
+    public static bool IsSuggestion(ContentCheckStatus status, RequirementLevel level) =>
+        status == ContentCheckStatus.Warn
+        || (status == ContentCheckStatus.Fail && level != RequirementLevel.Mandatory);
+
+    /// <summary>
+    /// The requirement levels, out of those of the failing results, at which the guard resolves
+    /// <see cref="ContentCheckResponse.Block"/> for <paramref name="currentUserKey"/>. The guard is
+    /// asked once per distinct level. Both the publish gate and the agent tool decide "blocked" with this.
+    /// </summary>
+    /// <param name="guardResolutionService">Resolves a level to a response.</param>
+    /// <param name="content">The content being evaluated.</param>
+    /// <param name="failingLevels">The levels of the failing results.</param>
+    /// <param name="currentUserKey">The user the response is resolved for, or <c>null</c> if there isn't one.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The levels that block.</returns>
+    public static async Task<HashSet<RequirementLevel>> BlockingLevelsAsync(
+        IGuardResolutionService guardResolutionService,
+        IContent content,
+        IEnumerable<RequirementLevel> failingLevels,
+        Guid? currentUserKey,
+        CancellationToken cancellationToken)
+    {
+        var blocking = new HashSet<RequirementLevel>();
+        foreach (var level in failingLevels.Distinct())
+        {
+            var response = await guardResolutionService.ResolveResponseAsync(content, level, currentUserKey, cancellationToken);
+            if (response == ContentCheckResponse.Block)
+            {
+                blocking.Add(level);
+            }
+        }
+
+        return blocking;
+    }
 
     /// <summary>
     /// Pairs every live check, per target and policy match (not collapsed), with the stored result

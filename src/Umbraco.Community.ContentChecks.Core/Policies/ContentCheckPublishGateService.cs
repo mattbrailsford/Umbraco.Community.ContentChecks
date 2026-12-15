@@ -43,17 +43,9 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
     {
         var failingEntries = await ReconcileAsync(content, culture, segment, cancellationToken);
 
-        var blockingEntries = new List<ContentCheckPublishGateEntry>();
-        foreach (var entry in failingEntries)
-        {
-            var response = await _guardResolutionService.ResolveResponseAsync(
-                content, entry.RequirementLevel, currentUserKey, cancellationToken);
-
-            if (response == ContentCheckResponse.Block)
-            {
-                blockingEntries.Add(entry);
-            }
-        }
+        var blockingLevels = await ContentCheckLocations.BlockingLevelsAsync(
+            _guardResolutionService, content, failingEntries.Select(e => e.RequirementLevel), currentUserKey, cancellationToken);
+        var blockingEntries = failingEntries.Where(e => blockingLevels.Contains(e.RequirementLevel)).ToList();
 
         // Independent of Guard -- a Recommended-level miss is a fact about the content, not an
         // enforcement decision, so it's surfaced regardless of whether this user would be blocked
@@ -116,7 +108,7 @@ internal sealed class ContentCheckPublishGateService : IContentCheckPublishGateS
             // policy is used rather than the snapshot stored on the result, so a policy edit takes
             // effect immediately. See docs/guard-spec.md's "NotEvaluatedPolicy decides whether a
             // missed check counts as failing at all".
-            if (fresh.Result.Status == ContentCheckStatus.Fail || reconciled.IsMissedFailClosed)
+            if (ContentCheckLocations.CountsAsFailing(fresh.Result.Status, check.NotEvaluatedPolicy))
             {
                 entries.Add(new ContentCheckPublishGateEntry
                 {

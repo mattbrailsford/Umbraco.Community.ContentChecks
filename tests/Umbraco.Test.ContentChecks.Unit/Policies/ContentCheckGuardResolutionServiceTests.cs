@@ -14,6 +14,27 @@ namespace Umbraco.Community.ContentChecks.Tests.Unit.Policies;
 public class ContentCheckGuardResolutionServiceTests
 {
     [Test]
+    public async Task HasGuardAsync_NoGuardConfigured_IsFalse()
+    {
+        var service = new ContentCheckGuardResolutionService(new InMemoryGuardRepository(), Mock.Of<IEntityService>(), Mock.Of<IUserService>());
+
+        var has = await service.HasGuardAsync(ContentTestFactory.Content(Guid.NewGuid()).Object);
+
+        Assert.That(has, Is.False);
+    }
+
+    [Test]
+    public async Task HasGuardAsync_SiteWideGuard_IsTrue()
+    {
+        var repository = new FakeGuardRepository([new Guard { Name = "Site-wide", Rules = [] }]);
+        var service = new ContentCheckGuardResolutionService(repository, Mock.Of<IEntityService>(), Mock.Of<IUserService>());
+
+        var has = await service.HasGuardAsync(ContentTestFactory.Content(Guid.NewGuid()).Object);
+
+        Assert.That(has, Is.True);
+    }
+
+    [Test]
     public async Task ResolveResponseAsync_NoGuardConfigured_AlwaysWarns()
     {
         var repository = new InMemoryGuardRepository();

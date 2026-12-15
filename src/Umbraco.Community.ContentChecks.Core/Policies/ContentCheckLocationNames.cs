@@ -2,19 +2,19 @@ using System.Text.Json;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
-using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
 using Umbraco.Extensions;
 
-namespace Umbraco.Community.ContentChecks.Web.Summary;
+namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
-/// Turns result locations into names an editor knows: tab, property and block labels. One instance
-/// serves one summary build; it holds that build's lookups, so each content type and each block value
+/// Turns result locations into names an editor knows: tab, property and block labels, shared by the
+/// check summary and the agent tool so they name a place the same way. One instance
+/// serves one build; it holds that build's lookups, so each content type and each block value
 /// is read once. Blocks are found by walking the document's own block values along the result's path,
 /// so a block needs no policy of its own to be named.
 /// </summary>
-internal sealed class CheckSummaryNames
+internal sealed class ContentCheckLocationNames
 {
     private const int MaxLabelLength = 40;
 
@@ -27,7 +27,7 @@ internal sealed class CheckSummaryNames
     private readonly Dictionary<string, ContentCheckElementInstance?> _instances = [];
     private readonly Dictionary<Guid, Dictionary<Guid, string>> _labelTemplates = [];
 
-    private CheckSummaryNames(
+    private ContentCheckLocationNames(
         IContentTypeService contentTypeService,
         IDataTypeService dataTypeService,
         ContentCheckElementSourceCollection elementSources,
@@ -42,35 +42,34 @@ internal sealed class CheckSummaryNames
     }
 
     /// <summary>
-    /// Creates the names for one summary build, reading the document's content type once.
+    /// Creates the names for one build, reading the document's content type once.
     /// </summary>
     /// <param name="contentTypeService">Looks up content types.</param>
     /// <param name="dataTypeService">Reads block configuration, for block label templates.</param>
     /// <param name="elementSources">Reads the blocks out of a block property's value.</param>
     /// <param name="content">The document being summarised.</param>
     /// <returns>The names for this build.</returns>
-    public static async Task<CheckSummaryNames> CreateAsync(
+    public static async Task<ContentCheckLocationNames> CreateAsync(
         IContentTypeService contentTypeService,
         IDataTypeService dataTypeService,
         ContentCheckElementSourceCollection elementSources,
         IContent content)
     {
         var rootType = await contentTypeService.GetAsync(content.ContentType.Key);
-        return new CheckSummaryNames(contentTypeService, dataTypeService, elementSources, content, rootType);
+        return new ContentCheckLocationNames(contentTypeService, dataTypeService, elementSources, content, rootType);
     }
 
     /// <summary>
-    /// Builds the place a target points at, and the names that say where it is.
+    /// Describes the place a target points at, with the names that say where it is.
     /// </summary>
     /// <param name="path">The blocks the result sits in, outermost first. Empty for the document itself.</param>
-    /// <param name="target">The property the result is about; it must have a property alias.</param>
-    /// <param name="advice">The result's own advice for this place, if any.</param>
-    /// <returns>The place, the names for its row's where, its page order, and the name of the innermost block's element type (null off a block or when unknown).</returns>
-    public async Task<(CheckSummaryPlace Place, IReadOnlyList<string> Where, IReadOnlyList<int> Order, string? BlockTypeName)> DescribeAsync(
-        IReadOnlyList<ContentCheckLocationStep> path, ContentCheckTarget target, string? advice)
+    /// <param name="target">The property the result is about. It must have a property alias unless <paramref name="path"/> is not empty (a block-level result), when only the blocks are described.</param>
+    /// <returns>The place's tab and block steps, the names for its where, its page order, and the name of the innermost block's element type (null off a block or when unknown).</returns>
+    public async Task<ContentCheckLocationDescription> DescribeAsync(
+        IReadOnlyList<ContentCheckLocationStep> path, ContentCheckTarget target)
     {
         var where = new List<string>();
-        var steps = new List<CheckSummaryPathStep>();
+        var steps = new List<ContentCheckLocationDescriptionStep>();
         var ownerType = _rootType;
         ContentCheckElementInstance? parent = null;
         string? blockTypeName = null;
@@ -99,7 +98,7 @@ internal sealed class CheckSummaryNames
 
             where.Add(PropertyName(blockProperty, step.PropertyAlias));
             where.Add(label);
-            steps.Add(new CheckSummaryPathStep
+            steps.Add(new ContentCheckLocationDescriptionStep
             {
                 PropertyAlias = step.PropertyAlias,
                 ElementKey = step.ElementKey,
@@ -111,7 +110,7 @@ internal sealed class CheckSummaryNames
             blockTypeName = string.IsNullOrWhiteSpace(elementType?.Name) ? null : elementType.Name;
         }
 
-        var targetProperty = FindPropertyType(ownerType, target.PropertyAlias!);
+        var targetProperty = target.PropertyAlias is null ? null : FindPropertyType(ownerType, target.PropertyAlias);
 
         // A block's label already says which block; the property inside it is the place's own alias.
         if (path.Count == 0)
@@ -121,15 +120,7 @@ internal sealed class CheckSummaryNames
 
         order.Add(targetProperty?.SortOrder ?? int.MaxValue);
 
-        var place = new CheckSummaryPlace
-        {
-            PropertyAlias = target.PropertyAlias!,
-            Culture = target.Culture,
-            TabAlias = tab?.Alias,
-            Path = steps,
-            Advice = advice,
-        };
-        return (place, where, order, blockTypeName);
+        return new ContentCheckLocationDescription(tab?.Alias, steps, where, order, blockTypeName);
     }
 
     private async Task<IContentType?> ElementTypeAsync(Guid key)
@@ -306,4 +297,45 @@ internal sealed class CheckSummaryNames
 
         return string.IsNullOrWhiteSpace(elementType?.Name) ? instance?.ContentTypeAlias ?? "Block" : elementType.Name;
     }
+}
+
+/// <summary>
+/// Where a target sits, in names an editor knows.
+/// </summary>
+/// <param name="TabAlias">The alias of the top-level property's tab, or <c>null</c> when it is on no tab.</param>
+/// <param name="Steps">The blocks down to the property, outermost first. Empty for the document itself.</param>
+/// <param name="Where">The tab, property and block names from the page down. For display only.</param>
+/// <param name="Order">Where the place sits on the page, to compare step by step.</param>
+/// <param name="BlockTypeName">The innermost block's element type name, or <c>null</c> off a block or when unknown.</param>
+internal sealed record ContentCheckLocationDescription(
+    string? TabAlias,
+    IReadOnlyList<ContentCheckLocationDescriptionStep> Steps,
+    IReadOnlyList<string> Where,
+    IReadOnlyList<int> Order,
+    string? BlockTypeName);
+
+/// <summary>
+/// One block on the way to a described place.
+/// </summary>
+internal sealed class ContentCheckLocationDescriptionStep
+{
+    /// <summary>
+    /// Gets the alias of the block property.
+    /// </summary>
+    public required string PropertyAlias { get; init; }
+
+    /// <summary>
+    /// Gets the block's key.
+    /// </summary>
+    public required Guid ElementKey { get; init; }
+
+    /// <summary>
+    /// Gets the block's label template from its configuration, if any.
+    /// </summary>
+    public string? LabelTemplate { get; init; }
+
+    /// <summary>
+    /// Gets the label to show when the template can't be filled.
+    /// </summary>
+    public required string FallbackLabel { get; init; }
 }

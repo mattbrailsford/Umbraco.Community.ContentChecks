@@ -69,7 +69,9 @@ public static class ContentChecksBuilderExtensions
 
         builder.Services.AddSingleton<IGuardRepository, InMemoryGuardRepository>();
         builder.Services.AddSingleton<IGuardService, GuardService>();
-        builder.Services.AddSingleton<IGuardResolutionService, ContentCheckGuardResolutionService>();
+        builder.Services.AddSingleton<ContentCheckGuardResolutionService>();
+        builder.Services.AddSingleton<IGuardResolutionService>(sp => sp.GetRequiredService<ContentCheckGuardResolutionService>());
+        builder.Services.AddSingleton<IGuardCoverage>(sp => sp.GetRequiredService<ContentCheckGuardResolutionService>());
         builder.Services.AddSingleton<IContentCheckPublishGateService, ContentCheckPublishGateService>();
 
         builder.Services.AddSingleton<IContentCheckResolutionService, ContentCheckResolutionService>();

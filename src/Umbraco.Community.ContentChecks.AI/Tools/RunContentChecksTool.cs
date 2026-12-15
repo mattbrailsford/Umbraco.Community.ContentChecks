@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using Umbraco.AI.Core.Tools;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Core.Policies.Elements;
 
 namespace Umbraco.Community.ContentChecks.AI.Tools;
 
@@ -35,6 +37,12 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     private readonly IContentService _contentService;
     private readonly IContentCheckEvaluationService _evaluationService;
     private readonly IContentCheckAgentRoundTracker _roundTracker;
+    private readonly IContentCheckPolicyService _policyService;
+    private readonly ContentCheckCollection _checks;
+    private readonly IContentCheckAgentPublishAssessor _publishAssessor;
+    private readonly IContentTypeService _contentTypeService;
+    private readonly IDataTypeService _dataTypeService;
+    private readonly ContentCheckElementSourceCollection _elementSources;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RunContentChecksTool"/> class.
@@ -42,11 +50,29 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// <param name="contentService">Loads the content item to check.</param>
     /// <param name="evaluationService">Runs the checks.</param>
     /// <param name="roundTracker">Counts check rounds per content item, to stop endless retries.</param>
+    /// <param name="policyService">Reads the policies, for each check's display name.</param>
+    /// <param name="checks">The check types, for a check's type name when it has no name of its own.</param>
+    /// <param name="publishAssessor">Says whether publishing is blocked for the calling user.</param>
+    /// <param name="contentTypeService">Looks up the tab, field and block names for <c>where</c>.</param>
+    /// <param name="dataTypeService">Reads block label templates, for block names.</param>
+    /// <param name="elementSources">Reads blocks out of a block property's value, for block names.</param>
     public RunContentChecksTool(
         IContentService contentService,
         IContentCheckEvaluationService evaluationService,
-        IContentCheckAgentRoundTracker roundTracker)
+        IContentCheckAgentRoundTracker roundTracker,
+        IContentCheckPolicyService policyService,
+        ContentCheckCollection checks,
+        IContentCheckAgentPublishAssessor publishAssessor,
+        IContentTypeService contentTypeService,
+        IDataTypeService dataTypeService,
+        ContentCheckElementSourceCollection elementSources)
     {
+        _contentTypeService = contentTypeService;
+        _dataTypeService = dataTypeService;
+        _elementSources = elementSources;
+        _policyService = policyService;
+        _checks = checks;
+        _publishAssessor = publishAssessor;
         _contentService = contentService;
         _evaluationService = evaluationService;
         _roundTracker = roundTracker;
@@ -54,12 +80,22 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
 
     /// <inheritdoc />
     public override string Description =>
-        "Runs every applicable content-check policy against a content item and returns a report " +
-        "(pass/warn/fail per check, with feedback). Use this to validate content you've just " +
-        "generated or edited, and re-run it after fixing anything it flags. This tool enforces a " +
-        "hard cap on how many times it will re-run for the same content item in a row -- once you " +
-        "hit it, stop iterating and report the remaining issues to a human instead of calling this " +
-        "again.";
+        "Runs every applicable content-check policy against a content item and returns a report: " +
+        "per check a status (Pass/Warn/Fail/NotEvaluated), its requirement level, feedback, an " +
+        "instruction, and where it is (path, culture, segment), plus mustFixCount, suggestionCount " +
+        "and publishBlocked for the calling user. " +
+        "How to use it: run it after every change you make. To fix an entry, pass its path, culture " +
+        "and segment (with the content key) to set_umbraco_content_value, or clear_umbraco_content_value " +
+        "to empty it (both take the content key as key). An entry with no path is about the whole page, " +
+        "or about a block as a whole rather than one field: its where names it as an editor sees it; " +
+        "to add a missing block use add_umbraco_content_item. " +
+        "Fix must-fix items first (Mandatory checks that Fail), then the suggestions where it makes " +
+        "sense. The content is ready only when mustFixCount is 0 and publishBlocked is false. Never " +
+        "publish while publishBlocked is true, or while it is null (it could not be worked out). A " +
+        "NotEvaluated entry with reason ShortCircuited was skipped until a blocking check passes; " +
+        "with reason Error the check broke, which re-running will not fix. This tool enforces a " +
+        "hard cap on how many times it will re-run for the same content item in a row; once you " +
+        "hit it, stop iterating and hand the remaining issues to a human.";
 
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(RunContentChecksArgs args, CancellationToken cancellationToken = default)
@@ -100,16 +136,24 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         var report = await _evaluationService.EvaluateAsync(
             content, args.Culture, args.Segment, cancellationToken: cancellationToken);
 
-        var entries = report.Entries
-            .Select(e => new RunContentChecksEntry(
-                CheckTypeAlias: e.Entry.CheckTypeAlias,
-                RequirementLevel: e.Entry.RequirementLevel.ToString(),
-                Status: e.Entry.Result.Status.ToString(),
-                Message: e.Entry.Result.Message,
-                Score: e.Entry.Result.Score,
-                Threshold: e.Entry.Result.Threshold,
-                Location: e.Path.Select(step => step.PropertyAlias).ToList()))
-            .ToList();
+        var policies = await _policyService.GetAllPoliciesAsync(cancellationToken);
+        var policyCheckNames = policies
+            .SelectMany(p => p.Checks)
+            .Where(c => !string.IsNullOrWhiteSpace(c.Name))
+            .GroupBy(c => c.Key)
+            .ToDictionary(g => g.Key, g => g.First().Name!);
+
+        var names = await ContentCheckLocationNames.CreateAsync(_contentTypeService, _dataTypeService, _elementSources, content);
+        var entries = await RunContentChecksEntries.MapAsync(
+            report,
+            (checkKey, alias) => policyCheckNames.TryGetValue(checkKey, out var name)
+                ? name
+                : _checks.GetByAlias(alias)?.Name ?? alias,
+            names,
+            args.Culture,
+            args.Segment);
+        var (mustFix, suggestions) = RunContentChecksEntries.Count(report);
+        var publish = await _publishAssessor.AssessAsync(content, report, cancellationToken);
 
         return new RunContentChecksResult(
             Success: true,
@@ -119,7 +163,11 @@ public sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
             RoundCapReached: false,
             OverallStatus: report.OverallStatus.ToString(),
             Entries: entries,
-            Message: null);
+            Message: null,
+            MustFixCount: mustFix,
+            SuggestionCount: suggestions,
+            PublishBlocked: publish.Blocked,
+            PublishBlockedReason: publish.Reason);
     }
 }
 
@@ -134,16 +182,8 @@ public record RunContentChecksResult(
     bool RoundCapReached,
     string? OverallStatus,
     IReadOnlyList<RunContentChecksEntry> Entries,
-    string? Message);
-
-/// <summary>
-/// One check result within a run_content_checks report.
-/// </summary>
-public record RunContentChecksEntry(
-    string CheckTypeAlias,
-    string RequirementLevel,
-    string Status,
-    string Message,
-    double? Score,
-    double? Threshold,
-    IReadOnlyList<string> Location);
+    string? Message,
+    int MustFixCount = 0,
+    int SuggestionCount = 0,
+    bool? PublishBlocked = null,
+    string? PublishBlockedReason = null);
