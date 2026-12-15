@@ -84,3 +84,7 @@
 - **15-12-2026** UUI tag has no grey or blue colour: grey overrides --color to --uui-palette-grey-dark with space-cadet text; blue overrides --color-standalone with --uui-color-selected-standalone so it stays blue in all themes (feature-build, task T16g, agent)
 - **15-12-2026** Recommended uses UUI warning, which renders amber/yellow-orange rather than true orange (feature-build, task T16g, agent)
 - **15-12-2026** Only Not checked is grey; Not applicable stays the navy default pill (feature-build, task T16g, agent)
+- **15-12-2026** agent tool results match the UI's clarity, with block paths in Umbraco.AI's set_umbraco_content_value shape, and a publishBlocked signal (feature-build, task T19, user)
+- **15-12-2026** run_content_checks 'where' holds editor-facing tab/field/block names via shared Core ContentCheckLocationNames and replaces the old alias-only Location field; blockKey added (innermost block, no path semantics); block-level results have no path (feature-build, task T19, agent)
+- **15-12-2026** publishBlocked is computed from the fresh run with the gate's CountsAsFailing/BlockingLevelsAsync and guard resolution; null plus reason with no backoffice user, false plus reason when no guard covers content (internal IGuardCoverage) (feature-build, task T19, agent)
+- **15-12-2026** list_content_check_policies reads 'instruction' from the check's config JSON, so it shows null where run entries show a check-type default instruction; public IContentCheckAgentPublishAssessor added; one entry per property (feature-build, task T19, agent)
