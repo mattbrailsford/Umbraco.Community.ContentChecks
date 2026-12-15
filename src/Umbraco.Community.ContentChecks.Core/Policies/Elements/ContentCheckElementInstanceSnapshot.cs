@@ -1,3 +1,4 @@
+using Umbraco.Cms.Core.Models;
 using Umbraco.Community.ContentChecks.Core.Checks;
 
 namespace Umbraco.Community.ContentChecks.Core.Policies.Elements;
@@ -12,15 +13,20 @@ namespace Umbraco.Community.ContentChecks.Core.Policies.Elements;
 internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapshot
 {
     private readonly ContentCheckElementInstance _instance;
+    private readonly IContentTypeComposition? _elementType;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckElementInstanceSnapshot"/> class.
     /// </summary>
     /// <param name="instance">The discovered element instance to wrap.</param>
     /// <param name="rootVersionId">The root content item's own version id, for reporting.</param>
-    public ContentCheckElementInstanceSnapshot(ContentCheckElementInstance instance, int? rootVersionId)
+    /// <param name="elementType">The instance's element type, for property display names. Already
+    /// loaded once per type by the resolution pass, so it is never fetched per block.</param>
+    public ContentCheckElementInstanceSnapshot(
+        ContentCheckElementInstance instance, int? rootVersionId, IContentTypeComposition? elementType = null)
     {
         _instance = instance;
+        _elementType = elementType;
         VersionId = rootVersionId;
     }
 
@@ -48,6 +54,11 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// <inheritdoc />
     public bool HasProperty(string alias)
         => _instance.Values.Any(v => string.Equals(v.Alias, alias, StringComparison.OrdinalIgnoreCase));
+
+    /// <inheritdoc />
+    public string? GetPropertyName(string alias)
+        => _elementType?.CompositionPropertyTypes
+            .FirstOrDefault(t => string.Equals(t.Alias, alias, StringComparison.OrdinalIgnoreCase))?.Name;
 
     /// <inheritdoc />
     public TValue? GetValue<TValue>(string alias, string? culture = null, string? segment = null)

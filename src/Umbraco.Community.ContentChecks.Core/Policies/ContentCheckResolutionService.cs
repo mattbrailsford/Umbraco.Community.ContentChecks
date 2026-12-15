@@ -130,7 +130,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
                     {
                         results.Add(new ContentCheckResolvedTarget
                         {
-                            Snapshot = new ContentCheckElementInstanceSnapshot(instance, rootContent.VersionId),
+                            Snapshot = new ContentCheckElementInstanceSnapshot(instance, rootContent.VersionId, elementType),
                             PolicyMatches = matches,
                             Path = stepPath,
                         });
