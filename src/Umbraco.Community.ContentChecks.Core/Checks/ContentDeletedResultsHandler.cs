@@ -21,6 +21,7 @@ internal sealed class ContentDeletedResultsHandler : INotificationAsyncHandler<C
     }
 
     /// <inheritdoc />
+    // The CMS publishes one notification per deleted document, so emptying the bin is one small delete per item.
     public Task HandleAsync(ContentDeletedNotification notification, CancellationToken cancellationToken)
         => _results.DeleteByContentKeysAsync([.. notification.DeletedEntities.Select(c => c.Key)], cancellationToken);
 }

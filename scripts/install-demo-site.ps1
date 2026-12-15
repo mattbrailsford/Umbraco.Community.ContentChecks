@@ -127,6 +127,9 @@ Copy-Item "$ScriptDir/templates/ContentChecksPolicySeed.cs" "$demoSiteDir/Conten
 
 # Fill the Home page with realistic blocks (testimonials, nested FAQs) and block checks.
 Copy-Item "$ScriptDir/templates/ContentChecksBlocksSeed.cs" "$demoSiteDir/ContentChecksBlocksSeed.cs"
+# The seed adds testimonial and FAQ blocks, and the front end needs a partial view for each.
+New-Item -ItemType Directory -Force -Path "$demoSiteDir/Views/Partials/blocklist/Components" | Out-Null
+Copy-Item "$ScriptDir/templates/Views/blocklist/Components/*.cshtml" "$demoSiteDir/Views/Partials/blocklist/Components/"
 
 # A second Home page whose content passes every Mandatory check, so the AI rubric check runs on it.
 Copy-Item "$ScriptDir/templates/ContentChecksPricingPageSeed.cs" "$demoSiteDir/ContentChecksPricingPageSeed.cs"

@@ -184,7 +184,10 @@ async function build(api: ApiHelpers, undo: Array<() => Promise<unknown>>): Prom
         blockList.addLayout().withContentKey(key).done();
     }
     const documentId = await api.document.create(blockList.done().done().build());
-    undo.push(() => api.document.delete(documentId));
+    undo.push(async () => {
+        const status = await api.document.delete(documentId);
+        expect(status, `Deleting document ${documentId} returned ${status}`).toBe(200);
+    });
 
     return { documentId, documentName: names.document };
 }

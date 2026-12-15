@@ -157,6 +157,9 @@ cp "$SCRIPT_DIR/templates/ContentChecksPolicySeed.cs" "$DEMO_SITE_DIR/ContentChe
 
 # Step 3.9.1: Fill the Home page with realistic blocks (testimonials, nested FAQs) and block checks.
 cp "$SCRIPT_DIR/templates/ContentChecksBlocksSeed.cs" "$DEMO_SITE_DIR/ContentChecksBlocksSeed.cs"
+# The seed adds testimonial and FAQ blocks, and the front end needs a partial view for each.
+mkdir -p "$DEMO_SITE_DIR/Views/Partials/blocklist/Components"
+cp "$SCRIPT_DIR"/templates/Views/blocklist/Components/*.cshtml "$DEMO_SITE_DIR/Views/Partials/blocklist/Components/"
 
 # Step 3.9.2: A second Home page whose content passes every Mandatory check, so the AI rubric check runs on it.
 cp "$SCRIPT_DIR/templates/ContentChecksPricingPageSeed.cs" "$DEMO_SITE_DIR/ContentChecksPricingPageSeed.cs"

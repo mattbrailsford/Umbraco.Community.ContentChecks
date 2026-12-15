@@ -78,7 +78,7 @@
   Acceptance: VIEW-3 specs go green.
   depends-on: T13. parallel-group: D
 
-- [x] **T16** - story: VIEW-4 (all). Add `components/checks-details.element.ts`: the admin table from the existing results endpoint, with no box round it. Show details on the "other checks look good" line, only for users with the Content Checks section; Try again right-aligned on the "couldn't be checked" line, with "Publishing is blocked until this can be checked." when `blocksPublish` is true (VIEW-1 AC9). Matches `mockups/checks-all-pass-details.html`.
+- [x] **T16** - story: VIEW-4 (all). Add `components/checks-details.element.ts`: the admin table from the existing results endpoint, with no box round it. Show details on the "other checks look good" line, only for users with the Content Checks section; Try again right-aligned on the "couldn't be checked" line, with "Publishing is blocked until this can be checked." when `blocksPublish` is true (VIEW-1 AC9). Matches the built screen (the old mockup is in `mockups/later/`).
   Acceptance: VIEW-4 specs go green.
   depends-on: T15
 
@@ -190,7 +190,7 @@ Each task: find the cause before changing code; if a fix needs a product choice 
   depends-on: T25
 - [x] **T26** - Tidy-ups: make the summary types internal unless something outside needs them public (state why if kept); remove the duplicate `IsSkipped` in the summary builder (use `ContentCheckLocations`); mark the old hub constructor `[Obsolete]` with the removal version; share the repeated route attributes; rename the badge context to what it holds; move `ContentCheckToolRefusal` next to the tools that use it; remove code comments that link to `docs/guard-spec.md` or other repo files, and say the reason inline. Also from T23a: clear stored results for a language when that language is deleted (with a test), and make RequiredProperty's listed default instruction use the same wording as its run-time instruction.
   Acceptance: build, format and all tests pass; no code comment links to a repo file.
-- [x] **T27** - Tests: a test using Umbraco.AI's real `IUmbracoReadAuthorizer` for `run_content_checks` (allowed and denied); make the e2e tests create the content they need instead of relying on the demo seed.
+- [x] **T27** - Tests: a test using Umbraco.AI's real `IUmbracoWriteAuthorizer (Update, since T21)` for `run_content_checks` (allowed and denied); make the e2e tests create the content they need instead of relying on the demo seed.
   Acceptance: the new tests pass; e2e passes on a fresh demo site.
 - [x] **T27a** - Bug found in T27: stored results are never removed when a document is deleted (no handler for content being deleted or emptied from the recycle bin), so orphan rows build up. Remove a document's stored results when it is deleted for good (not when moved to the recycle bin), through the result service's internal maintenance seam, on SQL Server and SQLite. Also the T27 review suggestions: check `response.ok()` on policy deletes in the e2e fixture, drop the unreachable branch in `document-checks.spec.ts` (around lines 76-78), and make the 180 s setup limit one constant.
   Acceptance: a persistence or integration test that deleting a document removes its results and trashing it keeps them; e2e leaves no result rows behind.

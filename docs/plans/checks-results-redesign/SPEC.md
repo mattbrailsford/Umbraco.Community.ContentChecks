@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **7 guesses need your OK.**
 >
-> 1. Must fix is a Fail on a Mandatory check. Suggestions are a Fail on a Recommended or Optional check, plus a Warn on any check (any level), Recommended first. This matches what the publish gate blocks (`ContentCheckPublishGateService.IsCountedAsFailing`). NotEvaluated stays out of both lists (guess 6).\
+> 1. Must fix is a Fail on a Mandatory check. Suggestions are a Fail on a Recommended or Optional check, plus a Warn on any check (any level), Recommended first. This matches what the publish gate blocks (`ContentCheckLocations.CountsAsFailing`). NotEvaluated stays out of both lists (guess 6).\
 >    *If not:* Optional moves to "Show details" only.
 > 2. Rows merge by row `key` (the check today; check + criterion once criteria exist): the same check failing in 2+ places is one row that expands to list the places. Same for Must fix and Suggestions.\
 >    *If not:* Must fix rows never merge, so each problem is its own line.
@@ -47,6 +47,7 @@ CheckSummaryItem
   where: string[]                   # ["Pricing", "FAQ", "Pricing questions"]
   places: CheckSummaryPlace[]       # 1 = plain row, more = expandable row
   isWholePage: bool                 # no property: places is empty
+  namesBlock: bool                  # one block place on an "Add ..." row: the view appends ' to "<block label>"'
 
 CheckSummaryPlace
   propertyAlias: string
@@ -56,7 +57,13 @@ CheckSummaryPlace
   advice: string?                   # per-place line when the row is expanded
 ```
 
-**`POST /evaluation`** (existing) and the run hub now also accept a user with Browse permission on the one document being checked.
+**`POST /evaluation`** starts a run, and the run hub streams it.
+- Starting a run on one document needs Update permission on it (no section needed). A run over several documents needs Update on all of them plus Content Checks section access.
+- Watching a run through the hub needs Content Checks section access, or Browse permission for a run on one document.
+- **404** any requested document key doesn't exist (checked after authorization; nothing is evaluated)
+- **403** the user lacks the access above
+
+The summary response also carries `canRun` (the user may start a check), `skippedCount`, `skippedMandatoryCount`, `blocksPublishFromSkipped` and `blocksPublishFromNotEvaluated` (`blocksPublish` is their OR).
 
 ## Rules
 - **R1** `state` is `NoChecks` when resolution finds no checks for the document, `NeverChecked` when checks exist but nothing is stored, else `Checked`.
@@ -65,7 +72,7 @@ CheckSummaryPlace
 - **R4** Merging follows guess 2; rows with the same `key` merge, each target becomes a place. A merged item's `where` is the common part of its targets' paths.
 - **R5** `instruction` is the result's `Instruction`, else per guess 5.
 - **R6** `where` uses tab and property names from the content type and element types, and the block's `fallbackLabel` for block steps. Never aliases, unless a name is missing.
-- **R7** `fallbackLabel` is the block's first non-empty short text value (40 characters, cut with "…"), else "{element type name} {index}".
+- **R7** `fallbackLabel` is the block's first non-empty short text value (40 characters, cut with "…"), else the element type name, with no number.
 - **R8** Order follows guess 3.
 - **R9** `isStale` is true when the saved document's stamp differs from the stored run's.
 - **R10** Users without Browse on the document get 403, even with section access.
@@ -107,9 +114,11 @@ A row merged from 2+ places. Expands in place; no new screen.
 ## Show details
 Admins only. Opens a table below the panels, in any state.
 
-![Show details mockup](./mockups/checks-all-pass-details.png)
+![Show details mockup](./mockups/later/checks-all-pass-details.png)
 
-[Mockup source](./mockups/checks-all-pass-details.html)
+[Mockup source](./mockups/later/checks-all-pass-details.html)
+
+This mockup is older than the built screen (the details level column, tag colours and Not checked pill changed after it). Treat it as a rough guide; the built screen is the truth.
 
 - Lists every result: check type and check, where (aliases), level, status and `Message`. It reads the existing results endpoint.
 - The table sits straight on the page, with no box or "Details" heading round it.
