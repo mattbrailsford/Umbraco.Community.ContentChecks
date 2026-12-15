@@ -103,3 +103,5 @@
 - **15-12-2026** 404 vs 403 order: authorize first then 404, matching the CMS content permission check which lets unknown keys through (feature-build, task T22, agent)
 - **15-12-2026** 403 not declared via ProducesResponseType because the CMS security transformer adds it for controllers injecting IAuthorizationService (feature-build, task T22, agent)
 - **15-12-2026** Added package localization section contentChecksLabels with wholePage key; Umbraco has no equivalent key (feature-build, task T22, agent)
+- **15-12-2026** Stored content stamp now carries a v2: rule version so pre-T19b results read stale and re-evaluate; no DB migration, old rows not rewritten (feature-build, task T23, agent)
+- **15-12-2026** Nested block values with a null culture and a culture-variant property fall back to the first stored culture value (ordered), not the default language (feature-build, task T23, agent)
