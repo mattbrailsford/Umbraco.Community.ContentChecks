@@ -104,6 +104,17 @@
   Acceptance: unit test for the block snapshot's names; on the demo site Home's block rows show the field names.
   depends-on: T16b
 
+- [ ] **T16d** - story: VIEW-2 (row text), user feedback on the demo. Make row text read like `mockups/checks-view.html`, and keep every text size at 12px or more.
+  1. One place inside a block with a label: "Add an answer to "Can I cancel any time?"" (field name, then the block's label in quotes).
+  2. Several places of one block type: "Add an icon to 2 cards" (count plus the element type name, simple English plural). Mixed block types: "Add an answer in 3 places".
+  3. On the page itself (no block): "Add a meta description", as now but with the article.
+  4. "a" or "an" picked from the next word's first sound (vowel letter rule is enough).
+  5. A block with no usable label never shows "Image:" or "[No heading]". Use the element type name ("Image block") instead, in the row text, the breadcrumb and the expanded places.
+  6. No text in the document Checks view, its badge or its details table renders below 12px (check the computed font size, not only the CSS).
+  Check-specific wording like the mockup's "Add who said the quote ..." is out of scope (a check-type change for later).
+  Acceptance: unit or component tests for each wording rule; a component test or smoke that finds no text under 12px; on the demo site Home's rows read as above.
+  depends-on: T16c
+
 ## Docs
 
 - [x] **T18** - story: SUM-5 (AC1). Add the summary endpoint and the Browse permission change to `docs/management-api-ui-spec.md`.
