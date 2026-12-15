@@ -117,7 +117,7 @@
   Acceptance: unit or component tests for each wording rule; a component test or smoke that finds no text under 12px; on the demo site Home's rows read as above.
   depends-on: T16c
 
-- [ ] **T16e** - story: VIEW-4 (details table), user feedback on the demo. Put the weight of `components/checks-details.element.ts` on failures:
+- [x] **T16e** - story: VIEW-4 (details table), user feedback on the demo. Put the weight of `components/checks-details.element.ts` on failures:
   1. Sort Fail, then Warn, then couldn't be checked (NotEvaluated, skipped included), then Pass. Within each, Mandatory, Recommended, Optional, then page order.
   2. Result moves to the first column.
   3. The check's configured name ("FAQ answer required") is the main line; the check type ("Required property") is the small secondary line.
