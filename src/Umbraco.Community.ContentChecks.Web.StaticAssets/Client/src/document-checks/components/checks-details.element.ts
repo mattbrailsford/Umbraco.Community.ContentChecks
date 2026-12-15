@@ -5,13 +5,13 @@ import type { CheckResultRow } from "../document-checks-results.types.js";
 
 const STATUS_TAGS: Record<
     CheckResultRow["status"],
-    { color: "positive" | "warning" | "danger" | "default"; label: string; dotted?: true }
+    { color: "positive" | "warning" | "danger" | "default"; label: string; look?: "placeholder" }
 > = {
     Pass: { color: "positive", label: "Pass" },
     Warn: { color: "warning", label: "Warn" },
     Fail: { color: "danger", label: "Fail" },
     NotApplicable: { color: "default", label: "Not applicable" },
-    NotEvaluated: { color: "default", label: "Not checked", dotted: true },
+    NotEvaluated: { color: "default", label: "Not checked", look: "placeholder" },
 };
 
 /** Fail first, then Warn, then what couldn't be checked, then Pass. */
@@ -140,12 +140,7 @@ export class CcChecksDetailsElement extends UmbLitElement {
         return html`
             <uui-table-row>
                 <uui-table-cell
-                    ><uui-tag
-                        class=${tag.dotted ? "dotted" : ""}
-                        color=${tag.color}
-                        look=${tag.dotted ? "outline" : "primary"}
-                        >${tag.label}</uui-tag
-                    >
+                    ><uui-tag color=${tag.color} look=${tag.look ?? "primary"}>${tag.label}</uui-tag>
                     <div class="meta">${row.message}</div></uui-table-cell
                 >
                 <uui-table-cell class="level-cell">${this.#renderLevel(row.level)}</uui-table-cell>
@@ -172,11 +167,6 @@ export class CcChecksDetailsElement extends UmbLitElement {
         }
         .level {
             font-size: var(--uui-type-small-size);
-        }
-        .dotted {
-            border-style: dotted;
-            background: none;
-            color: var(--uui-color-text);
         }
         .level.blue {
             --color-standalone: var(--uui-color-selected-standalone);

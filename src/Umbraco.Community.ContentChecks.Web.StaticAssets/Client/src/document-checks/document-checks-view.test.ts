@@ -637,16 +637,14 @@ describe("VIEW-4: the details table", () => {
                 ["Fail", "danger", "Fail"],
                 ["Warn", "warning", "Warn"],
             ];
-            it("shows Not checked as an outlined pill with a dotted border and no fill", async () => {
+            it("shows Not checked as a placeholder (dotted) pill", async () => {
                 const tag = await pill("NotEvaluated");
-                const style = getComputedStyle(tag);
-                expect(tag.getAttribute("look")).to.equal("outline");
-                expect(style.borderTopStyle).to.equal("dotted");
-                expect(style.backgroundColor).to.equal("rgba(0, 0, 0, 0)");
+                expect(tag.getAttribute("look")).to.equal("placeholder");
+                expect(tag.textContent).to.equal("Not checked");
             });
-            it("keeps Not applicable a plain pill with no dotted border", async () => {
+            it("keeps Not applicable a plain pill, not a placeholder", async () => {
                 const tag = await pill("NotApplicable");
-                expect(getComputedStyle(tag).borderTopStyle).to.not.equal("dotted");
+                expect(tag.getAttribute("look")).to.equal("primary");
             });
             for (const [status, color, label] of cases) {
                 it(`shows ${status} as a solid ${color} pill reading '${label}'`, async () => {
