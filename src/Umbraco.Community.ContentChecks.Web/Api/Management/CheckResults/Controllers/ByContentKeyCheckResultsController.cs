@@ -70,14 +70,9 @@ public class ByContentKeyCheckResultsController : CheckResultsControllerBase
         // properties), and CheckTypeAlias alone can't tell them apart. Grouped rather than a straight
         // ToDictionary because the same check can still be reached through more than one policy
         // match at the same location (e.g. two policies both carrying the identical check); those
-        // collapse safely since they share the same CheckKey and therefore the same RequirementLevel.
+        // collapse to their highest level.
         var targets = await _resolutionService.ResolveAsync(content, culture, segment, cancellationToken);
-        var levelByLocation = targets
-            .SelectMany(target => target.PolicyMatches
-                .SelectMany(m => m.Checks)
-                .Select(check => (PathKey: PathKey(target.Path), check.CheckKey, check.RequirementLevel)))
-            .GroupBy(x => (x.PathKey, x.CheckKey))
-            .ToDictionary(g => g.Key, g => g.Max(x => x.RequirementLevel));
+        var liveChecks = ContentCheckLocations.CollapseLiveChecks(targets);
 
         var report = new ContentCheckAggregateReport
         {
@@ -89,14 +84,14 @@ public class ByContentKeyCheckResultsController : CheckResultsControllerBase
             // local time rather than UTC.
             RanAtUtc = results.Count > 0 ? DateTime.SpecifyKind(results.Max(r => r.RanAtUtc), DateTimeKind.Utc) : null,
             Entries = results
-                .Where(r => levelByLocation.ContainsKey((PathKey(r.Path), r.CheckKey)))
+                .Where(r => liveChecks.ContainsKey((ContentCheckLocations.PathKey(r.Path), r.CheckKey)))
                 .Select(r => new ContentCheckAggregateReportEntry
                 {
                     Entry = new ContentCheckReportEntry
                     {
                         CheckTypeAlias = r.CheckTypeAlias,
                         CheckKey = r.CheckKey,
-                        RequirementLevel = levelByLocation[(PathKey(r.Path), r.CheckKey)],
+                        RequirementLevel = liveChecks[(ContentCheckLocations.PathKey(r.Path), r.CheckKey)].RequirementLevel,
                         Result = r.Result,
                     },
                     Path = r.Path,
@@ -105,13 +100,4 @@ public class ByContentKeyCheckResultsController : CheckResultsControllerBase
 
         return Ok(report);
     }
-
-    /// <summary>
-    /// A stable, order-sensitive key for a location path — <see cref="ContentCheckLocationStep"/>
-    /// is a plain class with no structural equality of its own. Mirrors
-    /// <c>ContentCheckPublishGateService.PathKey</c>, which does the same live-check matching for
-    /// the same reason.
-    /// </summary>
-    private static string PathKey(IReadOnlyList<ContentCheckLocationStep> path) =>
-        string.Join('/', path.Select(step => $"{step.PropertyAlias}:{step.ElementKey}"));
 }

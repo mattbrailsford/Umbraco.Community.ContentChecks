@@ -151,7 +151,7 @@ internal sealed class CheckSummaryNames
         ContentCheckLocationStep step,
         ContentCheckTarget target)
     {
-        var cacheKey = $"{CheckSummaryPaths.Key(prefix)}|{target.Culture}|{target.Segment}";
+        var cacheKey = $"{ContentCheckLocations.PathKey(prefix)}|{target.Culture}|{target.Segment}";
         if (_instances.TryGetValue(cacheKey, out var cached))
         {
             return cached;

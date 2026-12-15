@@ -48,15 +48,8 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         var targets = await _resolutionService.ResolveAsync(content, culture, segment, cancellationToken);
         var storedResults = await _resultService.GetByContentKeyAsync(content.Key, culture, segment, cancellationToken);
 
-        // The live level is used, never a stored one, so a policy edit shows without a re-run. A check
-        // reached through more than one policy match collapses to its highest level, as the report does.
-        // Compared by LevelRank, not by the enum's underlying values.
-        var liveChecks = targets
-            .SelectMany(target => target.PolicyMatches
-                .SelectMany(m => m.Checks)
-                .Select(check => (PathKey: CheckSummaryPaths.Key(target.Path), Check: check)))
-            .GroupBy(x => (x.PathKey, x.Check.CheckKey))
-            .ToDictionary(g => g.Key, g => g.Select(x => x.Check).MinBy(c => LevelRank(c.RequirementLevel))!);
+        // The live level is used, never a stored one, so a policy edit shows without a re-run.
+        var liveChecks = ContentCheckLocations.CollapseLiveChecks(targets);
 
         // The stamp of the content as saved now, as the publish gate takes it. Not read from a root
         // target: none exists when every policy sits on block element types.
@@ -69,12 +62,12 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
         // A stored result whose (path, check) is no longer live is dropped.
         var matched = storedResults
-            .Where(r => liveChecks.ContainsKey((CheckSummaryPaths.Key(r.Path), r.CheckKey)))
+            .Where(r => liveChecks.ContainsKey((ContentCheckLocations.PathKey(r.Path), r.CheckKey)))
             .ToList();
 
         if (matched.Count == 0)
         {
-            var (neverSkipped, neverNotEvaluated) = await BlocksPublishAsync(content, targets, matched, currentStamp, currentUserKey, cancellationToken);
+            var (neverSkipped, neverNotEvaluated) = await BlocksPublishAsync(content, targets, storedResults, currentStamp, currentUserKey, cancellationToken);
             return new CheckSummary
             {
                 State = CheckSummaryState.NeverChecked,
@@ -89,7 +82,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         var rows = matched
             .Select(r =>
             {
-                var check = liveChecks[(CheckSummaryPaths.Key(r.Path), r.CheckKey)];
+                var check = liveChecks[(ContentCheckLocations.PathKey(r.Path), r.CheckKey)];
                 return (Result: r, Check: check, Level: check.RequirementLevel);
             })
             .ToList();
@@ -103,9 +96,9 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             rows
                 .Where(x => x.Result.Result.Status == ContentCheckStatus.Warn
                     || (x.Result.Result.Status == ContentCheckStatus.Fail && x.Level != RequirementLevel.Mandatory))
-                .OrderBy(x => LevelRank(x.Level)));
+                .OrderBy(x => ContentCheckLocations.LevelRank(x.Level)));
 
-        var (blocksSkipped, blocksNotEvaluated) = await BlocksPublishAsync(content, targets, matched, currentStamp, currentUserKey, cancellationToken);
+        var (blocksSkipped, blocksNotEvaluated) = await BlocksPublishAsync(content, targets, storedResults, currentStamp, currentUserKey, cancellationToken);
         return new CheckSummary
         {
             State = CheckSummaryState.Checked,
@@ -129,17 +122,6 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private static bool IsSkipped(ContentCheckStoredResult stored) =>
         stored.Result is { Status: ContentCheckStatus.NotEvaluated, NotEvaluatedReason: ContentCheckNotEvaluatedReason.ShortCircuited };
 
-    /// <summary>
-    /// Mandatory sorts before Recommended before Optional. Spelled out so the order doesn't depend on
-    /// the enum's underlying values.
-    /// </summary>
-    private static int LevelRank(RequirementLevel level) => level switch
-    {
-        RequirementLevel.Mandatory => 0,
-        RequirementLevel.Recommended => 1,
-        _ => 2,
-    };
-
     private static async Task<List<CheckSummaryRow>> RowsForAsync(
         CheckSummaryNames names,
         IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check, RequirementLevel Level)> rows)
@@ -149,7 +131,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         {
             foreach (var finding in FindingsOf(stored, check))
             {
-                drafts.Add(await DraftForAsync(names, stored, finding, LevelRank(level)));
+                drafts.Add(await DraftForAsync(names, stored, finding, ContentCheckLocations.LevelRank(level)));
             }
         }
 
@@ -283,57 +265,40 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private sealed record Finding(string Instruction, string? Guidance, string? Advice, IReadOnlyList<ContentCheckTarget> Targets);
 
     /// <summary>
-    /// Whether a fail-closed live check is not evaluated, or has no fresh result, and the guard
-    /// resolves Block for that check's level and this user, split by cause: a skipped check (its result
-    /// was short-circuited) or any other miss. Real failures don't count here, and the guard rules
-    /// aren't re-derived: <see cref="IGuardResolutionService"/> answers.
+    /// Whether a fail-closed live check missed (no fresh result, or a fresh one not evaluated) and the
+    /// guard resolves Block for that check's level and this user, split by cause: a skipped check (its
+    /// result was short-circuited) or any other miss. What counts as a miss is the publish gate's own
+    /// reading (<see cref="ContentCheckLocations.Reconcile"/>), and the guard rules aren't re-derived:
+    /// <see cref="IGuardResolutionService"/> answers. Real failures don't count here.
     /// </summary>
     private async Task<(bool FromSkipped, bool FromNotEvaluated)> BlocksPublishAsync(
         IContent content,
         IReadOnlyList<ContentCheckResolvedTarget> targets,
-        IReadOnlyList<ContentCheckStoredResult> matched,
+        IReadOnlyList<ContentCheckStoredResult> storedResults,
         string? currentStamp,
         Guid? currentUserKey,
         CancellationToken cancellationToken)
     {
-        var byLocation = matched.ToLookup(r => (CheckSummaryPaths.Key(r.Path), r.CheckKey));
         var fromSkipped = false;
         var fromNotEvaluated = false;
 
-        foreach (var target in targets)
+        foreach (var missed in ContentCheckLocations.Reconcile(targets, storedResults, currentStamp).Where(r => r.IsMissedFailClosed))
         {
-            var pathKey = CheckSummaryPaths.Key(target.Path);
-            foreach (var check in target.PolicyMatches.SelectMany(m => m.Checks))
+            var skipped = missed.IsSkipped;
+            if (skipped ? fromSkipped : fromNotEvaluated)
             {
-                if (check.NotEvaluatedPolicy != ContentCheckNotEvaluatedPolicy.FailClosed)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                var results = byLocation[(pathKey, check.CheckKey)].ToList();
-                var fresh = results.Where(r => currentStamp is not null && r.ContentStamp == currentStamp).ToList();
-                var notEvaluated = results.Any(r => r.Result.Status == ContentCheckStatus.NotEvaluated);
-                if (!notEvaluated && fresh.Count > 0)
+            var response = await _guardResolutionService.ResolveResponseAsync(
+                content, missed.Check.RequirementLevel, currentUserKey, cancellationToken);
+            if (response == ContentCheckResponse.Block)
+            {
+                fromSkipped |= skipped;
+                fromNotEvaluated |= !skipped;
+                if (fromSkipped && fromNotEvaluated)
                 {
-                    continue;
-                }
-
-                var skipped = results.Any(IsSkipped);
-                if (skipped ? fromSkipped : fromNotEvaluated)
-                {
-                    continue;
-                }
-
-                var response = await _guardResolutionService.ResolveResponseAsync(
-                    content, check.RequirementLevel, currentUserKey, cancellationToken);
-                if (response == ContentCheckResponse.Block)
-                {
-                    fromSkipped |= skipped;
-                    fromNotEvaluated |= !skipped;
-                    if (fromSkipped && fromNotEvaluated)
-                    {
-                        break;
-                    }
+                    break;
                 }
             }
         }
