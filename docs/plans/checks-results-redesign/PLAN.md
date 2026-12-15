@@ -100,6 +100,10 @@
   Acceptance: unit tests for the new count and the cause split; component tests for each wording and note placement; on the demo site, a FailClosed mandatory AI check skipped on Home shows the must-fix count and the blocked note.
   depends-on: T16a
 
+- [ ] **T16c** - story: VIEW-2 (row names). Block fields show their editor-facing name, not the alias: a required field inside a block reads "Add Page title", not "Add pageTitle". `ContentCheckElementInstanceSnapshot` implements `GetPropertyName` from the element type (looked up by its alias or key, cached so it isn't fetched per block; cache cleared when content types change). Built in `ContentCheckResolutionService` (around line 133).
+  Acceptance: unit test for the block snapshot's names; on the demo site Home's block rows show the field names.
+  depends-on: T16b
+
 ## Docs
 
 - [x] **T18** - story: SUM-5 (AC1). Add the summary endpoint and the Browse permission change to `docs/management-api-ui-spec.md`.
