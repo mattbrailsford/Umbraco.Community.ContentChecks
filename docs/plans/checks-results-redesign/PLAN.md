@@ -157,3 +157,7 @@
   5. Update `docs/ai-integration-spec.md` to match.
   Acceptance: unit tests for the new fields, the block location and `publishBlocked` (blocked, not blocked, no guard), proving it agrees with the publish gate; an integration test calling the tool through the Umbraco.AI tool pipeline if the project has one, else the smoke calls it on the demo site for Home.
   depends-on: T16g
+
+- [ ] **T19a** - user request after T19. `run_content_checks` must check that the calling backoffice user may browse the document (Browse permission, start nodes included) before it evaluates anything, the same rule as the summary endpoint (`Authorization/ContentChecksDocumentBrowseHandler.cs`, through `IContentPermissionAuthorizer`). Look at how Umbraco.AI's own content tools authorize (`/Users/matt/Documents/Work/Umbraco/Umbraco.AI`, v18/dev, `Umbraco.AI/src/Umbraco.AI.Core/Tools/Umbraco/UmbracoReadAuthorizer.cs`) and match its behaviour and refusal shape where it fits. Denied or no user: a failed result with a plain message, no evaluation, no round counted, and nothing that confirms the page exists. Also check whether `list_content_check_policies` needs a gate (for example the Content Checks section, as the policy API has) and add it if so.
+  Acceptance: unit or integration tests for allowed, denied (no Browse), outside start nodes, and no user; the round counter is unchanged on denial.
+  depends-on: T19
