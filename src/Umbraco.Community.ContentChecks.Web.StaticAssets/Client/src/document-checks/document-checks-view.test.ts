@@ -16,6 +16,7 @@ import type { CcChecksRowElement } from "./components/checks-row.element.js";
 import type { CcChecksStatusCardElement } from "./components/checks-status-card.element.js";
 import { resolveBlockValues } from "./components/block-label-values.js";
 import { countPlaces } from "./summary-counts.js";
+import { expectNone } from "../test-utils/expect-none.js";
 
 const row = (overrides: Partial<CheckSummaryItem> = {}): CheckSummaryItem => ({
     key: "row",
@@ -266,7 +267,7 @@ describe("VIEW-1: the Checks view shows what to fix", () => {
             const panel = await fixture<CcChecksPanelElement>(
                 html`<cc-checks-panel heading="Must fix" .items=${[]}></cc-checks-panel>`,
             );
-            expect(panel.shadowRoot!.querySelector("uui-box")).to.equal(null);
+            expectNone(panel.shadowRoot!.querySelector("uui-box"));
         });
     });
 
@@ -448,13 +449,13 @@ describe("VIEW-2: merged rows expand to list their places", () => {
     describe("AC5: single and whole-page rows don't expand", () => {
         it("has no places toggle on a one-place row", async () => {
             const element = await draw(merged({ places: [place([step("b1", "Great product")])] }));
-            expect(element.shadowRoot!.querySelector(".toggle")).to.equal(null);
+            expectNone(element.shadowRoot!.querySelector(".toggle"));
             expect(summaryOf(element).hasAttribute("role")).to.equal(false);
         });
 
         it("has no places toggle on a whole-page row", async () => {
             const element = await draw(merged({ isWholePage: true, places: [place(), place()] }));
-            expect(element.shadowRoot!.querySelector(".toggle")).to.equal(null);
+            expectNone(element.shadowRoot!.querySelector(".toggle"));
         });
 
         it("does not open on click", async () => {
@@ -473,12 +474,12 @@ describe("VIEW-2: merged rows expand to list their places", () => {
 
         it("has no toggle on a row without guidance", async () => {
             const element = await draw(merged());
-            expect(element.shadowRoot!.querySelector(".guidance-toggle")).to.equal(null);
+            expectNone(element.shadowRoot!.querySelector(".guidance-toggle"));
         });
 
         it("starts collapsed", async () => {
             const element = await draw(withGuidance());
-            expect(element.shadowRoot!.querySelector(".guidance")).to.equal(null);
+            expectNone(element.shadowRoot!.querySelector(".guidance"));
             expect(guidanceButton(element).getAttribute("aria-expanded")).to.equal("false");
         });
 
@@ -573,7 +574,7 @@ describe("VIEW-4: the details table", () => {
             const element = await draw({ data: [rows[1]] });
             const cell = element.shadowRoot!.querySelectorAll("uui-table-cell")[2];
             expect(cell.querySelector(".name")!.textContent).to.equal("Rubric (AI-judged)");
-            expect(cell.querySelector(".meta")).to.equal(null);
+            expectNone(cell.querySelector(".meta"));
         });
 
         const levelCell = async (level: string) => {
@@ -613,7 +614,7 @@ describe("VIEW-4: the details table", () => {
 
         it("puts no level tag in the check cell", async () => {
             const { checkCell } = await levelCell("Mandatory");
-            expect(checkCell.querySelector("uui-tag")).to.equal(null);
+            expectNone(checkCell.querySelector("uui-tag"));
         });
 
         describe("T16f: the Result pills are solid", () => {
@@ -658,13 +659,13 @@ describe("VIEW-4: the details table", () => {
 
         it("says so when there are no results", async () => {
             const element = await draw({ data: [] });
-            expect(element.shadowRoot!.querySelector("uui-table")).to.equal(null);
+            expectNone(element.shadowRoot!.querySelector("uui-table"));
             expect(element.shadowRoot!.querySelector(".note")!.textContent).to.equal("No results to show.");
         });
 
         it("says so when the results can't be read", async () => {
             const element = await draw({ error: new Error("no") });
-            expect(element.shadowRoot!.querySelector("uui-table")).to.equal(null);
+            expectNone(element.shadowRoot!.querySelector("uui-table"));
             expect(element.shadowRoot!.querySelector(".note")!.textContent).to.contain("couldn't load the details");
         });
     });
@@ -672,8 +673,8 @@ describe("VIEW-4: the details table", () => {
     describe("AC3: the table has no box round it", () => {
         it("draws no box and no heading", async () => {
             const element = await draw({ data: rows });
-            expect(element.shadowRoot!.querySelector("uui-box")).to.equal(null);
-            expect(element.shadowRoot!.querySelector("h1, h2, h3, [slot=headline]")).to.equal(null);
+            expectNone(element.shadowRoot!.querySelector("uui-box"));
+            expectNone(element.shadowRoot!.querySelector("h1, h2, h3, [slot=headline]"));
         });
     });
 });
@@ -786,13 +787,13 @@ describe("T16e: the details table puts the weight on failures", () => {
 
         it("draws no table and just the toggle when every check passed", async () => {
             const element = await draw([row("Pass", "Mandatory", "P1")]);
-            expect(element.shadowRoot!.querySelector("uui-table")).to.equal(null);
+            expectNone(element.shadowRoot!.querySelector("uui-table"));
             expect(toggle(element).textContent!.trim()).to.equal("Show 1 passed check");
         });
 
         it("draws no toggle when nothing passed", async () => {
             const element = await draw([row("Fail", "Mandatory", "F1")]);
-            expect(element.shadowRoot!.querySelector("button.toggle")).to.equal(null);
+            expectNone(element.shadowRoot!.querySelector("button.toggle"));
         });
     });
 });
@@ -829,12 +830,12 @@ describe("VIEW-4: the foot's buttons", () => {
             html`<cc-checks-foot .passedCount=${0} .notEvaluatedCount=${0} canShowDetails></cc-checks-foot>`,
         );
         expect(buttons(foot)).to.deep.equal(["Show details"]);
-        expect(foot.shadowRoot!.querySelector(".text")).to.equal(null);
+        expectNone(foot.shadowRoot!.querySelector(".text"));
     });
 
     it("AC4: draws nothing when nothing passed and the user can't see details", async () => {
         const foot = await fixture<CcChecksFootElement>(html`<cc-checks-foot .passedCount=${0}></cc-checks-foot>`);
-        expect(foot.shadowRoot!.querySelector("uui-box")).to.equal(null);
+        expectNone(foot.shadowRoot!.querySelector("uui-box"));
     });
 
     it("VIEW-1 AC9: puts Try again on the couldn't-be-checked line only", async () => {
@@ -845,7 +846,7 @@ describe("VIEW-4: the foot's buttons", () => {
                 blocksPublishFromNotEvaluated></cc-checks-foot>`,
         );
         const lines = foot.shadowRoot!.querySelectorAll(".line");
-        expect(lines[0].querySelector("uui-button")).to.equal(null);
+        expectNone(lines[0].querySelector("uui-button"));
         expect(lines[1].querySelector("uui-button")!.getAttribute("label")).to.equal("Try again");
     });
 

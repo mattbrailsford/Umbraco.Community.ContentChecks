@@ -35,8 +35,9 @@ test("shows the failure count on the Checks tab badge after a run, red when some
 
     // Start a run, so the result doesn't depend on what an earlier run left stored. The badge
     // reads the summary again when the run ends.
+    const summaryResponse = page.waitForResponse((r) => r.url().includes(SUMMARY_URL));
     await page.locator("cc-document-checks-workspace-view").getByRole("button", { name: /Run|Check again/ }).click();
-    const summaryAfterRun = await page.waitForResponse((r) => r.url().includes(SUMMARY_URL));
+    const summaryAfterRun = await summaryResponse;
     expect(summaryAfterRun.status()).toBe(200);
 
     // The redesigned list: a card that says how many things to fix, then the Must fix panel.

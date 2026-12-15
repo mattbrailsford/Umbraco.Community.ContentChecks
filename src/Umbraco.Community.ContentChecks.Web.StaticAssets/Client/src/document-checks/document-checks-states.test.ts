@@ -19,6 +19,7 @@ import "./document-checks-workspace-view.element.js";
 import type { CcDocumentChecksWorkspaceViewElement } from "./document-checks-workspace-view.element.js";
 import type { CcChecksFootElement } from "./components/checks-foot.element.js";
 import type { CcChecksStatusCardElement } from "./components/checks-status-card.element.js";
+import { expectNone } from "../test-utils/expect-none.js";
 
 @customElement("cc-test-states-host")
 class TestHostElement extends UmbLitElement {}
@@ -235,7 +236,7 @@ describe("VIEW-3: every state looks like the same screen", () => {
         it("shows no panels", async () => {
             const { view } = await open(summaryOf({ state: "NeverChecked" }));
             expect(panelsOf(view).length).to.equal(0);
-            expect(view.shadowRoot!.querySelector("cc-checks-foot")).to.equal(null);
+            expectNone(view.shadowRoot!.querySelector("cc-checks-foot"));
         });
     });
 
@@ -267,17 +268,17 @@ describe("VIEW-3: every state looks like the same screen", () => {
 
         it("draws no preview when the checks couldn't be loaded", async () => {
             const { view } = await open(undefined, "failed");
-            expect(ghostOf(view)).to.equal(null);
+            expectNone(ghostOf(view));
         });
 
         it("draws no preview for an all-passed page", async () => {
             const { view } = await open(summaryOf({ passedCount: 67, totalCount: 67 }));
-            expect(ghostOf(view)).to.equal(null);
+            expectNone(ghostOf(view));
         });
 
         it("draws no preview for a checked page", async () => {
             const { view } = await open(withFailures());
-            expect(ghostOf(view)).to.equal(null);
+            expectNone(ghostOf(view));
         });
     });
 
@@ -292,7 +293,7 @@ describe("VIEW-3: every state looks like the same screen", () => {
             const { view, document } = await open(undefined, "failed");
             document.setIsNew(true);
             await waitUntil(() => text(cardOf(view), ".headline") === "Save this page to check it");
-            expect(cardOf(view).shadowRoot!.querySelector("uui-button")).to.equal(null);
+            expectNone(cardOf(view).shadowRoot!.querySelector("uui-button"));
         });
 
         it("shows the same ghost preview as never checked", async () => {
@@ -327,7 +328,7 @@ describe("VIEW-3: every state looks like the same screen", () => {
 
         it("is the card alone, with no passed line under it", async () => {
             const { view } = await open(summaryOf({ passedCount: 67, totalCount: 67 }));
-            expect(view.shadowRoot!.querySelector("cc-checks-foot")).to.equal(null);
+            expectNone(view.shadowRoot!.querySelector("cc-checks-foot"));
         });
     });
 
@@ -342,7 +343,7 @@ describe("VIEW-3: every state looks like the same screen", () => {
         it("has no button and no panels", async () => {
             const { view } = await open(summaryOf({ state: "NoChecks" }));
             await cardOf(view).updateComplete;
-            expect(buttonOf(view)).to.equal(null);
+            expectNone(buttonOf(view));
             expect(panelsOf(view).length).to.equal(0);
         });
     });
@@ -538,6 +539,29 @@ describe("VIEW-3: a run that can't be watched", () => {
     });
 });
 
+describe("a run on a page with several cultures", () => {
+    it("never moves the progress backwards when a culture reports a lower count", async () => {
+        const hub = new FakeHub();
+        const counts: number[] = [];
+        const run = new CcCheckRun(
+            { startRun: async () => "run-1", createHub: async () => hub },
+            {
+                onProgress: (progress) => counts.push(progress.done),
+                onError: () => {},
+                onSettled: () => {},
+            },
+        );
+        await run.start("doc-1");
+        await waitUntil(() => hub.handlers.has("progress"));
+        const at = (done: number) => ({ contentKey: "doc-1", progress: { targetsCompleted: done, targetsTotal: 10 } });
+        hub.emit("progress", at(2));
+        hub.emit("progress", at(6));
+        hub.emit("progress", at(1));
+        hub.emit("progress", at(7));
+        expect(counts).to.deep.equal([2, 6, 7]);
+    });
+});
+
 describe("VIEW-3: 'Checked ... ago' stays true", () => {
     it("moves the clock on when a new summary arrives, so a fresh check isn't dated in the future", async () => {
         const { view, badge, setSummary } = await open(withFailures());
@@ -724,7 +748,7 @@ describe("VIEW-4: admins can see the technical detail", () => {
         it("draws the details under the foot when clicked, and hides them again", async () => {
             const { view } = await open(withFailures(), "loaded", ["contentChecks"]);
             await settle(view);
-            expect(view.shadowRoot!.querySelector("cc-checks-details")).to.equal(null);
+            expectNone(view.shadowRoot!.querySelector("cc-checks-details"));
             footOf(view)!.shadowRoot!.querySelector<HTMLElement>("uui-button")!.click();
             await waitUntil(() => view.shadowRoot!.querySelector("cc-checks-details"));
             await footOf(view)!.updateComplete;
@@ -739,7 +763,7 @@ describe("VIEW-4: admins can see the technical detail", () => {
             const { view } = await open(withFailures({ passedCount: 0, totalCount: 2 }), "loaded", ["contentChecks"]);
             await settle(view);
             expect(footButtons(view)).to.deep.equal(["Show details"]);
-            expect(footOf(view)!.shadowRoot!.querySelector(".text")).to.equal(null);
+            expectNone(footOf(view)!.shadowRoot!.querySelector(".text"));
         });
 
         it("gives an editor no foot on a page where every check failed", async () => {
@@ -766,7 +790,7 @@ describe("VIEW-4: admins can see the technical detail", () => {
         it("draws no passed line at all on an all-passed page", async () => {
             const { view } = await open(summaryOf({ passedCount: 67, totalCount: 67 }), "loaded", ["content"]);
             await settle(view);
-            expect(footOf(view)).to.equal(null);
+            expectNone(footOf(view));
         });
     });
 });
@@ -804,7 +828,7 @@ describe("VIEW-4: checks skipped because a blocking check failed", () => {
     it("has no Try again button for them", async () => {
         const { view } = await open(withFailures({ skippedCount: 3 }));
         await settle(view);
-        expect(footOf(view)!.shadowRoot!.querySelector("uui-button[label='Try again']")).to.equal(null);
+        expectNone(footOf(view)!.shadowRoot!.querySelector("uui-button[label='Try again']"));
     });
 
     it("keeps the couldn't-be-checked line and Try again for checks that couldn't be evaluated", async () => {
@@ -920,14 +944,14 @@ describe("VIEW-3: a user who can't update the page can't start a run", () => {
     it("hides Check again on a checked page", async () => {
         const { view } = await open(withFailures({ canRun: false }));
         await settle(view);
-        expect(buttonOf(view)).to.equal(null);
+        expectNone(buttonOf(view));
     });
 
     it("hides Check now on a page that was never checked", async () => {
         const { view } = await open(summaryOf({ state: "NeverChecked", canRun: false, totalCount: 3 }));
         await settle(view);
         expect(cardOf(view).state).to.equal("never");
-        expect(buttonOf(view)).to.equal(null);
+        expectNone(buttonOf(view));
     });
 
     it("still lists the saved results", async () => {
@@ -940,6 +964,6 @@ describe("VIEW-3: a user who can't update the page can't start a run", () => {
         const { view } = await open(withFailures({ canRun: false, notEvaluatedCount: 2 }));
         await settle(view);
         const foot = view.shadowRoot!.querySelector("cc-checks-foot")!;
-        expect(foot.shadowRoot!.querySelector("uui-button[label='Try again']")).to.equal(null);
+        expectNone(foot.shadowRoot!.querySelector("uui-button[label='Try again']"));
     });
 });
