@@ -117,6 +117,16 @@
   Acceptance: unit or component tests for each wording rule; a component test or smoke that finds no text under 12px; on the demo site Home's rows read as above.
   depends-on: T16c
 
+- [ ] **T16e** - story: VIEW-4 (details table), user feedback on the demo. Put the weight of `components/checks-details.element.ts` on failures:
+  1. Sort Fail, then Warn, then couldn't be checked (NotEvaluated, skipped included), then Pass. Within each, Mandatory, Recommended, Optional, then page order.
+  2. Result moves to the first column.
+  3. The check's configured name ("FAQ answer required") is the main line; the check type ("Required property") is the small secondary line.
+  4. Passed rows are folded behind a "Show N passed checks" toggle (keyboard-operable, Enter and Space).
+  5. Level becomes a small tag in the check cell; the Level column goes.
+  Text stays at 12px or more (T16d). Where stays the raw path (an admin view).
+  Acceptance: component tests for order, columns, the fold and the tag; on the demo site Home's details show failures first and passes folded.
+  depends-on: T16d
+
 ## Docs
 
 - [x] **T18** - story: SUM-5 (AC1). Add the summary endpoint and the Browse permission change to `docs/management-api-ui-spec.md`.
