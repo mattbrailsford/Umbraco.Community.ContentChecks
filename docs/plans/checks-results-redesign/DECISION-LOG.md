@@ -96,3 +96,5 @@
 - **15-12-2026** The agent tool, its result records and IContentCheckAgentPublishAssessor are internal now (whole-feature review pass 2), replacing the public types noted above; run_content_checks' description says publishBlocked and counts cover only the culture and segment given (feature-build, whole-feature review, user asked via orchestrator)
 - **15-12-2026** Publish gate left unchanged: it reads values only through ContentCheckResolutionService and the narrowed snapshots (feature-build, task T19b, agent)
 - **15-12-2026** Results stored before this fix keep the same content stamp, so a wrong earlier Fail can persist until the page is re-checked or edited (feature-build, task T19b, agent)
+- **15-12-2026** Concurrency test lives in a new PersistenceIntegration project because the existing Integration project uses the in-memory result store and referencing Persistence broke 15 tests (feature-build, task T20, agent)
+- **15-12-2026** SQLite saves take turns via a static semaphore and retry on SQLITE_BUSY/LOCKED up to 12 times; SQL Server unchanged (feature-build, task T20, agent)

@@ -169,7 +169,7 @@
 
 Each task: find the cause before changing code; if a fix needs a product choice the plan doesn't make, return a Question.
 
-- [ ] **T20** - Saving results on SQLite can fail with "database is locked" (`EFCoreContentCheckResultRepository.ReplaceForContentAsync`; a slow first "Check now" ends on "Not checked yet" with a toast, see DECISION-LOG VIEW-3). Find why two writes clash and fix it so a save waits or retries instead of failing; keep SQL Server unchanged. Also fix the same "database is locked" seen in the integration tests.
+- [x] **T20** - Saving results on SQLite can fail with "database is locked" (`EFCoreContentCheckResultRepository.ReplaceForContentAsync`; a slow first "Check now" ends on "Not checked yet" with a toast, see DECISION-LOG VIEW-3). Find why two writes clash and fix it so a save waits or retries instead of failing; keep SQL Server unchanged. Also fix the same "database is locked" seen in the integration tests.
   Acceptance: a test that saves results for the same page twice at once passes on SQLite; no "database is locked" in the integration run.
 - [ ] **T21** - Browse-only users: (a) when the live-update connection drops or is refused, the Checks tab never refreshes; add a polling fallback (or the nearest existing reload path) so results still arrive; (b) they can start metered (AI) checks with no limit. Find what limit or permission applies to other users and apply the same rule; if none exists, return a Question with the options.
   Acceptance: component or e2e test showing results arrive with the live connection off; a test for the AI-run rule.
