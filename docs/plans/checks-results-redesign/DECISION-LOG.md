@@ -117,3 +117,6 @@
 - **15-12-2026** (feature-build, task T26, agent) ListContentCheckPoliciesTool constructor changed in place (no [Obsolete] overload) because the package is unreleased; the old hub constructor was already [Obsolete] (v20.0.0) and is unchanged.
 - **15-12-2026** T27 plan says IUmbracoReadAuthorizer but run_content_checks uses the Write authorizer (Update) since T21; existing real-authorizer tests cover it, so no new C# tests (feature-build, task 27, agent)
 - **15-12-2026** ContentDeletedResultsHandler passes all keys of one notification to a single DeleteByContentKeysAsync call (feature-build, task T27a, agent)
+- **15-12-2026** Demo testimonial and faq partial views added to scripts/templates and copied by both install scripts, since faq was also missing (feature-build, task 28, agent)
+- **15-12-2026** ContentDeletedResultsHandler left per-document: the CMS publishes one deleted notification per document, so a comment says so (feature-build, task 28, agent)
+- **15-12-2026** Old details mockup moved to mockups/later instead of redrawn (feature-build, task 28, agent)
