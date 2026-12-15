@@ -636,14 +636,17 @@ describe("VIEW-4: the details table", () => {
                 ["Pass", "positive", "Pass"],
                 ["Fail", "danger", "Fail"],
                 ["Warn", "warning", "Warn"],
-                ["NotEvaluated", "default", "Not checked"],
             ];
-            it("shows Not checked in a different colour from Not applicable (the grey override)", async () => {
-                const notChecked = await pill("NotEvaluated");
-                const notApplicable = await pill("NotApplicable");
-                expect(getComputedStyle(notChecked).backgroundColor).to.not.equal(
-                    getComputedStyle(notApplicable).backgroundColor,
-                );
+            it("shows Not checked as an outlined pill with a dotted border and no fill", async () => {
+                const tag = await pill("NotEvaluated");
+                const style = getComputedStyle(tag);
+                expect(tag.getAttribute("look")).to.equal("outline");
+                expect(style.borderTopStyle).to.equal("dotted");
+                expect(style.backgroundColor).to.equal("rgba(0, 0, 0, 0)");
+            });
+            it("keeps Not applicable a plain pill with no dotted border", async () => {
+                const tag = await pill("NotApplicable");
+                expect(getComputedStyle(tag).borderTopStyle).to.not.equal("dotted");
             });
             for (const [status, color, label] of cases) {
                 it(`shows ${status} as a solid ${color} pill reading '${label}'`, async () => {
