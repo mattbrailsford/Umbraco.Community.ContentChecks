@@ -39,4 +39,60 @@ public class ContentCheckSnapshotTests
         public void AnUnknownAliasHasNoDisplayName()
             => Assert.That(_snapshot.GetPropertyName("nope"), Is.Null);
     }
+
+    [TestFixture]
+    public class GivenAVariantPageWithOneSharedAndOneCultureField
+    {
+        private ContentCheckSnapshot _snapshot = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var content = new Mock<IContent>();
+            var properties = new Mock<IPropertyCollection>();
+            AddProperty(content, properties, "shared", ContentVariation.Nothing, null, "shared value");
+            AddProperty(content, properties, "title", ContentVariation.Culture, "en-US", "english title");
+            content.Setup(c => c.Properties).Returns(properties.Object);
+            _snapshot = new ContentCheckSnapshot(content.Object);
+        }
+
+        [Test]
+        public void TheSharedFieldIsReadInvariantWhenACultureIsGiven()
+            => Assert.That(_snapshot.GetValue<string>("shared", "en-US"), Is.EqualTo("shared value"));
+
+        [Test]
+        public void TheCultureFieldIsReadInTheGivenCulture()
+            => Assert.That(_snapshot.GetValue<string>("title", "en-US"), Is.EqualTo("english title"));
+    }
+
+    [TestFixture]
+    public class GivenAnInvariantPage
+    {
+        [Test]
+        public void ACultureGivesTheSameValueAsNone()
+        {
+            var content = new Mock<IContent>();
+            var properties = new Mock<IPropertyCollection>();
+            AddProperty(content, properties, "title", ContentVariation.Nothing, null, "a title");
+            content.Setup(c => c.Properties).Returns(properties.Object);
+            var snapshot = new ContentCheckSnapshot(content.Object);
+
+            Assert.That(snapshot.GetValue<string>("title", "en-US"), Is.EqualTo(snapshot.GetValue<string>("title")));
+        }
+    }
+
+    // Only the culture/segment the property really holds returns the value, as in Umbraco.
+    private static void AddProperty(
+        Mock<IContent> content, Mock<IPropertyCollection> properties, string alias, ContentVariation variation, string? heldCulture, string value)
+    {
+        var propertyType = new Mock<IPropertyType>();
+        propertyType.Setup(t => t.Variations).Returns(variation);
+        var property = new Mock<IProperty>();
+        property.Setup(p => p.PropertyType).Returns(propertyType.Object);
+        IProperty? found = property.Object;
+        properties.Setup(p => p.TryGetValue(alias, out found)).Returns(true);
+        content.Setup(c => c.GetValue<string>(alias, It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<bool>()))
+            .Returns((string _, string? culture, string? segment, bool _) =>
+                culture == heldCulture && segment is null ? value : null);
+    }
 }

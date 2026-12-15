@@ -1,5 +1,6 @@
 using System.Globalization;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Extensions;
 
 namespace Umbraco.Community.ContentChecks.Core.Checks;
 
@@ -47,6 +48,15 @@ public sealed class ContentCheckSnapshot : IContentCheckSnapshot
         => _content.Properties.TryGetValue(alias, out var property) ? property.PropertyType.Name : null;
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Reads with the culture only when the property varies by culture, and with the segment only
+    /// when it varies by segment. Reading an invariant property with a culture returns null.
+    /// </remarks>
     public TValue? GetValue<TValue>(string alias, string? culture = null, string? segment = null)
-        => _content.GetValue<TValue>(alias, culture, segment);
+        => _content.Properties.TryGetValue(alias, out var property)
+            ? _content.GetValue<TValue>(
+                alias,
+                property.PropertyType.VariesByCulture() ? culture : null,
+                property.PropertyType.VariesBySegment() ? segment : null)
+            : _content.GetValue<TValue>(alias, culture, segment);
 }

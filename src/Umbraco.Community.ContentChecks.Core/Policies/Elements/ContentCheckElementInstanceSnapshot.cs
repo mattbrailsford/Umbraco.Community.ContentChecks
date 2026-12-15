@@ -1,5 +1,6 @@
 using Umbraco.Cms.Core.Models;
 using Umbraco.Community.ContentChecks.Core.Checks;
+using Umbraco.Extensions;
 
 namespace Umbraco.Community.ContentChecks.Core.Policies.Elements;
 
@@ -63,6 +64,15 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// <inheritdoc />
     public TValue? GetValue<TValue>(string alias, string? culture = null, string? segment = null)
     {
+        // Narrow to what the property varies by before matching, as stored values are keyed on it.
+        var propertyType = _elementType?.CompositionPropertyTypes
+            .FirstOrDefault(t => string.Equals(t.Alias, alias, StringComparison.OrdinalIgnoreCase));
+        if (propertyType is not null)
+        {
+            culture = propertyType.VariesByCulture() ? culture : null;
+            segment = propertyType.VariesBySegment() ? segment : null;
+        }
+
         var match = _instance.Values.FirstOrDefault(v =>
             string.Equals(v.Alias, alias, StringComparison.OrdinalIgnoreCase)
             && v.Culture == culture
