@@ -49,6 +49,7 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
     #summary = new UmbBasicState<CheckSummary | undefined>(undefined);
     #status = new UmbBasicState<CheckSummaryStatus>("loading");
     #culture = new UmbBasicState<string | undefined>(undefined);
+    #variesByCulture?: boolean;
     #isRunning = new UmbBasicState(false);
     #progress = new UmbBasicState<RunProgress | undefined>(undefined);
 
@@ -82,6 +83,16 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
                     void this.refresh();
                 },
                 "_observeUnique",
+            );
+            // A variant document is read once its active variant is known, so the first read carries a culture.
+            this.observe(
+                context?.variesByCulture,
+                (variesByCulture) => {
+                    if (variesByCulture === this.#variesByCulture) return;
+                    this.#variesByCulture = variesByCulture;
+                    if (this.#contentKey) void this.refresh();
+                },
+                "_observeVariesByCulture",
             );
             // Results are stored per culture (never per segment), so read the ones for the variant being edited.
             this.observe(
@@ -207,6 +218,11 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
             // A document with no key (a new one, not saved yet) has nothing to load.
             this.#summary.setValue(undefined);
             this.#status.setValue("failed");
+            return undefined;
+        }
+
+        // Still waiting to learn whether the document varies, or which variant is open: stay on loading.
+        if (this.#variesByCulture === undefined || (this.#variesByCulture && this.#culture.getValue() === undefined)) {
             return undefined;
         }
 

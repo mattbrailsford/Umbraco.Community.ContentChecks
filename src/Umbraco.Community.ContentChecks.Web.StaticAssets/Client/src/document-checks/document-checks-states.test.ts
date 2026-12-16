@@ -46,6 +46,7 @@ class FakeDocumentContext extends UmbContextBase {
     setCulture(culture: string) {
         this.#variant.setValue({ culture, segment: null });
     }
+    variesByCulture = new UmbBasicState<boolean | undefined>(false).asObservable();
     view = { hints: { removeOne: () => {}, addOne: () => {} } };
     #isNew = new UmbBasicState<boolean | undefined>(false);
     isNew = this.#isNew.asObservable();

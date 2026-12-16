@@ -27,6 +27,11 @@ class FakeDocumentContext extends UmbContextBase {
     setVariant(culture: string | null, segment: string | null = null) {
         this.#variant.setValue({ culture, segment });
     }
+    #variesByCulture = new UmbBasicState<boolean | undefined>(false);
+    variesByCulture = this.#variesByCulture.asObservable();
+    setVariesByCulture(value: boolean | undefined) {
+        this.#variesByCulture.setValue(value);
+    }
     view = { hints: { removeOne: () => {}, addOne: () => {} } };
     constructor(host: UmbControllerHost) {
         super(host, UMB_DOCUMENT_WORKSPACE_CONTEXT);
@@ -74,9 +79,10 @@ function contextWith(host: UmbControllerHost, source: ReturnType<typeof controll
     return new TestContext(host);
 }
 
-async function open(source: ReturnType<typeof controlledSource>, unique: string | undefined) {
+async function open(source: ReturnType<typeof controlledSource>, unique: string | undefined, variesByCulture = false) {
     const host = await fixture<TestHostElement>(html`<cc-test-checks-host></cc-test-checks-host>`);
     const document = new FakeDocumentContext(host);
+    document.setVariesByCulture(variesByCulture);
     const context = contextWith(host, source);
     document.setUnique(unique);
     return { context, document };
@@ -180,34 +186,50 @@ describe("VIEW-3: the document checks context behind the Checks view", () => {
     });
 
     describe("a document that varies by culture", () => {
+        it("makes no read until the active variant is known, then exactly one, with its culture", async () => {
+            const source = controlledSource();
+            const { document } = await open(source, "doc-1", true);
+            expect(source.calls.length).to.equal(0);
+
+            document.setVariant("da-DK");
+            await waitUntil(() => source.calls.length >= 1);
+
+            expect(source.calls).to.deep.equal([{ culture: "da-DK" }]);
+        });
+
+        it("stays on loading while it waits for the variant", async () => {
+            const source = controlledSource();
+            const { context } = await open(source, "doc-1", true);
+            expect(await statusOf(context)).to.equal("loading");
+        });
+
         it("reads the summary for the active variant's culture, and never sends its segment", async () => {
             const source = controlledSource();
-            const { document } = await open(source, "doc-1");
-            await waitUntil(() => source.pending.length === 1);
+            const { document } = await open(source, "doc-1", true);
 
             document.setVariant("da-DK", "mobile");
-            await waitUntil(() => source.pending.length === 2);
+            await waitUntil(() => source.pending.length === 1);
 
-            expect(source.calls[1]).to.deep.equal({ culture: "da-DK" });
+            expect(source.calls[0]).to.deep.equal({ culture: "da-DK" });
         });
 
         it("reads again when the active variant changes", async () => {
             const source = controlledSource();
-            const { document } = await open(source, "doc-1");
+            const { document } = await open(source, "doc-1", true);
             document.setVariant("en-US");
-            await waitUntil(() => source.pending.length === 2);
+            await waitUntil(() => source.pending.length === 1);
 
             document.setVariant("da-DK");
-            await waitUntil(() => source.pending.length === 3);
+            await waitUntil(() => source.pending.length === 2);
 
-            expect(source.calls[2].culture).to.equal("da-DK");
+            expect(source.calls[1].culture).to.equal("da-DK");
         });
 
-        it("sends no culture for an invariant document", async () => {
+        it("sends no culture for an invariant document, and does not wait for a variant", async () => {
             const source = controlledSource();
             const { document } = await open(source, "doc-1");
-            document.setVariant(null);
             await waitUntil(() => source.pending.length === 1);
+            document.setVariant(null);
 
             expect(source.calls[0]).to.deep.equal({ culture: undefined });
             expect(source.pending.length).to.equal(1);
