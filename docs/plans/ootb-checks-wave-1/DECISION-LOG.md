@@ -55,3 +55,7 @@
 - **16-12-2026** A criterion result mixing Field, OtherPage and Template targets is split into up to three results; OtherPage part is capped at Warn with the note, so two results can share an alias (feature-build, task T9, agent)
 - **16-12-2026** Attribution URLs are resolved with UrlMode.Relative inside EnsureUmbracoContext; absolute src/href will not match; TextArea is not a heading source; node-name match gives an element-only target with Culture (feature-build, task T9, agent)
 - **16-12-2026** Added default interface member IContentCheckSnapshot.GetName(culture) for the node-name heading source (feature-build, task T9, agent)
+- **16-12-2026** When every criterion that ran returns NotEvaluated, the topic status is NotEvaluated, not NotApplicable (mixed with Pass/Warn/Fail ranks by those; all off stays NotApplicable) (feature-build, task 10, user)
+- **16-12-2026** alt-repeated is off by default; criterion status is the attribute DefaultStatus, not editor-configurable (feature-build, task 10, agent)
+- **16-12-2026** linked-image-alt only counts a direct <a href> parent with no other content as the link; <picture>/<span> wrappers are not walked (feature-build, task 10, agent)
+- **16-12-2026** IContentCheckPhraseLists.Get returns a case-insensitive IReadOnlySet<string> (FrozenSet) (feature-build, task 10, agent)

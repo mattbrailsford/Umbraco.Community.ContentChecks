@@ -46,7 +46,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
 
 ## Topics
 
-- [ ] **T10** - story: S6 (all). `Topics/Images/`: `ImagesCheck` (alias `images`, Metered, markup), `ImageItem`, and the seven criteria in SPEC's Images table, with groups per SPEC "Check settings modal" (`altTextQuality`) and R16.
+- [x] **T10** - story: S6 (all). `Topics/Images/`: `ImagesCheck` (alias `images`, Metered, markup), `ImageItem`, and the seven criteria in SPEC's Images table, with groups per SPEC "Check settings modal" (`altTextQuality`) and R16.
   Acceptance: S6 specs green.
   depends-on: T3, T4, T5, T9. parallel-group: B
 
