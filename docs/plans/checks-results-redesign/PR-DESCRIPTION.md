@@ -1,7 +1,7 @@
 [Plan folder](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/tree/53081d49d78bf3827cb4842cc93ff403ac8c3067/docs/plans/checks-results-redesign) | [Build log](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/docs/plans/checks-results-redesign/BUILD-LOG.md)
 
 > [!IMPORTANT]
-> **10 choices were made without you.** Please check each one.
+> **11 choices were made without you.** Please check each one.
 >
 > **1. Design: summary types are public API**\
 > Plan said: `IContentCheckSummaryBuilder` is internal\
@@ -80,6 +80,13 @@
 >
 > - **A. Keep it: simple, and the check suite will replace this wording** *(recommended)*
 > - B. Add a short list of irregular plurals
+>
+> **11. Behavior: agent tool counts block and whole-page results per language**\
+> Plan said: Nothing about variants in `run_content_checks`\
+> Built: [only results on a top-level field that does not vary by language are counted once](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/%s/src/Umbraco.Community.ContentChecks.AI/Tools/RunContentChecksCultureScope.cs#L56); block results and whole-page results are counted once per language, because block fields and rendered pages can differ by language and the tool cannot tell otherwise. A shared block or whole-page failure can therefore show once per language.
+>
+> - **A. Keep it: never hides a failure in one language** *(recommended)*
+> - B. Count identical whole-page and block results once, at the risk of hiding a failure that is only real in one language
 
 ## Why the change
 
@@ -171,12 +178,12 @@ On the demo site, https://127.0.0.1:44300, signed in as `admin@example.com` / `p
 - Only SQLite was run. SQL Server builds and its save path is unchanged, but nothing here ran against it.
 - The browser-cache fix stamps the package version into `umbraco-package.json`. That version changes per commit, so an uncommitted dev rebuild can still serve a stale entry file.
 - The agent tools changed shape: `run_content_checks` entries now have editor-facing `where`, an edit `path`, `blockKey` and a `publishBlocked` answer, in place of the old alias-only `Location`. The AI project isn't released, so nothing breaks.
-- Decided by you: on a page that varies by culture, `run_content_checks` checks every language when none is given and `publishBlocked` covers all of them; with a language given it adds `otherCulturesWithMustFix` (language and must-fix count). A page with N languages now costs N checks per call instead of 1. `publishBlocked` still follows guards, so it stays false where no guard covers the page; `mustFixCount` is the real signal.
+- Decided by you: on a page that varies by culture, `run_content_checks` checks every language when none is given and `publishBlocked` covers all of them; with a language given it adds `otherCulturesWithMustFix` (language and must-fix count, that language's own failures only). A page with N languages now costs N checks per call instead of 1. Results on a top-level field that does not vary by language are counted once; block and whole-page results are counted per language (see Your call 11). `publishBlocked` still follows guards, so it stays false where no guard covers the page; `mustFixCount` is the real signal. A page that varies by language but lists none now checks the default language, like the UI.
 - `run_content_checks` needs the Content section plus Update on the page; `list_content_check_policies` needs the Content Checks section.
 - Stored results are now removed when a page is deleted for good (not when it's moved to the recycle bin), and when a language is deleted.
 - The speed and size goals were measured once by hand on Home (about 28 checks): summary median 10.5 ms, view 0.89 screens tall. Home is smaller than the goal's 67 checks and 41 failures, and there is no permanent test.
 - Demo seeds: failing policies on Home, 19 nested blocks on Home, and a Pricing demo page. The blocks seed edits the demo's shared Home block list data type. The demo install now copies the testimonial and FAQ partial views, so the front end renders.
-- Tests at HEAD: Unit 316, PersistenceIntegration 5, Integration 44, npm 205, all passing; lint, format and build clean; e2e 5 of 5 on the last run.
+- Tests at HEAD: Unit 325, PersistenceIntegration 5, Integration 44, npm 205, all passing; lint, format and build clean; e2e 5 of 5 on the last run.
 
 ## Change outline
 
