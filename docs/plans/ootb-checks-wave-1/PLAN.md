@@ -16,7 +16,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: a unit test resolves a fake criterion from the collection by topic alias.
   depends-on: T1
 
-- [ ] **T3** - story: S1 (AC1, AC2, AC3, AC6, AC7, AC8, AC9). `Topics/TopicContentCheckBase.cs`: collect items once, run each switched-on criterion for the topic, drop results whose fixer resolves to `Template` and log them in one `Information` entry per item per run (R4, R5), set `status` to the worst remaining (R1), `NotApplicable` when nothing ran or nothing applied. Works for both property and markup topics (two thin bases over it, matching `PropertyContentCheckBase` and `MarkupContentCheckBase`).
+- [x] **T3** - story: S1 (AC1, AC2, AC3, AC6, AC7, AC8, AC9). `Topics/TopicContentCheckBase.cs`: collect items once, run each switched-on criterion for the topic, drop results whose fixer resolves to `Template` and log them in one `Information` entry per item per run (R4, R5), set `status` to the worst remaining (R1), `NotApplicable` when nothing ran or nothing applied. Works for both property and markup topics (two thin bases over it, matching `PropertyContentCheckBase` and `MarkupContentCheckBase`).
   Acceptance: S1 specs green using a fake topic and fake criteria.
   depends-on: T2
 
