@@ -44,3 +44,6 @@
 - **16-12-2026** IContentCheckSnapshot.GetPropertyValues(culture, segment) is a default interface member returning [] so external implementers don't break (feature-build, task T6, agent)
 - **16-12-2026** ContentCheckFieldReader.Read takes defaultCulture and a caching element-type lookup; null run culture reads variant nested values in the default language, reusing SelectValue (feature-build, task T6, agent)
 - **16-12-2026** Path Index is 1-based per property alias, matching ContentCheckResolutionService (feature-build, task T6, agent)
+- **16-12-2026** No parked spec covered T7, so unit specs were written new in ContentCheckLinkValueParserTests (feature-build, task T7, agent)
+- **16-12-2026** Parser reads Rich Text href on <a> and data-udi on <img> only; external means http(s) or a leading-slash href; mailto, tel, # and bare relative paths are skipped (feature-build, task T7, agent)
+- **16-12-2026** Multi URL Picker: queryString appended for every type, document/media entries with no key are skipped, not turned into External (feature-build, task T7, agent)

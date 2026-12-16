@@ -32,7 +32,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S5 AC2 to AC5 specs green.
   depends-on: T1
 
-- [ ] **T7** - story: S4 (AC5), S10 (framework). `Fields/ContentCheckLinkValueParser.cs`: turn Content Picker, Multinode Treepicker, Multi URL Picker, Media Picker and Rich Text values into link references (document or media key, or external URL), including Rich Text `{localLink:…}` and `data-udi` images. Other editors return nothing (SPEC guess 4).
+- [x] **T7** - story: S4 (AC5), S10 (framework). `Fields/ContentCheckLinkValueParser.cs`: turn Content Picker, Multinode Treepicker, Multi URL Picker, Media Picker and Rich Text values into link references (document or media key, or external URL), including Rich Text `{localLink:…}` and `data-udi` images. Other editors return nothing (SPEC guess 4).
   Acceptance: unit specs for each editor's stored value shape, taken from the spike's demo values.
   depends-on: none. parallel-group: A
 
