@@ -1,6 +1,8 @@
+using Moq;
 using NUnit.Framework;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Criteria;
+using Umbraco.Community.ContentChecks.Core.PhraseLists;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Criteria;
 
@@ -77,7 +79,7 @@ public class ContentCheckCriterionCollectionTests
         var results = criterion.Evaluate(
             ["ab"],
             new FakeCriterion.Settings { Min = 5 },
-            new ContentCheckCriterionContext { ContentKey = Guid.NewGuid() });
+            new ContentCheckCriterionContext { ContentKey = Guid.NewGuid(), PhraseLists = Mock.Of<IContentCheckPhraseLists>() });
 
         Assert.That(results.Single().Status, Is.EqualTo(ContentCheckStatus.Fail));
     }

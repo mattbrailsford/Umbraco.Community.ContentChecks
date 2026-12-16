@@ -1,10 +1,12 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Moq;
 using NUnit.Framework;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Checks.Examples;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Criteria;
+using Umbraco.Community.ContentChecks.Core.PhraseLists;
 using Umbraco.Community.ContentChecks.Core.Topics;
 using Umbraco.Community.ContentChecks.Tests.Unit.Checks;
 
@@ -176,7 +178,7 @@ public class TopicContentCheckBaseTests
         ContentCheckCriterionCollection criteria,
         ILogger logger,
         Action onCollect)
-        : PropertyTopicContentCheckBase<string, object>(infrastructure, criteria, logger)
+        : PropertyTopicContentCheckBase<string, object>(infrastructure, criteria, Mock.Of<IContentCheckPhraseLists>(), logger)
     {
         public override string Description => "Fake";
 

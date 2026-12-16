@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Criteria;
+using Umbraco.Community.ContentChecks.Core.PhraseLists;
 
 namespace Umbraco.Community.ContentChecks.Core.Topics;
 
@@ -17,12 +18,14 @@ internal abstract class PropertyTopicContentCheckBase<TItem, TConfig> : TopicCon
     /// </summary>
     /// <param name="infrastructure">Shared check infrastructure.</param>
     /// <param name="criteria">The criteria collection.</param>
+    /// <param name="phraseLists">The phrase lists criteria match against.</param>
     /// <param name="logger">Where findings left out for the template are logged.</param>
     protected PropertyTopicContentCheckBase(
         IContentCheckInfrastructure infrastructure,
         ContentCheckCriterionCollection criteria,
+        IContentCheckPhraseLists phraseLists,
         ILogger logger)
-        : base(infrastructure, criteria, logger)
+        : base(infrastructure, criteria, phraseLists, logger)
     {
     }
 

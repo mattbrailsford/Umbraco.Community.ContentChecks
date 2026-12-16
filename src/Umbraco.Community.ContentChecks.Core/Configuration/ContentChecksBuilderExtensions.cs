@@ -5,6 +5,7 @@ using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Criteria;
 using Umbraco.Community.ContentChecks.Core.Markup;
+using Umbraco.Community.ContentChecks.Core.PhraseLists;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
 
@@ -59,6 +60,8 @@ public static class ContentChecksBuilderExtensions
         builder.Services.AddSingleton<IContentCheckConfigSchemaBuilder, ContentCheckConfigSchemaBuilder>();
         builder.Services.AddSingleton<IContentCheckConfigResolver, ContentCheckConfigResolver>();
         builder.Services.AddSingleton<IContentCheckInfrastructure, ContentCheckInfrastructure>();
+        builder.Services.AddOptions<ContentCheckPhraseListOptions>().Bind(builder.Config.GetSection(ContentCheckPhraseListOptions.SectionName));
+        builder.Services.AddSingleton<IContentCheckPhraseLists, ContentCheckPhraseLists>();
         builder.Services.AddSingleton<IContentCheckResultCache, InMemoryContentCheckResultCache>();
         builder.Services.AddSingleton<IContentCheckResultRepository, InMemoryContentCheckResultRepository>();
         builder.Services.AddSingleton<ContentCheckResultService>();
