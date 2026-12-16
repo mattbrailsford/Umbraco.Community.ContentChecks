@@ -3,6 +3,7 @@ using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
+using Umbraco.Community.ContentChecks.Core.Criteria;
 using Umbraco.Community.ContentChecks.Core.Markup;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
@@ -39,6 +40,14 @@ public static class ContentChecksBuilderExtensions
         => builder.WithCollectionBuilder<ContentCheckElementSourceCollectionBuilder>();
 
     /// <summary>
+    /// Gets the criterion collection builder.
+    /// </summary>
+    /// <param name="builder">The Umbraco builder.</param>
+    /// <returns>The criterion collection builder.</returns>
+    internal static ContentCheckCriterionCollectionBuilder ContentCheckCriteria(this IUmbracoBuilder builder)
+        => builder.WithCollectionBuilder<ContentCheckCriterionCollectionBuilder>();
+
+    /// <summary>
     /// Registers Content Checks' core services: the config schema infrastructure, the result
     /// cache, the runner, auto-discovered check types, policy CRUD, element sources, and the
     /// resolution/effective-checks services.
@@ -68,6 +77,12 @@ public static class ContentChecksBuilderExtensions
         // than a Cost/Kind pair.
         builder.ContentCheckElementSources()
             .Add(() => builder.TypeLoader.GetTypesWithAttribute<IContentCheckElementSource, ContentCheckElementSourceAttribute>(cache: true));
+
+        // Criteria are discovered the same way. TypeLoader discovery of internal classes isn't
+        // proven, so each built-in criterion is also added here explicitly with
+        // .Add<TCriterion>() as its topic is built.
+        builder.ContentCheckCriteria()
+            .Add(() => builder.TypeLoader.GetTypesWithAttribute<IContentCheckCriterion, ContentCheckCriterionAttribute>(cache: true));
 
         builder.Services.AddSingleton<IContentCheckPolicyRepository, InMemoryContentCheckPolicyRepository>();
         builder.Services.AddSingleton<IContentCheckPolicyService, ContentCheckPolicyService>();
