@@ -9,6 +9,11 @@ using Umbraco.Community.ContentChecks.Core.Markup;
 using Umbraco.Community.ContentChecks.Core.PhraseLists;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Topics.Headings;
+using Umbraco.Community.ContentChecks.Core.Topics.Images;
+using Umbraco.Community.ContentChecks.Core.Topics.Links;
+using Umbraco.Community.ContentChecks.Core.Topics.LinkTargets;
+using Umbraco.Community.ContentChecks.Core.Topics.PlaceholderText;
 using Umbraco.Community.ContentChecks.Core.Topics.SearchAppearance;
 
 namespace Umbraco.Community.ContentChecks.Extensions;
@@ -78,8 +83,11 @@ public static class ContentChecksBuilderExtensions
 
         // Check types are auto-discovered via [ContentCheck] + IDiscoverable -- not
         // OrderedCollectionBuilder, which is for middleware pipelines, a different shape of problem.
+        // The built-in topics are also added explicitly below; the lazy collection builder
+        // de-duplicates a type found both ways.
         builder.ContentChecks()
             .Add(() => builder.TypeLoader.GetTypesWithAttribute<IContentCheck, ContentCheckAttribute>(cache: true));
+        AddBuiltInChecks(builder);
 
         // Element sources are auto-discovered the same way, keyed by property-editor alias rather
         // than a Cost/Kind pair.
@@ -87,10 +95,11 @@ public static class ContentChecksBuilderExtensions
             .Add(() => builder.TypeLoader.GetTypesWithAttribute<IContentCheckElementSource, ContentCheckElementSourceAttribute>(cache: true));
 
         // Criteria are discovered the same way. TypeLoader discovery of internal classes isn't
-        // proven, so each built-in criterion is also added here explicitly with
-        // .Add<TCriterion>() as its topic is built.
+        // proven, so every built-in criterion is also added explicitly with .Add<TCriterion>()
+        // below; the lazy collection builder de-duplicates a type found both ways.
         builder.ContentCheckCriteria()
             .Add(() => builder.TypeLoader.GetTypesWithAttribute<IContentCheckCriterion, ContentCheckCriterionAttribute>(cache: true));
+        AddBuiltInCriteria(builder);
 
         builder.Services.AddSingleton<IContentCheckPolicyRepository, InMemoryContentCheckPolicyRepository>();
         builder.Services.AddSingleton<IContentCheckPolicyService, ContentCheckPolicyService>();
@@ -117,4 +126,59 @@ public static class ContentChecksBuilderExtensions
 
         return builder;
     }
+
+    private static void AddBuiltInChecks(IUmbracoBuilder builder)
+        => builder.ContentChecks()
+            .Add<ImagesCheck>()
+            .Add<HeadingsCheck>()
+            .Add<LinksCheck>()
+            .Add<SearchAppearanceCheck>()
+            .Add<LinkTargetsCheck>()
+            .Add<PlaceholderTextCheck>();
+
+    private static void AddBuiltInCriteria(IUmbracoBuilder builder)
+        => builder.ContentCheckCriteria()
+
+            // Images
+            .Add<AltPresentCriterion>()
+            .Add<AltLengthCriterion>()
+            .Add<AltNotFilenameCriterion>()
+            .Add<AltNotPlaceholderCriterion>()
+            .Add<AltNoPrefixCriterion>()
+            .Add<AltRepeatedCriterion>()
+            .Add<LinkedImageAltCriterion>()
+
+            // Headings
+            .Add<NotEmptyCriterion>()
+            .Add<HeadingLengthCriterion>()
+            .Add<NoSkippedLevelsCriterion>()
+            .Add<OneH1Criterion>()
+            .Add<NoFakeHeadingsCriterion>()
+
+            // Links
+            .Add<HasTextCriterion>()
+            .Add<NotGenericCriterion>()
+            .Add<NotTooLongCriterion>()
+            .Add<DocumentTypeNamedCriterion>()
+            .Add<SameTextSamePlaceCriterion>()
+            .Add<NewWindowAnnouncedCriterion>()
+            .Add<CrawlableCriterion>()
+
+            // Search appearance
+            .Add<TitlePresentCriterion>()
+            .Add<TitleLengthCriterion>()
+            .Add<TitleNotBoilerplateCriterion>()
+            .Add<TitleNotRepetitiveCriterion>()
+            .Add<DescriptionPresentCriterion>()
+            .Add<DescriptionLengthCriterion>()
+            .Add<NotHiddenCriterion>()
+            .Add<CanonicalPointsHereCriterion>()
+
+            // Link targets
+            .Add<TargetExistsCriterion>()
+            .Add<TargetPublishedCriterion>()
+            .Add<TargetNotTrashedCriterion>()
+
+            // Placeholder text
+            .Add<NoPlaceholderCriterion>();
 }
