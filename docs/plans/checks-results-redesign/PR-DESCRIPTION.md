@@ -1,7 +1,7 @@
 [Plan folder](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/tree/53081d49d78bf3827cb4842cc93ff403ac8c3067/docs/plans/checks-results-redesign) | [Build log](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/docs/plans/checks-results-redesign/BUILD-LOG.md)
 
 > [!IMPORTANT]
-> **11 choices were made without you.** Please check each one.
+> **10 choices were made without you.** Please check each one.
 >
 > **1. Design: summary types are public API**\
 > Plan said: `IContentCheckSummaryBuilder` is internal\
@@ -45,21 +45,14 @@
 > - **A. Keep it: every language tab shows fresh results** *(recommended)*
 > - B. Check only the language the editor is looking at, and show the others as Not checked yet
 >
-> **7. Behavior: the agent tool answers for one culture and segment only**\
-> Plan said: Nothing about variants in `run_content_checks`\
-> Built: [the tool's description says `publishBlocked` and the counts cover only the culture and segment passed in](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/src/Umbraco.Community.ContentChecks.AI/Tools/RunContentChecksTool.cs#L86), so an agent must call it once per language before saying a page is ready.
->
-> - **A. Keep it: the description tells the agent, and one call stays cheap** *(recommended)*
-> - B. Check every culture when none is given, and report `publishBlocked` across all of them
->
-> **8. Behavior: a whole-page result inside a row with places**\
+> **7. Behavior: a whole-page result inside a row with places**\
 > Plan said: Nothing about mixing the two\
 > Built: [when one check has both a whole-page result and field results, they merge into one row and the whole-page one adds no place](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/src/Umbraco.Community.ContentChecks.Web/Summary/ContentCheckSummaryBuilder.cs#L203). A row with only a whole-page result now reads "Whole page".
 >
 > - **A. Keep it: the row still lists every field to fix** *(recommended)*
 > - B. Add a "Whole page" place to the row's list
 >
-> **9. UI: admins always see the summary box at the foot**\
+> **8. UI: admins always see the summary box at the foot**\
 > Plan said: All passed is the plain card; Show details sits on the passed line\
 > Built: [admins see the box with Show details even when nothing passed, or on an all-passed page](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/src/Umbraco.Community.ContentChecks.Web.StaticAssets/Client/src/document-checks/components/checks-foot.element.ts#L54). Editors see the plan's version.
 >
@@ -70,7 +63,7 @@
 > |---|---|
 > | ![Mockup](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/docs/plans/checks-results-redesign/mockups/checks-states.png?raw=true) | ![Built](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/docs/plans/checks-results-redesign/screenshots/checks-state-all-passed.png?raw=true) |
 >
-> **10. UI: a block with no text is named by its type alone**\
+> **9. UI: a block with no text is named by its type alone**\
 > Plan said: fallback name is the first short text, else "{type name} {index}" (first SPEC R7; T28 changed SPEC to match)\
 > Built: [first short text, else the type name with no number](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/src/Umbraco.Community.ContentChecks.Core/Policies/ContentCheckLocationNames.cs#L280), such as "Add a caption to “Image Row”". Two such blocks of one type read the same.
 >
@@ -81,7 +74,7 @@
 > |---|---|
 > | ![Mockup](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/docs/plans/checks-results-redesign/mockups/checks-view.png?raw=true) | ![Built](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/docs/plans/checks-results-redesign/screenshots/checks-row-text-width-after.png?raw=true) |
 >
-> **11. UI: plurals are guessed from spelling**\
+> **10. UI: plurals are guessed from spelling**\
 > Plan said: Nothing about grammar in row text\
 > Built: [plurals by plain rules](https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/blob/53081d49d78bf3827cb4842cc93ff403ac8c3067/src/Umbraco.Community.ContentChecks.Core/Checks/EnglishWording.cs#L85), so an odd plural such as "2 childs" is possible. "a" or "an" now goes by sound (T24), so "an SEO title".
 >
@@ -178,11 +171,12 @@ On the demo site, https://127.0.0.1:44300, signed in as `admin@example.com` / `p
 - Only SQLite was run. SQL Server builds and its save path is unchanged, but nothing here ran against it.
 - The browser-cache fix stamps the package version into `umbraco-package.json`. That version changes per commit, so an uncommitted dev rebuild can still serve a stale entry file.
 - The agent tools changed shape: `run_content_checks` entries now have editor-facing `where`, an edit `path`, `blockKey` and a `publishBlocked` answer, in place of the old alias-only `Location`. The AI project isn't released, so nothing breaks.
+- Decided by you: on a page that varies by culture, `run_content_checks` checks every language when none is given and `publishBlocked` covers all of them; with a language given it adds `otherCulturesWithMustFix` (language and must-fix count). A page with N languages now costs N checks per call instead of 1. `publishBlocked` still follows guards, so it stays false where no guard covers the page; `mustFixCount` is the real signal.
 - `run_content_checks` needs the Content section plus Update on the page; `list_content_check_policies` needs the Content Checks section.
 - Stored results are now removed when a page is deleted for good (not when it's moved to the recycle bin), and when a language is deleted.
 - The speed and size goals were measured once by hand on Home (about 28 checks): summary median 10.5 ms, view 0.89 screens tall. Home is smaller than the goal's 67 checks and 41 failures, and there is no permanent test.
 - Demo seeds: failing policies on Home, 19 nested blocks on Home, and a Pricing demo page. The blocks seed edits the demo's shared Home block list data type. The demo install now copies the testimonial and FAQ partial views, so the front end renders.
-- Tests at HEAD: Unit 311, PersistenceIntegration 5, Integration 44, npm 205, all passing; lint, format and build clean; e2e 5 of 5 on the last run.
+- Tests at HEAD: Unit 316, PersistenceIntegration 5, Integration 44, npm 205, all passing; lint, format and build clean; e2e 5 of 5 on the last run.
 
 ## Change outline
 
@@ -345,4 +339,4 @@ document-checks-workspace-view
 
 https://claude.ai/code/session_01V2t3cmqMa5BFATHsfo7i5R
 
-<!-- described-at: 53081d49d78bf3827cb4842cc93ff403ac8c3067 -->
+<!-- described-at: 7cdd75919431f7b1ebc317e5191d494eb090f869 -->
