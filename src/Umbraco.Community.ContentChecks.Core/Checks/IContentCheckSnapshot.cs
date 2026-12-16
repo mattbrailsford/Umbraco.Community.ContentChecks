@@ -72,4 +72,14 @@ public interface IContentCheckSnapshot
     /// <param name="alias">The property alias.</param>
     /// <returns>The display name, or <c>null</c> when this snapshot doesn't know one.</returns>
     string? GetPropertyName(string alias) => null;
+
+    /// <summary>
+    /// Lists the value of every property on this snapshot for the requested culture and segment:
+    /// at most one entry per property, picked the way <see cref="GetValue{TValue}"/> picks it, so
+    /// each property's own variance narrows the culture and segment. Reads the raw editorial value.
+    /// </summary>
+    /// <param name="culture">The culture to read, or <c>null</c>.</param>
+    /// <param name="segment">The segment to read, or <c>null</c>.</param>
+    /// <returns>The property values; empty when this snapshot can't list its properties.</returns>
+    IReadOnlyList<ContentCheckPropertyValue> GetPropertyValues(string? culture, string? segment) => [];
 }

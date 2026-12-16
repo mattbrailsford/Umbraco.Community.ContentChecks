@@ -68,6 +68,34 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
         => _propertyTypes.Value.TryGetValue(alias, out var propertyType) ? propertyType.Name : null;
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Narrows with <see cref="SelectValue"/>, the rule <see cref="GetValue{TValue}"/> uses, including
+    /// the default language when no culture is requested for a culture-variant property.
+    /// </remarks>
+    public IReadOnlyList<ContentCheckPropertyValue> GetPropertyValues(string? culture, string? segment)
+    {
+        var result = new List<ContentCheckPropertyValue>();
+        foreach (var group in _instance.Values.GroupBy(v => v.Alias, StringComparer.OrdinalIgnoreCase))
+        {
+            _propertyTypes.Value.TryGetValue(group.Key, out var propertyType);
+            var match = SelectValue(group, propertyType, culture, segment, _defaultCulture);
+            if (match is not null)
+            {
+                result.Add(new ContentCheckPropertyValue
+                {
+                    Alias = match.Alias,
+                    PropertyEditorAlias = match.PropertyEditorAlias,
+                    Culture = match.Culture,
+                    Segment = match.Segment,
+                    Value = match.Value,
+                });
+            }
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc />
     public TValue? GetValue<TValue>(string alias, string? culture = null, string? segment = null)
     {
         _propertyTypes.Value.TryGetValue(alias, out var propertyType);
