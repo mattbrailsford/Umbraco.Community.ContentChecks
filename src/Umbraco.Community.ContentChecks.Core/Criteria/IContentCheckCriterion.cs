@@ -27,6 +27,11 @@ internal interface IContentCheckCriterion : IDiscoverable
     string Name { get; }
 
     /// <summary>
+    /// A one-line description of what the criterion checks, shown under its toggle in the settings.
+    /// </summary>
+    string Description { get; }
+
+    /// <summary>
     /// The alias of the topic check this criterion belongs to.
     /// </summary>
     string TopicAlias { get; }

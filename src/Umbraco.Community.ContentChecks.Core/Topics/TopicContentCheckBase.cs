@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
@@ -19,9 +18,6 @@ namespace Umbraco.Community.ContentChecks.Core.Topics;
 /// <typeparam name="TConfig">The topic's own settings (its criteria's settings are read from the "criteria" block).</typeparam>
 internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMetadataBase<TConfig>
 {
-    private const string CriteriaKey = "criteria";
-    private const string EnabledKey = "enabled";
-
     private readonly ContentCheckCriterionCollection _criteria;
     private readonly IContentCheckConfigResolver _resolver;
     private readonly ILogger _logger;
@@ -63,7 +59,7 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
         var enabled = new List<(IContentCheckCriterion Criterion, object Settings)>();
         foreach (var criterion in _criteria.GetByTopic(Alias))
         {
-            var (isOn, settings) = ReadCriterionSettings(criterion, config);
+            var (isOn, settings) = _resolver.ResolveCriterion(criterion, config.Config);
             if (isOn)
             {
                 enabled.Add((criterion, settings));
@@ -90,13 +86,14 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
         {
             foreach (var result in criterion.Evaluate(items, settings, context))
             {
-                if (result.Fixer == ContentCheckFixer.Template)
+                var fixer = result.Fixer ?? criterion.Fixer;
+                if (fixer == ContentCheckFixer.Template)
                 {
                     dropped.AddRange(DescribeDropped(result));
                 }
                 else
                 {
-                    kept.Add(result);
+                    kept.Add(result.Fixer == fixer ? result : WithFixer(result, fixer));
                 }
             }
         }
@@ -115,6 +112,22 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
         return Merge(kept);
     }
 
+    /// <inheritdoc />
+    protected override ContentCheckConfigSchema? BuildConfigSchema()
+        => TopicConfigSchema.Build(SchemaBuilder, typeof(TConfig), Alias, _criteria.GetByTopic(Alias));
+
+    private static ContentCheckCriterionResult WithFixer(ContentCheckCriterionResult result, ContentCheckFixer fixer)
+        => new()
+        {
+            Alias = result.Alias,
+            Name = result.Name,
+            Status = result.Status,
+            Message = result.Message,
+            Instruction = result.Instruction,
+            Fixer = fixer,
+            Targets = result.Targets,
+        };
+
     private static IEnumerable<(string Criterion, string Locator)> DescribeDropped(ContentCheckCriterionResult result)
     {
         var locators = result.Targets
@@ -125,27 +138,6 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
         return locators.Count == 0
             ? [(result.Alias, string.Empty)]
             : locators.Select(l => (result.Alias, l!));
-    }
-
-    private (bool Enabled, object Settings) ReadCriterionSettings(IContentCheckCriterion criterion, ContentCheckConfig config)
-    {
-        if (config.Config is { ValueKind: JsonValueKind.Object } root
-            && root.TryGetProperty(CriteriaKey, out var criteria)
-            && criteria.ValueKind == JsonValueKind.Object
-            && criteria.TryGetProperty(criterion.Alias, out var block)
-            && block.ValueKind == JsonValueKind.Object)
-        {
-            var enabled = block.TryGetProperty(EnabledKey, out var flag)
-                && (flag.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                    ? flag.GetBoolean()
-                    : criterion.DefaultOn;
-
-            var settings = _resolver.ResolveModel(criterion.ConfigType, block)
-                ?? Activator.CreateInstance(criterion.ConfigType)!;
-            return (enabled, settings);
-        }
-
-        return (criterion.DefaultOn, Activator.CreateInstance(criterion.ConfigType)!);
     }
 
     private static ContentCheckResult Merge(IReadOnlyList<ContentCheckCriterionResult> results)

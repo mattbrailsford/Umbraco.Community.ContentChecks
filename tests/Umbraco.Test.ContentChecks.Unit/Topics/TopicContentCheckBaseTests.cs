@@ -211,6 +211,42 @@ public class TopicContentCheckBaseTests
     }
 
     [TestFixture]
+    public class GivenDeclaredFixer
+    {
+        [Test]
+        public async Task ResultWithNoFixerTakesTheCriterionsDeclaredFixer()
+        {
+            var result = await RunDeclared(ContentCheckFixer.Both, Result("a", ContentCheckStatus.Fail));
+
+            Assert.That(result.Criteria![0].Fixer, Is.EqualTo(ContentCheckFixer.Both));
+        }
+
+        [Test]
+        public async Task ResultThatSetsItsOwnFixerKeepsIt()
+        {
+            var result = await RunDeclared(ContentCheckFixer.Editor, Result("a", ContentCheckStatus.Fail, fixer: ContentCheckFixer.Both));
+
+            Assert.That(result.Criteria![0].Fixer, Is.EqualTo(ContentCheckFixer.Both));
+        }
+
+        [Test]
+        public async Task ResultWithNoFixerOnATemplateCriterionIsLeftOut()
+        {
+            var result = await RunDeclared(ContentCheckFixer.Template, Result("a", ContentCheckStatus.Fail));
+
+            Assert.That(result.Criteria, Is.Empty);
+        }
+
+        [Test]
+        public async Task ResultThatSetsTemplateIsLeftOutWhateverTheCriterionDeclares()
+        {
+            var result = await RunDeclared(ContentCheckFixer.Both, Result("a", ContentCheckStatus.Fail, fixer: ContentCheckFixer.Template));
+
+            Assert.That(result.Criteria, Is.Empty);
+        }
+    }
+
+    [TestFixture]
     public class GivenCriterionSettings
     {
         [Test]
@@ -249,7 +285,7 @@ public class TopicContentCheckBaseTests
     }
 
     // The attribute is read per class, so each alias gets a tiny subclass-free wrapper instead.
-    private sealed class StubCriterion(ContentCheckCriterionResult result) : IContentCheckCriterion
+    private sealed class StubCriterion(ContentCheckCriterionResult result, ContentCheckFixer declaredFixer = ContentCheckFixer.Editor) : IContentCheckCriterion
     {
         public string Alias => result.Alias;
 
@@ -259,7 +295,9 @@ public class TopicContentCheckBaseTests
 
         public string? Group => null;
 
-        public ContentCheckFixer Fixer => result.Fixer;
+        public string Description => "Stub";
+
+        public ContentCheckFixer Fixer => declaredFixer;
 
         public ContentCheckStatus DefaultStatus => ContentCheckStatus.Warn;
 
@@ -276,7 +314,7 @@ public class TopicContentCheckBaseTests
     private static ContentCheckCriterionResult Result(
         string alias,
         ContentCheckStatus status,
-        ContentCheckFixer fixer = ContentCheckFixer.Editor,
+        ContentCheckFixer? fixer = null,
         IReadOnlyList<ContentCheckTarget>? targets = null)
         => new()
         {
@@ -290,6 +328,17 @@ public class TopicContentCheckBaseTests
 
     private static ContentCheckTarget Target(string locator)
         => new() { Element = new ContentCheckTargetElement { Locator = locator, Snippet = "<x>" } };
+
+    private static async Task<ContentCheckResult> RunDeclared(ContentCheckFixer declared, ContentCheckCriterionResult result)
+    {
+        var collection = new ContentCheckCriterionCollection(() => [new StubCriterion(result, declared)]);
+        var check = new FakeTopicCheck(new FakeContentCheckInfrastructure(), collection, new CapturingLogger(), () => { });
+
+        return await check.EvaluateAsync(
+            new ContentCheckContext { Content = new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page") },
+            new ContentCheckConfig(),
+            CancellationToken.None);
+    }
 
     private static async Task<ContentCheckResult> Run(
         ContentCheckCriterionResult[] results,

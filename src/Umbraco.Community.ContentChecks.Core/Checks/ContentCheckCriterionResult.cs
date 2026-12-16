@@ -31,9 +31,10 @@ public sealed class ContentCheckCriterionResult
     public string? Instruction { get; init; }
 
     /// <summary>
-    /// Who can fix what this criterion found.
+    /// Who can fix what this criterion found. <c>null</c> means the criterion's declared fixer applies;
+    /// a topic check fills it in before the result is stored.
     /// </summary>
-    public ContentCheckFixer Fixer { get; init; } = ContentCheckFixer.Editor;
+    public ContentCheckFixer? Fixer { get; init; }
 
     /// <summary>
     /// Where the problems are. Empty when the criterion passed or applies to the whole item.

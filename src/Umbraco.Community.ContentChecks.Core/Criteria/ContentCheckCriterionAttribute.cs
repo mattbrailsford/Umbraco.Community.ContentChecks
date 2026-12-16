@@ -28,6 +28,11 @@ internal sealed class ContentCheckCriterionAttribute(string topicAlias, string a
     public string Name { get; } = name;
 
     /// <summary>
+    /// A one-line description, shown under the criterion's toggle in the settings. Defaults to empty.
+    /// </summary>
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>
     /// The settings group alias, unique within the topic. Criteria that share a group share a
     /// settings box. <c>null</c> puts the criterion in the default "Criteria" group.
     /// </summary>

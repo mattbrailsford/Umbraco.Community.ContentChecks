@@ -32,6 +32,9 @@ internal abstract class ContentCheckCriterionBase<TItem, TConfig> : IContentChec
     public string Name => _attribute.Name;
 
     /// <inheritdoc />
+    public string Description => _attribute.Description;
+
+    /// <inheritdoc />
     public string TopicAlias => _attribute.TopicAlias;
 
     /// <inheritdoc />

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Text.Json;
+using Umbraco.Community.ContentChecks.Core.Criteria;
 
 namespace Umbraco.Community.ContentChecks.Core.Config;
 
@@ -31,10 +32,53 @@ internal sealed class ContentCheckConfigSchemaBuilder : IContentCheckConfigSchem
         return new ContentCheckConfigSchema(configType, fields);
     }
 
-    private static ContentCheckField BuildFieldForProperty(PropertyInfo property, string checkTypeAlias, object? configInstance)
+    /// <summary>
+    /// Builds the fields a criterion adds to its topic's schema: an "On" toggle, then one field per
+    /// settings property. Keys are dotted paths, <c>criteria.&lt;alias&gt;.enabled</c> and
+    /// <c>criteria.&lt;alias&gt;.&lt;field&gt;</c>; the key alone says where the value nests.
+    /// </summary>
+    /// <param name="criterion">The criterion.</param>
+    /// <param name="group">The resolved group label key the fields sit in.</param>
+    /// <param name="sortOrder">The next sort order to hand out; advanced past the fields built.</param>
+    /// <returns>The criterion's fields, in display order.</returns>
+    internal static IReadOnlyList<ContentCheckField> BuildCriterionFields(IContentCheckCriterion criterion, string group, ref int sortOrder)
+    {
+        var prefix = $"criteria.{criterion.Alias}.";
+        var fields = new List<ContentCheckField>
+        {
+            new()
+            {
+                Key = prefix + "enabled",
+                Label = criterion.Name,
+                Description = criterion.Description,
+                PropertyType = typeof(bool),
+                EditorUiAlias = "Umb.PropertyEditorUi.Toggle",
+                DefaultValue = criterion.DefaultOn,
+                SortOrder = sortOrder++,
+                Group = group,
+            },
+        };
+
+        var configInstance = Activator.CreateInstance(criterion.ConfigType);
+        foreach (var property in criterion.ConfigType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            var field = BuildFieldForProperty(property, criterion.Alias, configInstance, prefix);
+
+            // The property name belongs to the criterion's config type, not the topic's, so
+            // topic-level validation must not look it up on the topic's own config.
+            field.PropertyName = null;
+            field.SortOrder = sortOrder++;
+            field.Group = group;
+            fields.Add(field);
+        }
+
+        return fields;
+    }
+
+    private static ContentCheckField BuildFieldForProperty(PropertyInfo property, string checkTypeAlias, object? configInstance, string keyPrefix = "")
     {
         var attr = property.GetCustomAttribute<ContentCheckFieldAttribute>();
-        var key = ToCamelCase(property.Name);
+        var key = keyPrefix + ToCamelCase(property.Name);
         var checkKey = ToCamelCase(checkTypeAlias);
 
         object? defaultValue = null;
@@ -64,9 +108,7 @@ internal sealed class ContentCheckConfigSchemaBuilder : IContentCheckConfigSchem
             DefaultValue = defaultValue,
             ValidationRules = InferValidationAttributes(property),
             SortOrder = attr?.SortOrder ?? 0,
-            Group = string.IsNullOrWhiteSpace(attr?.Group)
-                ? null
-                : attr.Group.StartsWith('#') ? attr.Group : $"#ccFieldGroups_{ToCamelCase(attr.Group)}Label",
+            Group = string.IsNullOrWhiteSpace(attr?.Group) ? null : ToGroupKey(attr.Group),
         };
     }
 
@@ -137,6 +179,15 @@ internal sealed class ContentCheckConfigSchemaBuilder : IContentCheckConfigSchem
         var nullability = new NullabilityInfoContext().Create(property);
         return nullability.WriteState == NullabilityState.Nullable;
     }
+
+    /// <summary>
+    /// Maps a group name to its localization key, as fields do: a name already starting with
+    /// <c>#</c> is kept.
+    /// </summary>
+    /// <param name="group">The group name.</param>
+    /// <returns>The group's label key.</returns>
+    internal static string ToGroupKey(string group)
+        => group.StartsWith('#') ? group : $"#ccFieldGroups_{ToCamelCase(group)}Label";
 
     private static string ToCamelCase(string value)
         => string.IsNullOrEmpty(value) ? value : char.ToLowerInvariant(value[0]) + value[1..];
