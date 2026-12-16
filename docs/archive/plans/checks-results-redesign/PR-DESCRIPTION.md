@@ -340,7 +340,7 @@ document-checks-workspace-view
 
 </details>
 
-**Before merge:** once you've tested this, run `/pr-ready` to archive its plan and mark this ready for review.
+**Plan archived:** the plan folder moves to `docs/archive/plans/checks-results-redesign/` in this PR. The move needs no review; what it saved in `.claude/memory/` does.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
