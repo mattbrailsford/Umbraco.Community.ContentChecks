@@ -53,7 +53,8 @@ internal abstract class MarkupTopicContentCheckBase<TItem, TConfig> : TopicConte
             context.Culture,
             context.Segment,
             config,
-            () => CollectItemsAsync(context, topicConfig, cancellationToken));
+            () => CollectItemsAsync(context, topicConfig, cancellationToken),
+            async () => (await context.GetAttributionAsync().ConfigureAwait(false)).Sort);
     }
 
     /// <summary>

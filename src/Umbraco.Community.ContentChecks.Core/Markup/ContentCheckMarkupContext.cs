@@ -77,4 +77,23 @@ public sealed class ContentCheckMarkupContext
     /// <returns>The lazy page model.</returns>
     internal static Lazy<Task<ContentCheckPageModel>> CreatePageModel(Lazy<Task<HtmlDocument>> document)
         => new(async () => ContentCheckPageModel.Build(await document.Value));
+
+    /// <summary>
+    /// Where the page's elements come from, shared across every markup check in the run like
+    /// <see cref="PageModel"/>. Left unset (as in tests that build a context by hand),
+    /// <see cref="GetAttributionAsync"/> falls back to an attribution that matches no field.
+    /// </summary>
+    internal Lazy<Task<ContentCheckPageAttribution>>? Attribution { get; init; }
+
+    // Fallback used when no run-shared Attribution was supplied.
+    private Lazy<Task<ContentCheckPageAttribution>>? _ownAttribution;
+
+    /// <summary>
+    /// Gets where the page's elements come from, building it on first access and reusing it for
+    /// every other markup check in the same run.
+    /// </summary>
+    /// <returns>The page attribution.</returns>
+    internal Task<ContentCheckPageAttribution> GetAttributionAsync()
+        => (Attribution ?? LazyInitializer.EnsureInitialized(ref _ownAttribution, () => new Lazy<Task<ContentCheckPageAttribution>>(async () =>
+            ContentCheckPageAttribution.Build(await GetPageModelAsync(), ContentCheckAttributionIndex.Empty, Culture, Segment)))).Value;
 }

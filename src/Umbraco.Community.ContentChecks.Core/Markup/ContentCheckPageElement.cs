@@ -8,6 +8,8 @@ namespace Umbraco.Community.ContentChecks.Core.Markup;
 /// </summary>
 internal sealed class ContentCheckPageElement
 {
+    private ContentCheckTargetElement? _targetElement;
+
     /// <summary>
     /// Gets the parsed node.
     /// </summary>
@@ -35,8 +37,10 @@ internal sealed class ContentCheckPageElement
     public required bool InContentArea { get; init; }
 
     /// <summary>
-    /// Gets the locator and snippet as a result target element.
+    /// Gets the locator and snippet as a result target element. Always the same instance for one
+    /// element, so a target can be traced back to the element it was made from.
     /// </summary>
     /// <returns>The target element.</returns>
-    public ContentCheckTargetElement ToTargetElement() => new() { Locator = Locator, Snippet = Snippet };
+    public ContentCheckTargetElement ToTargetElement()
+        => _targetElement ??= new ContentCheckTargetElement { Locator = Locator, Snippet = Snippet };
 }

@@ -82,4 +82,12 @@ public interface IContentCheckSnapshot
     /// <param name="segment">The segment to read, or <c>null</c>.</param>
     /// <returns>The property values; empty when this snapshot can't list its properties.</returns>
     IReadOnlyList<ContentCheckPropertyValue> GetPropertyValues(string? culture, string? segment) => [];
+
+    /// <summary>
+    /// The item's name for a culture: the culture's own name when the item varies by culture, else
+    /// its single name.
+    /// </summary>
+    /// <param name="culture">The culture to read, or <c>null</c>.</param>
+    /// <returns>The name, or <c>null</c> when this snapshot doesn't know one.</returns>
+    string? GetName(string? culture) => null;
 }

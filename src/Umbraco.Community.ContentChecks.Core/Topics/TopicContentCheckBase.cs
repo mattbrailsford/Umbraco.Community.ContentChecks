@@ -53,13 +53,17 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
     /// <param name="segment">The run's segment.</param>
     /// <param name="config">The stored check config, holding each criterion's settings.</param>
     /// <param name="collectItems">Collects the topic's items. Called at most once, and not at all when every criterion is off.</param>
+    /// <param name="getResultSorter">Optional. Called once after the items are collected; returns a step
+    /// that turns each criterion result into the results to keep (a markup topic uses it to sort
+    /// findings between the editor and the template).</param>
     /// <returns>The topic's result.</returns>
     protected async Task<ContentCheckResult> RunCriteriaAsync(
         IContentCheckSnapshot content,
         string? culture,
         string? segment,
         ContentCheckConfig config,
-        Func<Task<IReadOnlyList<TItem>>> collectItems)
+        Func<Task<IReadOnlyList<TItem>>> collectItems,
+        Func<Task<Func<ContentCheckCriterionResult, IReadOnlyList<ContentCheckCriterionResult>>>>? getResultSorter = null)
     {
         var enabled = new List<(IContentCheckCriterion Criterion, object Settings)>();
         foreach (var criterion in _criteria.GetByTopic(Alias))
@@ -77,6 +81,7 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
         }
 
         var items = (await collectItems().ConfigureAwait(false)).Cast<object>().ToList();
+        var sort = getResultSorter is null ? null : await getResultSorter().ConfigureAwait(false);
         var context = new ContentCheckCriterionContext
         {
             ContentKey = content.Key,
@@ -90,7 +95,7 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
 
         foreach (var (criterion, settings) in enabled)
         {
-            foreach (var result in criterion.Evaluate(items, settings, context))
+            foreach (var result in criterion.Evaluate(items, settings, context).SelectMany(r => sort?.Invoke(r) ?? [r]))
             {
                 var fixer = result.Fixer ?? criterion.Fixer;
                 if (fixer == ContentCheckFixer.Template)

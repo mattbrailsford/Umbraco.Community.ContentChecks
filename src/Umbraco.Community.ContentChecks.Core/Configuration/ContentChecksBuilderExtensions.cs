@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.Notifications;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Criteria;
+using Umbraco.Community.ContentChecks.Core.Fields;
 using Umbraco.Community.ContentChecks.Core.Markup;
 using Umbraco.Community.ContentChecks.Core.PhraseLists;
 using Umbraco.Community.ContentChecks.Core.Policies;
@@ -70,6 +71,8 @@ public static class ContentChecksBuilderExtensions
         builder.AddNotificationAsyncHandler<LanguageDeletedNotification, LanguageDeletedResultsHandler>();
         builder.AddNotificationAsyncHandler<ContentDeletedNotification, ContentDeletedResultsHandler>();
         builder.Services.AddSingleton<IContentCheckRunner, ContentCheckRunner>();
+        builder.Services.AddSingleton<ContentCheckFieldReader>();
+        builder.Services.AddSingleton<IContentCheckAttributionBuilder, ContentCheckAttributionBuilder>();
 
         // Check types are auto-discovered via [ContentCheck] + IDiscoverable -- not
         // OrderedCollectionBuilder, which is for middleware pipelines, a different shape of problem.

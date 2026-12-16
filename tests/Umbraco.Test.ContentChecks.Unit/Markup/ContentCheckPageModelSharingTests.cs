@@ -28,7 +28,8 @@ public class ContentCheckPageModelSharingTests
                 var runner = new ContentCheckRunner(
                     new InMemoryContentCheckResultCache(),
                     new Mock<IEventAggregator>().Object,
-                    markupProvider.Object);
+                    markupProvider.Object,
+                    Mock.Of<IContentCheckAttributionBuilder>());
 
                 var seen = new System.Collections.Concurrent.ConcurrentBag<ContentCheckPageModel>();
                 var checks = Enumerable.Range(0, 4).Select(i => new ResolvedContentCheck

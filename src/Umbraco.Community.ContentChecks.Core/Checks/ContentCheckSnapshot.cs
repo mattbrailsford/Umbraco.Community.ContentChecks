@@ -48,6 +48,12 @@ public sealed class ContentCheckSnapshot : IContentCheckSnapshot
     public string? ContentStamp => RuleVersion + _content.UpdateDate.Ticks.ToString(CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
+    public string? GetName(string? culture)
+        => culture is not null && _content.ContentType.VariesByCulture()
+            ? _content.GetCultureName(culture)
+            : _content.Name;
+
+    /// <inheritdoc />
     public bool HasProperty(string alias) => _content.HasProperty(alias);
 
     /// <inheritdoc />

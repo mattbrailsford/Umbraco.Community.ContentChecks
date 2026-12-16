@@ -182,7 +182,12 @@ internal static partial class ContentCheckLinkValueParser
         }
     }
 
-    private static string? ReadMarkup(object value)
+    /// <summary>
+    /// Reads the markup out of a Rich Text value: a JSON object with a <c>markup</c> member, or the markup itself.
+    /// </summary>
+    /// <param name="value">The raw Rich Text value.</param>
+    /// <returns>The markup, or <c>null</c> when the value holds none.</returns>
+    internal static string? ReadMarkup(object value)
     {
         var node = ToNode(value);
         if (node is JsonObject obj)

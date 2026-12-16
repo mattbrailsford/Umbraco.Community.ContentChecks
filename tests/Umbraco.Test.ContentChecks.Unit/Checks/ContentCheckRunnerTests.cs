@@ -21,7 +21,7 @@ public class ContentCheckRunnerTests
         _cache = new InMemoryContentCheckResultCache();
         _eventAggregator = new Mock<IEventAggregator>();
         _markupProvider = new Mock<IContentCheckMarkupProvider>();
-        _runner = new ContentCheckRunner(_cache, _eventAggregator.Object, _markupProvider.Object);
+        _runner = new ContentCheckRunner(_cache, _eventAggregator.Object, _markupProvider.Object, Mock.Of<IContentCheckAttributionBuilder>());
     }
 
     private static InMemoryContentCheckSnapshot CreateSnapshot()
