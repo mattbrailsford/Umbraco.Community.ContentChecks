@@ -47,3 +47,7 @@
 - **16-12-2026** No parked spec covered T7, so unit specs were written new in ContentCheckLinkValueParserTests (feature-build, task T7, agent)
 - **16-12-2026** Parser reads Rich Text href on <a> and data-udi on <img> only; external means http(s) or a leading-slash href; mailto, tel, # and bare relative paths are skipped (feature-build, task T7, agent)
 - **16-12-2026** Multi URL Picker: queryString appended for every type, document/media entries with no key are skipped, not turned into External (feature-build, task T7, agent)
+- **16-12-2026** Position is a zero-based ordinal in document order, not a character offset (feature-build, task 8, agent)
+- **16-12-2026** Locator is img[src]/a[href]/[id] from entity-decoded values, else an nth-of-type chain; duplicate images or links share a locator, T9 tells them apart by Position (feature-build, task 8, agent)
+- **16-12-2026** R8 applied literally: an excluded ancestor anywhere above an element, even above main, puts it outside the content area; excluded items stay in lists with InContentArea=false (feature-build, task 8, agent)
+- **16-12-2026** Split ContentCheckPageModelAttributionTests.cs: S4 AC1-AC3 moved to tests (plus extra specs for no content area and header/footer/ignore); AC4-AC13 remain parked for T9. Sharing test moved whole (feature-build, task 8, agent)

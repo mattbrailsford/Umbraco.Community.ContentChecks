@@ -36,7 +36,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: unit specs for each editor's stored value shape, taken from the spike's demo values.
   depends-on: none. parallel-group: A
 
-- [ ] **T8** - story: S4 (AC1, AC2, AC3), S14 (AC1). `Markup/ContentCheckPageModel.cs`: from the parsed document, find the content area (R7), apply exclusions (R8), and list every image, link and heading with its document position and an element locator and snippet. Built lazily once per run on `ContentCheckMarkupContext`, so four markup topics share one fetch, one parse and one model.
+- [x] **T8** - story: S4 (AC1, AC2, AC3), S14 (AC1). `Markup/ContentCheckPageModel.cs`: from the parsed document, find the content area (R7), apply exclusions (R8), and list every image, link and heading with its document position and an element locator and snippet. Built lazily once per run on `ContentCheckMarkupContext`, so four markup topics share one fetch, one parse and one model.
   Acceptance: S4 AC1 to AC3 and S14 AC1 specs green.
   depends-on: none. parallel-group: A
 
