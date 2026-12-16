@@ -205,7 +205,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                     @check-again=${this.#onRun}
                     @try-again=${this.#onTryAgain}></cc-checks-status-card>
                 ${
-                    cardState === "unsaved" || cardState === "never" || cardState === "noChecks"
+                    cardState === "unsaved" || cardState === "never"
                         ? html`<cc-checks-ghost></cc-checks-ghost>`
                         : nothing
                 }

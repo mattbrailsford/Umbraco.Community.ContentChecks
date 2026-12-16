@@ -112,7 +112,7 @@
   5. A block with no usable label never shows "Image:" or "[No heading]". Use the element type name ("Image block") instead, in the row text, the breadcrumb and the expanded places.
   6. No text in the document Checks view, its badge or its details table renders below 12px (check the computed font size, not only the CSS).
   7. The document Checks view uses the full width of the workspace: no max-width on the card, panels or foot (user, after T16d started).
-  8. The "No checks for this page" state shows the same ghost preview as "Save this page" and "Never checked" (T16a), below its card (user, after T16d started).
+  8. The "No checks for this page" state showed the same ghost preview as "Save this page" and "Never checked" (T16a), below its card (user, after T16d started). Superseded: it now shows the card alone, no ghost rows.
   Check-specific wording like the mockup's "Add who said the quote ..." is out of scope (a check-type change for later).
   Acceptance: unit or component tests for each wording rule; a component test or smoke that finds no text under 12px; on the demo site Home's rows read as above.
   depends-on: T16c

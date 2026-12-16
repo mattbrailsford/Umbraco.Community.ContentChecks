@@ -155,7 +155,7 @@ On the demo site, https://127.0.0.1:44300, signed in as `admin@example.com` / `p
 6. Read the foot of Home. It says "1 more check will run once the must-fix items are fixed", with no Try again button.
 7. Click Show details. A table opens with failures first, then Not checked (a dashed pill), then passes. Level has its own column: Mandatory red, Recommended amber.
 8. Open Pricing demo › Checks › Check now, then What's checked on the AI rubric row. The rubric text shows.
-9. Open About › Checks. It shows "Not checked yet", Check now and a faded preview. Contact (no checks) shows a faded preview too.
+9. Open About › Checks. It shows "Not checked yet", Check now and a faded preview. Contact (no checks) shows just the "No checks for this page" card, with no faded preview.
 10. Create a new page under Home and open its Checks tab before saving. It shows "Save this page to check it" and no button.
 11. Edit Home, save, and open Checks. The card asks you to check again and the old lists stay.
 12. Open Copilot, pick the Content Checks Assistant and ask it to check Home in en-US. It reports 6 must fix and 3 suggestions, the same as the Checks tab, with field and block names an editor would know.
@@ -269,7 +269,7 @@ The backoffice view.
 ```text
 document-checks-workspace-view
 ├── checks-status-card     # headline, meta line, one action
-├── checks-ghost           # faded preview when never checked, unsaved or no checks
+├── checks-ghost           # faded preview when never checked or unsaved
 ├── checks-panel           # Must fix
 │   └── checks-row         # instruction, where, places when merged
 │       └── block-label    # umb-ufm-render, fallback name until it renders
