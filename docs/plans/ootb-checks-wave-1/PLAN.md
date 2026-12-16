@@ -70,7 +70,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S11 specs green.
   depends-on: T3, T4, T5, T6. parallel-group: B
 
-- [ ] **T16** - story: S13 (AC2, AC5). Delete `Markup/Checks/ImageAltTextCheck.cs`, `Markup/Checks/H1HeadingCheck.cs` and their unit tests. A stored policy check with `image-alt-text` is skipped, as `ContentCheckResolutionService` already does for unknown aliases.
+- [x] **T16** - story: S13 (AC2, AC5). Delete `Markup/Checks/ImageAltTextCheck.cs`, `Markup/Checks/H1HeadingCheck.cs` and their unit tests. A stored policy check with `image-alt-text` is skipped, as `ContentCheckResolutionService` already does for unknown aliases.
   Acceptance: S13 AC5 spec green; the solution builds with no references to the old types.
   depends-on: T10, T11
 

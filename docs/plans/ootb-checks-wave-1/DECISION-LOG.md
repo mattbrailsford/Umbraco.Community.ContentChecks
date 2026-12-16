@@ -76,3 +76,5 @@
 - **16-12-2026** Rich Text is judged as visible text: inline tags stripped with nothing, other tags with a space, entities decoded; phrase spaces match any whitespace run (feature-build, task 15, agent)
 - **16-12-2026** Placeholder matching is one case-insensitive whole-word regex per run with a 1s timeout; phrases starting with [ match as typed (feature-build, task 15, agent)
 - **16-12-2026** Parked S5 AC1 page test moved whole (single test), no split; shared element-type lookup now Fields/ContentCheckElementTypeLookup.cs used by attribution builder, Link targets and Placeholder text (feature-build, task 15, agent)
+- **16-12-2026** T16: split parked Wave1CheckTypesIntegrationTests.cs; only the AC5 spec moved back as a real test, AC1/AC2 stay parked for T17 (feature-build, task T16, agent)
+- **16-12-2026** T16: docs/overview.md, ootb-check-suite.md and markup-checks-exploration.md still describe the deleted checks; left as design docs (feature-build, task T16, agent)
