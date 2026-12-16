@@ -25,7 +25,10 @@ makes wrong.
 
 ```bash
 dotnet build Umbraco.Community.ContentChecks.slnx
-dotnet test Umbraco.Community.ContentChecks.slnx   # NUnit: Unit (Moq) + Integration (Umbraco.Cms.Tests.Integration, SQLite)
+dotnet test Umbraco.Community.ContentChecks.slnx   # NUnit, all three test projects:
+#   Unit (Moq)
+#   Integration (Umbraco.Cms.Tests.Integration, SQLite, in-memory result store)
+#   PersistenceIntegration (the package's EF Core result repository against real SQLite)
 npm run build          # frontend, from the repo root
 
 # Lint/format check (C#). Fails on warnings too. Test projects don't require XML docs
