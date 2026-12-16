@@ -354,6 +354,19 @@ describe("VIEW-3: every state looks like the same screen", () => {
         });
     });
 
+    describe("even gaps: no empty section in the flex column", () => {
+        // An empty panel draws nothing but is still a flex item, so the column's gap lands twice around it.
+        it("renders only the Suggestions panel when nothing must be fixed", async () => {
+            const { view } = await open(withFailures({ mustFix: [] }));
+            expect(panelsOf(view).map((p) => p.heading)).to.deep.equal(["Suggestions"]);
+        });
+
+        it("renders only the Must fix panel when there are no suggestions", async () => {
+            const { view } = await open(withFailures({ suggestions: [] }));
+            expect(panelsOf(view).map((p) => p.heading)).to.deep.equal(["Must fix"]);
+        });
+    });
+
     describe("AC4: checking shows progress", () => {
         it("reads '38 of 67 done'", async () => {
             const { view, hub } = await open(withFailures());

@@ -212,18 +212,26 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                 ${
                     lastResults
                         ? html`
-                              <cc-checks-panel
-                                  heading="Must fix"
-                                  tone="danger"
-                                  .items=${lastResults.mustFix}
-                                  .openScope=${this._contentKey ?? ""}
-                                  .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>
-                              <cc-checks-panel
-                                  heading="Suggestions"
-                                  tone="warning"
-                                  .items=${lastResults.suggestions}
-                                  .openScope=${this._contentKey ?? ""}
-                                  .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>
+                              ${
+                                  lastResults.mustFix.length > 0
+                                      ? html`<cc-checks-panel
+                                            heading="Must fix"
+                                            tone="danger"
+                                            .items=${lastResults.mustFix}
+                                            .openScope=${this._contentKey ?? ""}
+                                            .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>`
+                                      : nothing
+                              }
+                              ${
+                                  lastResults.suggestions.length > 0
+                                      ? html`<cc-checks-panel
+                                            heading="Suggestions"
+                                            tone="warning"
+                                            .items=${lastResults.suggestions}
+                                            .openScope=${this._contentKey ?? ""}
+                                            .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>`
+                                      : nothing
+                              }
                           `
                         : nothing
                 }
