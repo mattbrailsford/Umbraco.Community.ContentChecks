@@ -24,7 +24,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S2 AC1, AC2, AC3, AC4, AC6, AC7, AC8 and AC9 specs green against the schema and resolver.
   depends-on: T2
 
-- [ ] **T5** - story: S3 (all). `PhraseLists/`: `IContentCheckPhraseLists.Get(listName, culture)`, embedded `Resources/en.json` and `da.json` (contents: SPEC "Phrase lists"), `ContentCheckPhraseListOptions` bound to `ContentChecks:PhraseLists:Path` (default `config/content-checks`, relative to the content root). Files are read once at startup (guess 5); lookup order R14 using `ILanguageService` and `FallbackIsoCode`; a malformed site file logs a `Warning` and is skipped (R15). Matching is case-insensitive and trimmed.
+- [x] **T5** - story: S3 (all). `PhraseLists/`: `IContentCheckPhraseLists.Get(listName, culture)`, embedded `Resources/en.json` and `da.json` (contents: SPEC "Phrase lists"), `ContentCheckPhraseListOptions` bound to `ContentChecks:PhraseLists:Path` (default `config/content-checks`, relative to the content root). Files are read once at startup (guess 5); lookup order R14 using `ILanguageService` and `FallbackIsoCode`; a malformed site file logs a `Warning` and is skipped (R15). Matching is case-insensitive and trimmed.
   Acceptance: S3 specs green, with site files in a temp folder.
   depends-on: none. parallel-group: A
 

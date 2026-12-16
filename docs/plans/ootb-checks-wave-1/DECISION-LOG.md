@@ -36,3 +36,7 @@
 - **16-12-2026** Dotted criterion alias is refused when the schema is first built (lazy), not at app startup; reviewer accepted for Wave 1 as criteria are internal (feature-build, task 4, agent)
 - **16-12-2026** Criterion fields get PropertyName null so topic-level validation skips them; criterion ValidationRules are sent to the UI but not enforced server-side (feature-build, task 4, agent)
 - **16-12-2026** TopicConfigSchemaTests moved whole from parked pending-specs, no split; AC5 toggle row is frontend and left for the model-editor task, which must split dotted keys into nested JSON (feature-build, task 4, agent)
+- **16-12-2026** PhraseLists is a TopicContentCheckBase constructor parameter, not on the public IContentCheckInfrastructure; topic checks T10+ must pass it through (feature-build, task T5, agent)
+- **16-12-2026** A list emptied by a site file's remove counts as no entries and falls through to the next culture (literal R14); a human should confirm (feature-build, task T5, agent)
+- **16-12-2026** Get is sync and calls ILanguageService.GetAsync(...).GetResult() only after culture and its language have no list; the CMS call is cached and already complete (feature-build, task T5, agent)
+- **16-12-2026** Phrase lists and options are registered in AddContentChecks here, so T17 need not repeat it; Get returns a case-insensitive HashSet typed IReadOnlyCollection, reviewer suggests FrozenSet/IReadOnlySet before T10 to T15 depend on it (feature-build, task T5, agent)
