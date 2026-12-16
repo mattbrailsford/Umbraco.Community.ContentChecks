@@ -9,6 +9,7 @@ using Umbraco.Community.ContentChecks.Core.Markup;
 using Umbraco.Community.ContentChecks.Core.PhraseLists;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Topics.SearchAppearance;
 
 namespace Umbraco.Community.ContentChecks.Extensions;
 
@@ -63,6 +64,7 @@ public static class ContentChecksBuilderExtensions
         builder.Services.AddSingleton<IContentCheckInfrastructure, ContentCheckInfrastructure>();
         builder.Services.AddOptions<ContentCheckPhraseListOptions>().Bind(builder.Config.GetSection(ContentCheckPhraseListOptions.SectionName));
         builder.Services.AddSingleton<IContentCheckPhraseLists, ContentCheckPhraseLists>();
+        builder.Services.AddSingleton<IContentCheckSiteNameProvider, PublishedContentSiteNameProvider>();
         builder.Services.AddSingleton<IContentCheckResultCache, InMemoryContentCheckResultCache>();
         builder.Services.AddSingleton<IContentCheckResultRepository, InMemoryContentCheckResultRepository>();
         builder.Services.AddSingleton<ContentCheckResultService>();
