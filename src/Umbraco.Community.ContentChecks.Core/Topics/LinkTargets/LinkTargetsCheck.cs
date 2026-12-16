@@ -67,21 +67,8 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
     {
         var defaultCulture = context.Culture is null ? await _languageService.GetDefaultIsoCodeAsync() : null;
 
-        // Scoped to this run: a page with many blocks of one type loads that type once.
-        var elementTypes = new Dictionary<Guid, IContentTypeComposition?>();
-        IContentTypeComposition? LookUp(Guid key)
-        {
-            if (!elementTypes.TryGetValue(key, out var type))
-            {
-                type = _contentTypeService.Get(key);
-                elementTypes[key] = type;
-            }
-
-            return type;
-        }
-
         var found = new List<(ContentCheckFieldValue Field, ContentCheckLinkReference Link)>();
-        foreach (var field in _fieldReader.Read(context.Content, context.Culture, context.Segment, includeNestedBlocks: true, defaultCulture, LookUp))
+        foreach (var field in _fieldReader.Read(context.Content, context.Culture, context.Segment, includeNestedBlocks: true, defaultCulture, ContentCheckElementTypeLookup.Create(_contentTypeService)))
         {
             foreach (var link in ContentCheckLinkValueParser.Parse(field.PropertyEditorAlias, field.Value))
             {

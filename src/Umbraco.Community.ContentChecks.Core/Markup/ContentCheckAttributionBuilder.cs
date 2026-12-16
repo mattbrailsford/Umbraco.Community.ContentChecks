@@ -67,20 +67,7 @@ internal sealed class ContentCheckAttributionBuilder : IContentCheckAttributionB
 
         var defaultCulture = await _languageService.GetDefaultIsoCodeAsync();
 
-        // Scoped to this call: a page with many blocks of one type loads that type once.
-        var elementTypes = new Dictionary<Guid, IContentTypeComposition?>();
-        IContentTypeComposition? LookUp(Guid key)
-        {
-            if (!elementTypes.TryGetValue(key, out var type))
-            {
-                type = _contentTypeService.Get(key);
-                elementTypes[key] = type;
-            }
-
-            return type;
-        }
-
-        var values = _fieldReader.Read(content, culture, segment, includeNestedBlocks: true, defaultCulture, LookUp);
+        var values = _fieldReader.Read(content, culture, segment, includeNestedBlocks: true, defaultCulture, ContentCheckElementTypeLookup.Create(_contentTypeService));
 
         // Runs happen outside a web request (a hosted service), where URL resolution has no context.
         ContentCheckAttributionIndex index;
