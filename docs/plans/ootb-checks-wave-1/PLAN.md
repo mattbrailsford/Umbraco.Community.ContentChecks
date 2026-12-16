@@ -28,7 +28,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S3 specs green, with site files in a temp folder.
   depends-on: none. parallel-group: A
 
-- [ ] **T6** - story: S5 (AC2, AC3, AC4, AC5). Add property listing to `IContentCheckSnapshot` (alias, editor alias, culture, segment, raw value) and implement it in `ContentCheckSnapshot`, `InMemoryContentCheckSnapshot` and `ContentCheckElementInstanceSnapshot`. `Fields/ContentCheckFieldReader.cs` walks the item's properties and, on the root only, every nested block through `ContentCheckElementSourceCollection`, giving each value its `ContentCheckLocationStep` path (R12, R13).
+- [x] **T6** - story: S5 (AC2, AC3, AC4, AC5). Add property listing to `IContentCheckSnapshot` (alias, editor alias, culture, segment, raw value) and implement it in `ContentCheckSnapshot`, `InMemoryContentCheckSnapshot` and `ContentCheckElementInstanceSnapshot`. `Fields/ContentCheckFieldReader.cs` walks the item's properties and, on the root only, every nested block through `ContentCheckElementSourceCollection`, giving each value its `ContentCheckLocationStep` path (R12, R13).
   Acceptance: S5 AC2 to AC5 specs green.
   depends-on: T1
 

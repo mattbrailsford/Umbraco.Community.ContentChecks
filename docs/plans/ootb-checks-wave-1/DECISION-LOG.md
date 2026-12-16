@@ -40,3 +40,7 @@
 - **16-12-2026** A list emptied by a site file's remove counts as no entries and falls through to the next culture (literal R14); a human should confirm (feature-build, task T5, agent)
 - **16-12-2026** Get is sync and calls ILanguageService.GetAsync(...).GetResult() only after culture and its language have no list; the CMS call is cached and already complete (feature-build, task T5, agent)
 - **16-12-2026** Phrase lists and options are registered in AddContentChecks here, so T17 need not repeat it; Get returns a case-insensitive HashSet typed IReadOnlyCollection, reviewer suggests FrozenSet/IReadOnlySet before T10 to T15 depend on it (feature-build, task T5, agent)
+- **16-12-2026** Split Fields/ContentCheckFieldReaderTests.cs: AC1 (placeholder text on page) stays parked as ContentCheckPlaceholderTextPageTests.cs until the Placeholder text check task (feature-build, task T6, agent)
+- **16-12-2026** IContentCheckSnapshot.GetPropertyValues(culture, segment) is a default interface member returning [] so external implementers don't break (feature-build, task T6, agent)
+- **16-12-2026** ContentCheckFieldReader.Read takes defaultCulture and a caching element-type lookup; null run culture reads variant nested values in the default language, reusing SelectValue (feature-build, task T6, agent)
+- **16-12-2026** Path Index is 1-based per property alias, matching ContentCheckResolutionService (feature-build, task T6, agent)
