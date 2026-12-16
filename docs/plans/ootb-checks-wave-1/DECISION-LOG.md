@@ -70,3 +70,6 @@
 - **16-12-2026** A page's <meta property="og:site_name"> counts as a second site name for title-not-boilerplate (feature-build, task T13, agent)
 - **16-12-2026** Search appearance needs no attribution skip: ContentCheckPageAttribution.Sort keeps targets with no or unknown element, so head findings keep the criterion's fixer Both (feature-build, task T13, agent)
 - **16-12-2026** canonical-points-here compares host, path (ignoring trailing slash) and query against the fetched URL; scheme and port ignored on purpose (proxies, TLS offload) (feature-build, task T13, agent)
+- **16-12-2026** target-published skips trashed targets and media (no double report, media has no published state) (feature-build, task T14, agent)
+- **16-12-2026** Plan's IDocumentService does not exist; used IContentService; scheduled publish = Release schedule for run culture or '*' via GetContentSchedulesByKeys (feature-build, task T14, agent)
+- **16-12-2026** Parked Wave1CheckTypesIntegrationTests.cs left parked; new LinkTargetsCheckIntegrationTests.cs written instead (feature-build, task T14, agent)

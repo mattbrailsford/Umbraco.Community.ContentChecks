@@ -62,7 +62,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S9 specs green.
   depends-on: T3, T4, T5, T8. parallel-group: B
 
-- [ ] **T14** - story: S10 (all). `Topics/LinkTargets/`: `LinkTargetsCheck` (alias `link-targets`, Free, property), `LinkTargetItem` from T6 and T7, three criteria per SPEC's table. Existence, trash and published state come from `IDocumentService`/`IMediaService` lookups batched per run; scheduled publish counts as published.
+- [x] **T14** - story: S10 (all). `Topics/LinkTargets/`: `LinkTargetsCheck` (alias `link-targets`, Free, property), `LinkTargetItem` from T6 and T7, three criteria per SPEC's table. Existence, trash and published state come from `IDocumentService`/`IMediaService` lookups batched per run; scheduled publish counts as published.
   Acceptance: S10 specs green; an integration test covers a deleted and a trashed target on SQLite.
   depends-on: T3, T4, T6, T7. parallel-group: B
 
