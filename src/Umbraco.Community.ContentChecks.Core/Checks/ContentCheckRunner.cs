@@ -81,11 +81,16 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
                 return document;
             });
 
+        // One page model per run too, built from the shared document on first use.
+        var markupPageModel = markupDocument is null
+            ? null
+            : ContentCheckMarkupContext.CreatePageModel(markupDocument);
+
         var entries = new List<ContentCheckReportEntry>(request.Checks.Count);
 
         foreach (var check in freeChecks)
         {
-            entries.Add(await RunCheckAsync(check, request, markupFetch, markupDocument, cancellationToken));
+            entries.Add(await RunCheckAsync(check, request, markupFetch, markupDocument, markupPageModel, cancellationToken));
         }
 
         var mandatoryFreeFailure = entries.Any(e =>
@@ -111,7 +116,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         {
             using var throttle = new SemaphoreSlim(MaxConcurrentMeteredChecks);
             var meteredEntries = await Task.WhenAll(meteredChecks.Select(check =>
-                RunThrottledCheckAsync(check, request, markupFetch, markupDocument, throttle, cancellationToken)));
+                RunThrottledCheckAsync(check, request, markupFetch, markupDocument, markupPageModel, throttle, cancellationToken)));
             entries.AddRange(meteredEntries);
         }
 
@@ -136,13 +141,14 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         ContentCheckRunRequest request,
         Lazy<Task<ContentCheckMarkupResult>>? markupFetch,
         Lazy<Task<HtmlDocument>>? markupDocument,
+        Lazy<Task<ContentCheckPageModel>>? markupPageModel,
         SemaphoreSlim throttle,
         CancellationToken cancellationToken)
     {
         await throttle.WaitAsync(cancellationToken);
         try
         {
-            return await RunCheckAsync(check, request, markupFetch, markupDocument, cancellationToken);
+            return await RunCheckAsync(check, request, markupFetch, markupDocument, markupPageModel, cancellationToken);
         }
         finally
         {
@@ -155,6 +161,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         ContentCheckRunRequest request,
         Lazy<Task<ContentCheckMarkupResult>>? markupFetch,
         Lazy<Task<HtmlDocument>>? markupDocument,
+        Lazy<Task<ContentCheckPageModel>>? markupPageModel,
         CancellationToken cancellationToken)
     {
         var cacheKey = BuildCacheKey(check, request);
@@ -190,6 +197,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
                         Segment = request.Segment,
                         Markup = await markupFetch!.Value,
                         Document = markupDocument!,
+                        PageModel = markupPageModel,
                     },
                     check.Config,
                     cancellationToken),

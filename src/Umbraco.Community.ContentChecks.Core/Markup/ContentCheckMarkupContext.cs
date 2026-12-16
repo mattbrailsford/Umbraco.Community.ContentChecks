@@ -51,4 +51,30 @@ public sealed class ContentCheckMarkupContext
     /// </summary>
     /// <returns>The parsed document.</returns>
     public Task<HtmlDocument> GetDocumentAsync() => Document.Value;
+
+    /// <summary>
+    /// The page model, shared across every markup check in the run like <see cref="Document"/>.
+    /// Left unset (as in tests that build a context by hand), <see cref="GetPageModelAsync"/>
+    /// builds one on first access from <see cref="Document"/>.
+    /// </summary>
+    internal Lazy<Task<ContentCheckPageModel>>? PageModel { get; init; }
+
+    // Fallback used when no run-shared PageModel was supplied.
+    private Lazy<Task<ContentCheckPageModel>>? _ownPageModel;
+
+    /// <summary>
+    /// Gets the page model, building it on first access and reusing it for every other markup
+    /// check in the same run.
+    /// </summary>
+    /// <returns>The page model.</returns>
+    internal Task<ContentCheckPageModel> GetPageModelAsync()
+        => (PageModel ?? LazyInitializer.EnsureInitialized(ref _ownPageModel, () => CreatePageModel(Document))).Value;
+
+    /// <summary>
+    /// Creates the lazily built page model for a run's shared document.
+    /// </summary>
+    /// <param name="document">The run's shared lazy document.</param>
+    /// <returns>The lazy page model.</returns>
+    internal static Lazy<Task<ContentCheckPageModel>> CreatePageModel(Lazy<Task<HtmlDocument>> document)
+        => new(async () => ContentCheckPageModel.Build(await document.Value));
 }
