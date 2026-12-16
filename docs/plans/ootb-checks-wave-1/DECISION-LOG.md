@@ -31,3 +31,8 @@
 - **16-12-2026** A criterion result is dropped when its own Fixer is Template; the criterion's declared Fixer is not copied onto results, so topic tasks (T10 to T15, esp. T13 Both) must set Fixer on each result or T10+ adds a helper on ContentCheckCriterionBase (feature-build, task T3, agent)
 - **16-12-2026** A NotEvaluated criterion result ranks as nothing for the topic status (topic reports NotApplicable if nothing else); R1 does not cover it, to settle before T10 (feature-build, task T3, agent)
 - **16-12-2026** Topic message is the first message of the worst-status criterion result; Pass gives 'Everything checked passed.'; NotApplicable gives 'There is nothing to check.' (feature-build, task T3, agent)
+- **16-12-2026** Criterion Description (one line) added to [ContentCheckCriterion], IContentCheckCriterion and the base, for the T4 toggle (orchestrator, from T2 note)
+- **16-12-2026** ContentCheckCriterionResult.Fixer is now nullable; null means use the criterion's declared fixer, applied in TopicContentCheckBase (SPEC guess 3, R4) (orchestrator, from T3 finding; feature-build, task 4, agent)
+- **16-12-2026** Dotted criterion alias is refused when the schema is first built (lazy), not at app startup; reviewer accepted for Wave 1 as criteria are internal (feature-build, task 4, agent)
+- **16-12-2026** Criterion fields get PropertyName null so topic-level validation skips them; criterion ValidationRules are sent to the UI but not enforced server-side (feature-build, task 4, agent)
+- **16-12-2026** TopicConfigSchemaTests moved whole from parked pending-specs, no split; AC5 toggle row is frontend and left for the model-editor task, which must split dotted keys into nested JSON (feature-build, task 4, agent)
