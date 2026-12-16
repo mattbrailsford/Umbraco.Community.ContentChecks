@@ -58,7 +58,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S8 specs green.
   depends-on: T3, T4, T5, T9. parallel-group: B
 
-- [ ] **T13** - story: S9 (all). `Topics/SearchAppearance/`: `SearchAppearanceCheck` (alias `search-appearance`), `PageHeadItem` from `<head>` only, eight criteria per SPEC's table, groups `title` and `description`, R18 wording. No field attribution: findings take the criterion's fixer (SPEC guess 3).
+- [x] **T13** - story: S9 (all). `Topics/SearchAppearance/`: `SearchAppearanceCheck` (alias `search-appearance`), `PageHeadItem` from `<head>` only, eight criteria per SPEC's table, groups `title` and `description`, R18 wording. No field attribution: findings take the criterion's fixer (SPEC guess 3).
   Acceptance: S9 specs green.
   depends-on: T3, T4, T5, T8. parallel-group: B
 

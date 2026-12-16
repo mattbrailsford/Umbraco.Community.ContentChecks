@@ -66,3 +66,7 @@
 - **16-12-2026** Attribution: an unmatched in-content-area link with an empty href is now Field origin, like empty headings (feature-build, task T12, agent)
 - **16-12-2026** Link text = aria-label, else visible text, else image alt; has-text fails only if that and title are empty (feature-build, task T12, agent)
 - **16-12-2026** Removed the third Result copy in OneH1Criterion; Result helper now lives in ContentCheckCriterionBase (feature-build, task T12, agent)
+- **16-12-2026** Site name for title-not-boilerplate is the root ancestor's node name in the run's culture (a root page is its own site), via new internal IContentCheckSiteNameProvider (feature-build, task T13, agent)
+- **16-12-2026** A page's <meta property="og:site_name"> counts as a second site name for title-not-boilerplate (feature-build, task T13, agent)
+- **16-12-2026** Search appearance needs no attribution skip: ContentCheckPageAttribution.Sort keeps targets with no or unknown element, so head findings keep the criterion's fixer Both (feature-build, task T13, agent)
+- **16-12-2026** canonical-points-here compares host, path (ignoring trailing slash) and query against the fetched URL; scheme and port ignored on purpose (proxies, TLS offload) (feature-build, task T13, agent)
