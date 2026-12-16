@@ -1,0 +1,144 @@
+<!doctype html>
+<!--
+  Wave 1: the Show details table from checks-results-redesign, with topic checks split into one
+  row per criterion result. Copied from that feature's checks-all-pass-details.html; only the
+  table rows change. The boxes above the table are the redesign's and not decided here. Built from the editor.html starter.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Mockup: Show details with criteria</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@umbraco-ui/uui@2/dist/themes/light.css">
+	<link rel="stylesheet" href="_mockup.css">
+	<link rel="stylesheet" href="ootb-checks-wave-1.css">
+	<script type="module" src="_mockup.js"></script>
+</head>
+<body class="uui-font uui-text">
+	<header class="app-header">
+		<span class="logo">Umbraco</span>
+		<uui-tab-group class="sections">
+			<uui-tab label="Content" active>Content</uui-tab>
+			<uui-tab label="Media">Media</uui-tab>
+			<uui-tab label="Settings">Settings</uui-tab>
+			<uui-tab label="Content Checks">Content Checks</uui-tab>
+		</uui-tab-group>
+		<div class="apps">
+			<uui-button look="primary" compact label="Search"><uui-icon name="icon-search"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="Help"><uui-icon name="icon-help-alt"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="User"><uui-avatar name="Sofie Jensen"></uui-avatar></uui-button>
+		</div>
+	</header>
+
+	<div class="section">
+		<nav class="section-sidebar">
+			<h3>Content</h3> <!-- mockup-ok: the starter tree heading, section renamed -->
+			<uui-menu-item label="Home" has-children show-children active>
+				<uui-icon slot="icon" name="icon-home"></uui-icon>
+				<uui-menu-item label="Pricing"><uui-icon slot="icon" name="icon-document"></uui-icon></uui-menu-item>
+				<uui-menu-item label="Blog" has-children><uui-icon slot="icon" name="icon-folder"></uui-icon></uui-menu-item>
+				<uui-menu-item label="Contact"><uui-icon slot="icon" name="icon-document"></uui-icon></uui-menu-item>
+			</uui-menu-item>
+		</nav>
+
+		<main class="section-main">
+			<div class="body-layout">
+				<div class="header">
+					<div class="header-content workspace-header">
+						<uui-icon class="entity-icon" name="icon-home"></uui-icon>
+						<uui-input class="name" label="Name" value="Home"></uui-input>
+					</div>
+					<div class="navigation">
+						<uui-tab-group class="view-tabs">
+							<uui-tab label="Content"><uui-icon slot="icon" name="icon-document"></uui-icon>Content</uui-tab>
+							<uui-tab label="Info"><uui-icon slot="icon" name="icon-info"></uui-icon>Info</uui-tab>
+							<uui-tab label="Checks" active><uui-icon slot="icon" name="icon-checkbox"></uui-icon>Checks</uui-tab>
+						</uui-tab-group>
+					</div>
+				</div>
+
+				<div class="main">
+					<!-- Replace from here: the Checks view. -->
+					<div class="cc-view">
+						<uui-box>
+							<div class="cc-status">
+								<div class="cc-mark positive"><uui-icon name="icon-check"></uui-icon></div>
+								<div class="cc-status-text">
+									<div class="cc-headline">Ready to publish</div>
+									<div class="cc-meta">Nothing to fix. 2 suggestions. Checked 2 minutes ago.</div>
+								</div>
+								<uui-button look="secondary" label="Check again">Check again</uui-button>
+							</div>
+						</uui-box>
+						<uui-box class="cc-list">
+							<div class="cc-line"><span class="cc-dot positive"></span><span>5 checks ran</span><span class="cc-grow"></span><uui-button compact label="Hide details">Hide details</uui-button></div>
+						</uui-box>
+						<uui-table class="cc-details" aria-label="Every check that ran">
+							<uui-table-head>
+								<uui-table-head-cell>Check</uui-table-head-cell>
+								<uui-table-head-cell>Where</uui-table-head-cell>
+								<uui-table-head-cell>Level</uui-table-head-cell>
+								<uui-table-head-cell>Result</uui-table-head-cell>
+							</uui-table-head>
+							<uui-table-row>
+								<uui-table-cell>Required property<div class="cc-meta">Home policy · title</div></uui-table-cell>
+								<uui-table-cell>Page</uui-table-cell>
+								<uui-table-cell>Mandatory</uui-table-cell>
+								<uui-table-cell><uui-tag color="positive" look="secondary">Pass</uui-tag><div class="cc-meta">'title' has a value.</div></uui-table-cell>
+							</uui-table-row>
+							<uui-table-row>
+								<uui-table-cell>Images › Alt text is not placeholder text<div class="cc-meta">Page markup policy</div></uui-table-cell>
+								<uui-table-cell>contentRows › Hero banner › image</uui-table-cell>
+								<uui-table-cell>Mandatory</uui-table-cell>
+								<uui-table-cell><uui-tag color="warning" look="secondary">Warn</uui-tag><div class="cc-meta">Alt text "image" is a placeholder word. img[src="/media/hjcbl2tq/harbour-at-dusk.jpg"]</div></uui-table-cell>
+							</uui-table-row>
+							<uui-table-row>
+								<uui-table-cell>Images<div class="cc-meta">Page markup policy · 6 other criteria</div></uui-table-cell>
+								<uui-table-cell>Page</uui-table-cell>
+								<uui-table-cell>Mandatory</uui-table-cell>
+								<uui-table-cell><uui-tag color="positive" look="secondary">Pass</uui-tag><div class="cc-meta">All 6 other criteria passed for 9 images.</div></uui-table-cell>
+							</uui-table-row>
+							<uui-table-row>
+								<uui-table-cell>Links › Not generic<div class="cc-meta">Page markup policy</div></uui-table-cell>
+								<uui-table-cell>contentRows › FAQ › Pricing questions › answer</uui-table-cell>
+								<uui-table-cell>Recommended</uui-table-cell>
+								<uui-table-cell><uui-tag color="warning" look="secondary">Warn</uui-tag><div class="cc-meta">Link text "læs mere" doesn&#39;t say where it goes. a[href="/priser/"]</div></uui-table-cell>
+							</uui-table-row>
+							<uui-table-row>
+								<uui-table-cell>Links<div class="cc-meta">Page markup policy · 5 other criteria</div></uui-table-cell>
+								<uui-table-cell>Page</uui-table-cell>
+								<uui-table-cell>Recommended</uui-table-cell>
+								<uui-table-cell><uui-tag color="positive" look="secondary">Pass</uui-tag><div class="cc-meta">All 5 other criteria passed for 23 links.</div></uui-table-cell>
+							</uui-table-row>
+							<uui-table-row>
+								<uui-table-cell>Headings<div class="cc-meta">Page markup policy · 5 criteria</div></uui-table-cell>
+								<uui-table-cell>Page</uui-table-cell>
+								<uui-table-cell>Recommended</uui-table-cell>
+								<uui-table-cell><uui-tag color="positive" look="secondary">Pass</uui-tag><div class="cc-meta">All 5 criteria passed for 14 headings.</div></uui-table-cell>
+							</uui-table-row>
+							<uui-table-row>
+								<uui-table-cell>Link targets<div class="cc-meta">Home policy · 3 criteria</div></uui-table-cell>
+								<uui-table-cell>Page</uui-table-cell>
+								<uui-table-cell>Mandatory</uui-table-cell>
+								<uui-table-cell><uui-tag color="positive" look="secondary">Pass</uui-tag><div class="cc-meta">All 3 criteria passed for 31 links in fields.</div></uui-table-cell>
+							</uui-table-row>
+						</uui-table>
+					</div>
+					<!-- Replace to here. -->
+				</div>
+
+				<div class="footer">
+					<uui-breadcrumbs>
+						<uui-breadcrumb-item last-item>Home</uui-breadcrumb-item>
+					</uui-breadcrumbs>
+					<div class="actions">
+						<uui-button look="secondary" label="Preview">Preview</uui-button>
+						<uui-button look="secondary" color="positive" label="Save">Save</uui-button>
+						<uui-button look="primary" color="positive" label="Save and publish">Save and publish</uui-button>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+
+</body>
+</html>

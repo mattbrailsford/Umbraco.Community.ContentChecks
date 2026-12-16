@@ -1,0 +1,154 @@
+<!doctype html>
+<!--
+  Wave 1: the existing check settings modal (check-config-editor-modal) for a topic check.
+  General box is unchanged. Criteria with no group go in a "Criteria" box after General; criteria sharing a group
+  alias share a box, headed from the translation file. One toggle per criterion, its fields under it. Built from modal-form.html.
+-->
+<!--
+  Sidebar modal starter for a create/edit form: the panel that slides in from the right for
+  "add new" and "edit in place" flows. Shows: property rows inside a uui-box group, exactly
+  like editor.html's groups — a form's properties always sit inside a box, never loose on the
+  modal background. Width: add class "small" (500px) or "large" (1200px); default is medium
+  (800px). The page behind is only context, keep it minimal. For a modal that chooses from a
+  list instead of creating or editing, use modal-sidebar.html.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Mockup: Check settings, Images topic</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@umbraco-ui/uui@2/dist/themes/light.css">
+	<link rel="stylesheet" href="_mockup.css">
+	<script type="module" src="_mockup.js"></script>
+</head>
+<body class="uui-font uui-text">
+	<header class="app-header">
+		<span class="logo">Umbraco</span>
+		<uui-tab-group class="sections">
+			<uui-tab label="Content">Content</uui-tab>
+			<uui-tab label="Media">Media</uui-tab>
+			<uui-tab label="Settings">Settings</uui-tab>
+			<uui-tab label="Content Checks" active>Content Checks</uui-tab>
+		</uui-tab-group>
+		<div class="apps">
+			<uui-button look="primary" compact label="User"><uui-avatar name="Matt Brailsford"></uui-avatar></uui-button>
+		</div>
+	</header>
+	<div class="section">
+		<nav class="section-sidebar"><h3>Content Checks</h3></nav> <!-- mockup-ok: starter sidebar heading, section name changed -->
+		<main class="section-main"></main>
+	</div>
+
+	<div class="modal-backdrop"></div>
+	<aside class="modal-sidebar">
+		<div class="body-layout">
+			<div class="header">
+				<h3 class="headline">Configure Images</h3>
+			</div>
+
+			<div class="main">
+				<!-- Replace from here: the form's groups and properties. Property rows always sit
+				     inside a uui-box group, never loose on the modal background — same pattern as
+				     editor.html's groups. -->
+				<uui-box class="group" headline="General">
+					<div class="property">
+						<div>
+							<uui-label>Name</uui-label>
+							<div class="description">An optional display title for this check, e.g. "Meta description required". Falls back to the check type&#39;s name when left blank.</div>
+						</div>
+						<div><uui-input label="Name" placeholder="Images" value=""></uui-input></div>
+					</div>
+					<div class="property">
+						<div>
+							<uui-label>Requirement level</uui-label>
+							<div class="description">How important a failing check is. Whether it actually blocks anything is decided separately, by a Guard.</div>
+						</div>
+						<div><uui-select label="Requirement level" placeholder="Mandatory"></uui-select></div>
+					</div>
+					<div class="property">
+						<div>
+							<uui-label>If not evaluated</uui-label>
+							<div class="description">How to treat this check if it could not be evaluated.</div>
+						</div>
+						<div><uui-select label="If not evaluated" placeholder="Fail open (don&#39;t block)"></uui-select></div>
+					</div>
+</uui-box>
+				<uui-box class="group" headline="Criteria">
+					<div class="property">
+						<div>
+							<uui-label>Alt text present</uui-label>
+							<div class="description">Fails when an image has no alt attribute. Decorative images with alt="" pass.</div>
+						</div>
+						<div><uui-toggle label="Alt text present" checked> </uui-toggle></div>
+					</div>
+					<div class="property">
+						<div>
+							<uui-label>Linked image has alt text</uui-label>
+							<div class="description">Fails when an image is the only content of a link and its alt text is empty.</div>
+						</div>
+						<div><uui-toggle label="Linked image has alt text" checked> </uui-toggle></div>
+					</div>
+								</uui-box>
+				<uui-box class="group" headline="Alt text quality">
+					<div class="property">
+						<div>
+							<uui-label>Not a file name</uui-label>
+							<div class="description">Fails when alt text is the file name, such as "hero-banner.jpg".</div>
+						</div>
+						<div><uui-toggle label="Not a file name" checked> </uui-toggle></div>
+					</div>
+					<div class="property">
+						<div>
+							<uui-label>Not placeholder text</uui-label>
+							<div class="description">Warns when alt text is a placeholder word like "image" or "billede", or a camera name like "DSC_1234".</div>
+						</div>
+						<div><uui-toggle label="Not placeholder text" checked> </uui-toggle></div>
+					</div>
+					<div class="property">
+						<div>
+							<uui-label>No &quot;image of&quot; prefix</uui-label>
+							<div class="description">Warns when alt text starts with "image of", "picture of" or "billede af". Screen readers already say it is an image.</div>
+						</div>
+						<div><uui-toggle label="No &quot;image of&quot; prefix" checked> </uui-toggle></div>
+					</div>
+					<div class="property">
+						<div>
+							<uui-label>Length</uui-label>
+							<div class="description">Warns when non-empty alt text is shorter or longer than the limits below.</div>
+						</div>
+						<div><uui-toggle label="Length" checked> </uui-toggle></div>
+					</div>
+					<div class="property">
+						<div>
+							<uui-label>Minimum characters</uui-label>
+							<div class="description">Shorter alt text warns. Use 0 to skip.</div>
+						</div>
+						<div><uui-input type="number" label="Minimum characters" value="10"></uui-input></div>
+					</div>
+					<div class="property">
+						<div>
+							<uui-label>Maximum characters</uui-label>
+							<div class="description">Longer alt text warns. Long descriptions belong in a caption.</div>
+						</div>
+						<div><uui-input type="number" label="Maximum characters" value="150"></uui-input></div>
+					</div>
+					<div class="property">
+						<div>
+							<uui-label>Not repeated</uui-label>
+							<div class="description">Warns when two different images share the same alt text.</div>
+						</div>
+						<div><uui-toggle label="Not repeated"> </uui-toggle></div>
+					</div>
+				</uui-box>
+				<!-- Replace to here. -->
+			</div>
+
+			<div class="footer">
+				<div class="actions">
+					<uui-button label="Cancel">Cancel</uui-button>
+					<uui-button look="primary" color="positive" label="Add">Add</uui-button>
+				</div>
+			</div>
+		</div>
+	</aside>
+</body>
+</html>
