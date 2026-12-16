@@ -160,6 +160,43 @@ public class ContentCheckPhraseListsTests
         }
     }
 
+    public class PhraseSets
+    {
+        // Given a list that has phrases
+        [TestFixture]
+        public class GivenAListWithPhrases
+        {
+            // When it is asked for
+            [Test]
+            public void ContainsMatchesAnyCasing()
+            {
+                using var site = new SiteFolder();
+
+                var phrases = site.Create().Get(GenericLinkText, "en-US");
+
+                Assert.That(phrases.Contains("CLICK HERE"), Is.True);
+                Assert.That(phrases.Contains("Read More"), Is.True);
+            }
+        }
+
+        // Given a list no culture has
+        [TestFixture]
+        public class GivenUnknownList
+        {
+            // When it is asked for
+            [Test]
+            public void EmptySetThatContainsNothing()
+            {
+                using var site = new SiteFolder();
+
+                IReadOnlySet<string> phrases = site.Create().Get("noSuchList", "en-US");
+
+                Assert.That(phrases, Is.Empty);
+                Assert.That(phrases.Contains("click here"), Is.False);
+            }
+        }
+    }
+
     private static ILanguage Language(string isoCode, string? fallback)
         => Mock.Of<ILanguage>(l => l.IsoCode == isoCode && l.FallbackIsoCode == fallback);
 

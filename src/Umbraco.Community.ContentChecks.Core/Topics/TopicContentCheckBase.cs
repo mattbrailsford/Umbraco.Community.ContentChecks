@@ -160,6 +160,17 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
             .Cast<ContentCheckStatus?>()
             .FirstOrDefault();
 
+        if (worst is null && results.Count > 0 && results.All(r => r.Status == ContentCheckStatus.NotEvaluated))
+        {
+            return new ContentCheckResult
+            {
+                Status = ContentCheckStatus.NotEvaluated,
+                Message = results.Select(r => r.Message).FirstOrDefault(m => !string.IsNullOrWhiteSpace(m))
+                    ?? "None of the criteria could be evaluated.",
+                Criteria = results,
+            };
+        }
+
         if (worst is null)
         {
             return new ContentCheckResult
@@ -182,7 +193,8 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
         };
     }
 
-    // Fail > Warn > Pass > NotApplicable; anything else (NotEvaluated) doesn't count towards the topic.
+    // Fail > Warn > Pass > NotApplicable; NotEvaluated doesn't rank, so it only sets the topic's
+    // status when every criterion that ran was NotEvaluated.
     private static int Rank(ContentCheckStatus status) => status switch
     {
         ContentCheckStatus.Fail => 3,

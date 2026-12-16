@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
@@ -19,7 +20,9 @@ internal sealed class ContentCheckPhraseLists : IContentCheckPhraseLists
 
     private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    private readonly Dictionary<string, Dictionary<string, HashSet<string>>> _lists = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly IReadOnlySet<string> _empty = FrozenSet<string>.Empty;
+
+    private readonly Dictionary<string, Dictionary<string, FrozenSet<string>>> _lists = new(StringComparer.OrdinalIgnoreCase);
     private readonly ILanguageService _languageService;
 
     /// <summary>
@@ -50,7 +53,7 @@ internal sealed class ContentCheckPhraseLists : IContentCheckPhraseLists
     }
 
     /// <inheritdoc />
-    public IReadOnlyCollection<string> Get(string listName, string? culture)
+    public IReadOnlySet<string> Get(string listName, string? culture)
     {
         foreach (var candidate in Candidates(culture))
         {
@@ -62,7 +65,7 @@ internal sealed class ContentCheckPhraseLists : IContentCheckPhraseLists
             }
         }
 
-        return [];
+        return _empty;
     }
 
     private static string LanguageOf(string culture)
@@ -73,11 +76,11 @@ internal sealed class ContentCheckPhraseLists : IContentCheckPhraseLists
 
     private static string Normalize(string phrase) => phrase.Trim();
 
-    private static Dictionary<string, HashSet<string>> Combine(
+    private static Dictionary<string, FrozenSet<string>> Combine(
         Dictionary<string, PhraseListFile>? builtIn,
         Dictionary<string, PhraseListFile>? site)
     {
-        var result = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, FrozenSet<string>>(StringComparer.OrdinalIgnoreCase);
         var names = (builtIn?.Keys ?? Enumerable.Empty<string>()).Union(site?.Keys ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
 
         foreach (var name in names)
@@ -102,7 +105,7 @@ internal sealed class ContentCheckPhraseLists : IContentCheckPhraseLists
             }
 
             phrases.Remove(string.Empty);
-            result[name] = phrases;
+            result[name] = phrases.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
         }
 
         return result;

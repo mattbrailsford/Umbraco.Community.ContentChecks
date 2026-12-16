@@ -46,6 +46,48 @@ public class TopicContentCheckBaseTests
             }
         }
 
+        // Given a topic whose criteria all return `NotEvaluated`
+        [TestFixture]
+        public class GivenNothingCouldBeEvaluated
+        {
+            // When the topic runs
+            [Test]
+            public async Task TopicStatusNotEvaluated()
+            {
+                var result = await Run([Result("a", ContentCheckStatus.NotEvaluated), Result("b", ContentCheckStatus.NotEvaluated)]);
+
+                Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.NotEvaluated));
+                Assert.That(result.Message, Is.EqualTo("a message"));
+            }
+
+            // When some criteria are `NotEvaluated` and the rest `Pass`
+            [Test]
+            public async Task MixedWithPassStatusPass()
+            {
+                var result = await Run([Result("a", ContentCheckStatus.NotEvaluated), Result("b", ContentCheckStatus.Pass)]);
+
+                Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+
+            // When some criteria are `NotEvaluated` and one `Fail`s
+            [Test]
+            public async Task MixedWithFailStatusFail()
+            {
+                var result = await Run([Result("a", ContentCheckStatus.NotEvaluated), Result("b", ContentCheckStatus.Fail)]);
+
+                Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+
+            // When some criteria are `NotEvaluated` and the rest `NotApplicable`
+            [Test]
+            public async Task MixedWithNotApplicableStatusNotApplicable()
+            {
+                var result = await Run([Result("a", ContentCheckStatus.NotEvaluated), Result("b", ContentCheckStatus.NotApplicable)]);
+
+                Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+            }
+        }
+
         // AC3. Given a criterion that finds three problem images
         [TestFixture]
         public class GivenOneResultPerCriterion
