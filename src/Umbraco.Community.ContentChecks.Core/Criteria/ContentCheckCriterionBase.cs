@@ -67,6 +67,29 @@ internal abstract class ContentCheckCriterionBase<TItem, TConfig> : IContentChec
         TConfig config,
         ContentCheckCriterionContext context);
 
+    /// <summary>
+    /// Builds a result carrying this criterion's alias and name.
+    /// </summary>
+    /// <param name="status">The status to report.</param>
+    /// <param name="message">The technical message.</param>
+    /// <param name="instruction">What the editor should do.</param>
+    /// <param name="targets">The places the problem is.</param>
+    /// <returns>The result.</returns>
+    protected ContentCheckCriterionResult Result(
+        ContentCheckStatus status,
+        string message,
+        string? instruction = null,
+        IReadOnlyList<ContentCheckTarget>? targets = null)
+        => new()
+        {
+            Alias = Alias,
+            Name = Name,
+            Status = status,
+            Message = message,
+            Instruction = instruction,
+            Targets = targets ?? [],
+        };
+
     /// <inheritdoc />
     IReadOnlyList<ContentCheckCriterionResult> IContentCheckCriterion.Evaluate(
         IReadOnlyList<object> items,

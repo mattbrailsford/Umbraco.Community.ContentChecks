@@ -79,27 +79,4 @@ internal abstract class HeadingCriterionBase<TConfig> : ContentCheckCriterionBas
             $"{found.Count} heading(s): {Describe(config)}",
             Instruction(found.Count),
             found.Select(i => new ContentCheckTarget { Element = i.Element.ToTargetElement() }).ToList());
-
-    /// <summary>
-    /// Builds a result.
-    /// </summary>
-    /// <param name="status">The status to report.</param>
-    /// <param name="message">The technical message.</param>
-    /// <param name="instruction">What the editor should do.</param>
-    /// <param name="targets">The places the problem is.</param>
-    /// <returns>The result.</returns>
-    protected ContentCheckCriterionResult Result(
-        ContentCheckStatus status,
-        string message,
-        string? instruction = null,
-        IReadOnlyList<ContentCheckTarget>? targets = null)
-        => new()
-        {
-            Alias = Alias,
-            Name = Name,
-            Status = status,
-            Message = message,
-            Instruction = instruction,
-            Targets = targets ?? [],
-        };
 }

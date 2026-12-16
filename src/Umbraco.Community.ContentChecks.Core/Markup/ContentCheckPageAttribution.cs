@@ -53,10 +53,10 @@ internal sealed class ContentCheckPageAttribution
         var result = new Dictionary<int, ContentCheckElementAttribution>();
 
         Attribute(ContentCheckAttributionKind.Image, model.Images, e => ContentCheckAttributionIndex.NormalizeImage(e.Node.GetAttributeValue("src", string.Empty)));
-        Attribute(ContentCheckAttributionKind.Link, model.Links, e => ContentCheckAttributionIndex.NormalizeLink(e.Node.GetAttributeValue("href", string.Empty)));
+        Attribute(ContentCheckAttributionKind.Link, model.Links.Concat(model.AnchorsWithoutHref).ToList(), e => ContentCheckAttributionIndex.NormalizeLink(e.Node.GetAttributeValue("href", string.Empty)));
         Attribute(ContentCheckAttributionKind.Heading, model.Headings, e => ContentCheckAttributionIndex.NormalizeHeading(HtmlEntity.DeEntitize(e.Node.InnerText)));
 
-        return new ContentCheckPageAttribution(model.ContentArea is not null, result, model.Images.Concat(model.Links).Concat(model.Headings));
+        return new ContentCheckPageAttribution(model.ContentArea is not null, result, model.Images.Concat(model.Links).Concat(model.AnchorsWithoutHref).Concat(model.Headings));
 
         void Attribute(ContentCheckAttributionKind kind, IReadOnlyList<ContentCheckPageElement> elements, Func<ContentCheckPageElement, string> keyOf)
         {
@@ -76,13 +76,13 @@ internal sealed class ContentCheckPageAttribution
             Match(keyed.Where(k => !result.ContainsKey(k.Element.Position)).ToList());
 
             // Still unmatched: from another page inside the content area, the template anywhere else.
-            // An empty heading has no text to match a field with, so one in the content area stays with
-            // the editor, so that "not-empty" can fail. Other kinds keep the other-page rule.
+            // An empty heading, or a link with no href, has nothing to match a field with, so one in the
+            // content area stays with the editor, so that "not-empty" and "crawlable" can fail. Other kinds keep the other-page rule.
             foreach (var (element, key) in keyed.Where(k => !result.ContainsKey(k.Element.Position)))
             {
                 var origin = !element.InContentArea
                     ? ContentCheckAttributionOrigin.Template
-                    : kind == ContentCheckAttributionKind.Heading && key.Length == 0 ? ContentCheckAttributionOrigin.Field : ContentCheckAttributionOrigin.OtherPage;
+                    : kind is ContentCheckAttributionKind.Heading or ContentCheckAttributionKind.Link && key.Length == 0 ? ContentCheckAttributionOrigin.Field : ContentCheckAttributionOrigin.OtherPage;
                 result[element.Position] = ElementOnly(element, origin);
             }
 

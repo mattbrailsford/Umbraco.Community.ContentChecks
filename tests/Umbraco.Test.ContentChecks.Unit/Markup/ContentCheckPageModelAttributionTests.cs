@@ -362,6 +362,20 @@ public class ContentCheckPageModelAttributionTests
             }
         }
 
+        // An anchor with no href has no address to match a field with
+        [TestFixture]
+        public class GivenAnchorWithoutHrefInTheContentArea
+        {
+            // When the page model is built
+            [Test]
+            public void AttributedToTheEditor()
+            {
+                var (model, attribution) = Attribute("<main><p><a>Open</a></p></main>");
+
+                Assert.That(attribution.Get(model.AnchorsWithoutHref.Single()).Origin, Is.EqualTo(ContentCheckAttributionOrigin.Field));
+            }
+        }
+
         // AC11. Given an article card in `<main>` whose image alt text is missing and matches no field
         [TestFixture]
         public class GivenUnmatchedInTheContentArea

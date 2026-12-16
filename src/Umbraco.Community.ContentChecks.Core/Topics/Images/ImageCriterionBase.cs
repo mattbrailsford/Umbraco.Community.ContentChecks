@@ -64,19 +64,4 @@ internal abstract class ImageCriterionBase<TConfig> : ContentCheckCriterionBase<
     /// <param name="count">How many images have the problem.</param>
     /// <returns>The instruction.</returns>
     protected abstract string Instruction(int count);
-
-    private ContentCheckCriterionResult Result(
-        ContentCheckStatus status,
-        string message,
-        string? instruction = null,
-        IReadOnlyList<ContentCheckTarget>? targets = null)
-        => new()
-        {
-            Alias = Alias,
-            Name = Name,
-            Status = status,
-            Message = message,
-            Instruction = instruction,
-            Targets = targets ?? [],
-        };
 }

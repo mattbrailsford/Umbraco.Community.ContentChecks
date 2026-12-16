@@ -42,21 +42,6 @@ internal sealed class OneH1Criterion : ContentCheckCriterionBase<HeadingItem, On
         return [Result(ContentCheckStatus.Pass, "The page has one main heading.")];
     }
 
-    private ContentCheckCriterionResult Result(
-        ContentCheckStatus status,
-        string message,
-        string? instruction = null,
-        IReadOnlyList<ContentCheckTarget>? targets = null)
-        => new()
-        {
-            Alias = Alias,
-            Name = Name,
-            Status = status,
-            Message = message,
-            Instruction = instruction,
-            Targets = targets ?? [],
-        };
-
     /// <summary>
     /// The settings of <see cref="OneH1Criterion"/>.
     /// </summary>

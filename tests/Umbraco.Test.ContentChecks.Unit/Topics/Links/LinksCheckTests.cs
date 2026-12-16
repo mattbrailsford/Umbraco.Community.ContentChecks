@@ -1,0 +1,355 @@
+using System.Text.Json;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using NUnit.Framework;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Community.ContentChecks.Core.Checks;
+using Umbraco.Community.ContentChecks.Core.Config;
+using Umbraco.Community.ContentChecks.Core.Criteria;
+using Umbraco.Community.ContentChecks.Core.Fields;
+using Umbraco.Community.ContentChecks.Core.Markup;
+using Umbraco.Community.ContentChecks.Core.PhraseLists;
+using Umbraco.Community.ContentChecks.Core.Topics.Links;
+using Umbraco.Community.ContentChecks.Tests.Unit.Markup;
+
+namespace Umbraco.Community.ContentChecks.Tests.Unit.Topics.Links;
+
+// S8: Links
+public class LinksCheckTests
+{
+    public class HappyPath
+    {
+        // AC1. Given `<a href="/pricing/">` with no text, no `aria-label`, no `title` and no image
+        [TestFixture]
+        public class GivenNoText
+        {
+            // When Links runs
+            [Test]
+            public async Task HasTextFail()
+            {
+                var result = await Run("""<a href="/pricing/"></a>""");
+
+                Assert.That(Criterion(result, "has-text").Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+
+            // When the link has an aria-label
+            [Test]
+            public async Task AriaLabelCountsAsText()
+            {
+                var result = await Run("""<a href="/pricing/" aria-label="Pricing"></a>""");
+
+                Assert.That(Criterion(result, "has-text").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // AC2. Given a link whose only child is `<img alt="Pricing">`
+        [TestFixture]
+        public class GivenImageWithAltCountsAsText
+        {
+            // When Links runs
+            [Test]
+            public async Task HasTextPasses()
+            {
+                var result = await Run("""<a href="/pricing/"><img src="/a.jpg" alt="Pricing"></a>""");
+
+                Assert.That(Criterion(result, "has-text").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // AC3. Given link text "læs mere" on a `da-DK` page
+        [TestFixture]
+        public class GivenGenericText
+        {
+            // When Links runs
+            [Test]
+            public async Task NotGenericWarn()
+            {
+                var result = await Run("""<a href="/pricing/">læs mere</a>""", culture: "da-DK");
+
+                Assert.That(Criterion(result, "not-generic").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+        }
+
+        // AC4. Given link text "https://umbraco.com/pricing"
+        [TestFixture]
+        public class GivenBareURL
+        {
+            // When Links runs
+            [Test]
+            public async Task NotGenericWarn()
+            {
+                var result = await Run("""<a href="/pricing/">https://umbraco.com/pricing</a>""");
+
+                Assert.That(Criterion(result, "not-generic").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+        }
+
+        // AC5. Given link text of 16 words and the default maximum of 15
+        [TestFixture]
+        public class GivenTooLong
+        {
+            // When Links runs
+            [Test]
+            public async Task NotTooLongWarn()
+            {
+                var result = await Run($"""<a href="/pricing/">{string.Join(' ', Enumerable.Repeat("word", 16))}</a>""");
+
+                Assert.That(Criterion(result, "not-too-long").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+        }
+
+        // AC6. Given two links with the text "Pricing" and "pricing" going to `/pricing/` and `/plans/`
+        [TestFixture]
+        public class GivenSameTextDifferentPlaces
+        {
+            // When Links runs
+            [Test]
+            public async Task SameTextSamePlaceWarn()
+            {
+                var result = await Run("""<a href="/pricing/">Pricing</a><a href="/plans/">pricing</a>""");
+
+                var criterion = Criterion(result, "same-text-same-place");
+                Assert.That(criterion.Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+
+            // When the same text goes to the same place
+            [Test]
+            public async Task SamePlacePasses()
+            {
+                var result = await Run("""<a href="/pricing/">Pricing</a><a href="/pricing/">Pricing</a>""");
+
+                Assert.That(Criterion(result, "same-text-same-place").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // AC7. Given a link to `/media/x/report.pdf` with text "Annual report"
+        [TestFixture]
+        public class GivenDocumentTypeNotNamed
+        {
+            // When Links runs
+            [Test]
+            public async Task DocumentTypeNamedWarn()
+            {
+                var result = await Run("""<a href="/media/x/report.pdf">Annual report</a>""");
+
+                Assert.That(Criterion(result, "document-type-named").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+
+            // When the text names the type
+            [Test]
+            public async Task NamedTypePasses()
+            {
+                var result = await Run("""<a href="/media/x/report.pdf?v=2">Annual report (PDF)</a>""");
+
+                Assert.That(Criterion(result, "document-type-named").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // AC8. Given `<a href="#">Open</a>`
+        [TestFixture]
+        public class GivenNotCrawlable
+        {
+            // When Links runs
+            [Test]
+            public async Task CrawlableWarn()
+            {
+                var result = await Run("""<a href="#">Open</a>""");
+
+                Assert.That(Criterion(result, "crawlable").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+
+            // When an anchor has no href at all
+            [Test]
+            public async Task AnchorWithoutHrefWarns()
+            {
+                var result = await Run("""<a>Open</a>""");
+
+                Assert.That(Criterion(result, "crawlable").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+
+            // When an anchor has no href, the other criteria ignore it
+            [Test]
+            public async Task AnchorWithoutHrefIsNotJudgedForText()
+            {
+                var result = await Run("""<a>Open</a>""");
+
+                Assert.That(Criterion(result, "has-text").Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+            }
+        }
+    }
+
+    public class SadPath
+    {
+        // AC9. Given `<a href="/x/" aria-label="Read the pricing guide">more</a>`
+        [TestFixture]
+        public class GivenAriaLabelCountsAsText
+        {
+            // When Links runs
+            [Test]
+            public async Task NotGenericPasses()
+            {
+                var result = await Run("""<a href="/x/" aria-label="Read the pricing guide">more</a>""");
+
+                Assert.That(Criterion(result, "not-generic").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // AC10. Given a new Links check and a `target="_blank"` link with no hint
+        [TestFixture]
+        public class GivenNewWindowIsOffByDefault
+        {
+            // When Links runs
+            [Test]
+            public async Task ThereIsNoNewWindowAnnouncedResult()
+            {
+                var result = await Run("""<a href="/x/" target="_blank">Pricing</a>""");
+
+                Assert.That(result.Criteria!.Select(c => c.Alias), Does.Not.Contain("new-window-announced"));
+            }
+        }
+
+        // AC11. Given "New window announced" switched on and a `target="_blank"` link with no "new window" or "nyt vindue" in its text, `aria-label` or `title`
+        [TestFixture]
+        public class GivenNewWindowSwitchedOn
+        {
+            // When Links runs
+            [Test]
+            public async Task NewWindowAnnouncedWarn()
+            {
+                var result = await Run(
+                    """<a href="/x/" target="_blank">Pricing</a>""",
+                    configJson: """{"criteria":{"new-window-announced":{"enabled":true}}}""");
+
+                Assert.That(Criterion(result, "new-window-announced").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+
+            // When the text says so in Danish
+            [Test]
+            public async Task HintInTitlePasses()
+            {
+                var result = await Run(
+                    """<a href="/x/" target="_blank" title="Åbner i nyt vindue">Pricing</a>""",
+                    configJson: """{"criteria":{"new-window-announced":{"enabled":true}}}""");
+
+                Assert.That(Criterion(result, "new-window-announced").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // A page with no links
+        [TestFixture]
+        public class GivenNoLinks
+        {
+            // When Links runs
+            [Test]
+            public async Task EveryCriterionNotApplicable()
+            {
+                var result = await Run("<p>Hello</p>");
+
+                Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+            }
+        }
+    }
+
+    public class Declarations
+    {
+        // The settings group and descriptions
+        [TestFixture]
+        public class GivenCriteriaDeclared
+        {
+            // When the criteria are listed
+            [Test]
+            public void LinkTextGroupsFourCriteria()
+            {
+                var grouped = Criteria().Where(c => c.Group == "linkText").Select(c => c.Alias);
+
+                Assert.That(grouped, Is.EquivalentTo(new[] { "has-text", "not-generic", "not-too-long", "same-text-same-place" }));
+                Assert.That(Criteria().Select(c => c.Description), Has.None.Empty);
+            }
+        }
+    }
+
+    private static ContentCheckCriterionResult Criterion(ContentCheckResult result, string alias)
+        => result.Criteria!.Single(c => c.Alias == alias);
+
+    private static IReadOnlyList<IContentCheckCriterion> Criteria()
+        => new ContentCheckCriterionCollection(() =>
+        [
+            new HasTextCriterion(),
+            new NotGenericCriterion(),
+            new NotTooLongCriterion(),
+            new SameTextSamePlaceCriterion(),
+            new DocumentTypeNamedCriterion(),
+            new NewWindowAnnouncedCriterion(),
+            new CrawlableCriterion(),
+        ]).GetByTopic("links");
+
+    private static async Task<ContentCheckResult> Run(
+        string main,
+        string? configJson = null,
+        string? culture = null,
+        ILogger<LinksCheck>? logger = null)
+    {
+        var html = $"<html><body><main>{main}</main></body></html>";
+        var model = ContentCheckPageModel.Build(Parse(html));
+
+        // Each link in the content area comes from its own link picker, so the editor owns it.
+        var values = model.Links
+            .Where(l => l.InContentArea)
+            .Select(l => new ContentCheckFieldValue
+            {
+                Alias = "link",
+                PropertyEditorAlias = "Umbraco.MultiUrlPicker",
+                Value = $"[{{\"type\":\"external\",\"url\":\"{l.Node.GetAttributeValue("href", string.Empty)}\"}}]",
+            })
+            .ToList();
+        var attribution = ContentCheckPageAttribution.Build(
+            model, ContentCheckAttributionIndex.Build(values, null, _ => null, _ => null), culture, null);
+
+        var context = new ContentCheckMarkupContext
+        {
+            Content = new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page"),
+            Culture = culture,
+            Markup = new ContentCheckMarkupResult { Success = true, Html = html },
+            Document = MarkupTestHelpers.DocumentFor(html),
+            PageModel = new Lazy<Task<ContentCheckPageModel>>(() => Task.FromResult(model)),
+            Attribution = new Lazy<Task<ContentCheckPageAttribution>>(() => Task.FromResult(attribution)),
+        };
+        var config = new ContentCheckConfig
+        {
+            Config = configJson is null ? null : JsonDocument.Parse(configJson).RootElement.Clone(),
+        };
+
+        var check = new LinksCheck(
+            new FakeInfrastructure(),
+            new ContentCheckCriterionCollection(() => Criteria()),
+            PhraseLists(),
+            logger ?? NullLogger<LinksCheck>.Instance);
+
+        return await check.EvaluateAsync(context, config, CancellationToken.None);
+    }
+
+    private static HtmlAgilityPack.HtmlDocument Parse(string html)
+    {
+        var document = new HtmlAgilityPack.HtmlDocument();
+        document.LoadHtml(html);
+        return document;
+    }
+
+    // The built-in lists, read from the embedded files; no site folder exists.
+    private static ContentCheckPhraseLists PhraseLists()
+        => new(
+            Options.Create(new ContentCheckPhraseListOptions { Path = "no-such-folder" }),
+            Mock.Of<IHostEnvironment>(h => h.ContentRootPath == Path.GetTempPath()),
+            Mock.Of<ILanguageService>(),
+            NullLogger<ContentCheckPhraseLists>.Instance);
+
+    private sealed class FakeInfrastructure : IContentCheckInfrastructure
+    {
+        public IContentCheckConfigSchemaBuilder SchemaBuilder { get; } = new ContentCheckConfigSchemaBuilder();
+
+        public IContentCheckConfigResolver ConfigResolver { get; } = new ContentCheckConfigResolver();
+    }
+}

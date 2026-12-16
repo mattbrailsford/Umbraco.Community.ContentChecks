@@ -49,6 +49,12 @@ internal sealed class ContentCheckPageModel
     public IReadOnlyList<ContentCheckPageElement> Links { get; private init; } = [];
 
     /// <summary>
+    /// Gets every <c>a</c> without an <c>href</c> in document order. Kept apart from <see cref="Links"/>
+    /// so what reads links is unchanged; only the Links check judges these.
+    /// </summary>
+    public IReadOnlyList<ContentCheckPageElement> AnchorsWithoutHref { get; private init; } = [];
+
+    /// <summary>
     /// Gets every <c>h1</c> to <c>h6</c> in document order.
     /// </summary>
     public IReadOnlyList<ContentCheckPageElement> Headings { get; private init; } = [];
@@ -71,6 +77,7 @@ internal sealed class ContentCheckPageModel
 
         var images = new List<ContentCheckPageElement>();
         var links = new List<ContentCheckPageElement>();
+        var anchorsWithoutHref = new List<ContentCheckPageElement>();
         var headings = new List<ContentCheckPageElement>();
         var boldParagraphs = new List<ContentCheckPageElement>();
 
@@ -96,6 +103,7 @@ internal sealed class ContentCheckPageModel
                 {
                     "img" => images,
                     "a" when node.Attributes.Contains("href") => links,
+                    "a" => anchorsWithoutHref,
                     var name when _headingTags.Contains(name) => headings,
                     "p" when IsBoldOnly(node) => boldParagraphs,
                     _ => null,
@@ -124,6 +132,7 @@ internal sealed class ContentCheckPageModel
             ContentArea = area,
             Images = images,
             Links = links,
+            AnchorsWithoutHref = anchorsWithoutHref,
             Headings = headings,
             BoldParagraphs = boldParagraphs,
         };
