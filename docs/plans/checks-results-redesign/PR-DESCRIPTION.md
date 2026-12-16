@@ -346,4 +346,4 @@ document-checks-workspace-view
 
 https://claude.ai/code/session_01V2t3cmqMa5BFATHsfo7i5R
 
-<!-- described-at: 7cdd75919431f7b1ebc317e5191d494eb090f869 -->
+<!-- described-at: 62663e24288437e03801e58611fd483aae2a5e30 -->
