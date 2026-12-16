@@ -73,3 +73,6 @@
 - **16-12-2026** target-published skips trashed targets and media (no double report, media has no published state) (feature-build, task T14, agent)
 - **16-12-2026** Plan's IDocumentService does not exist; used IContentService; scheduled publish = Release schedule for run culture or '*' via GetContentSchedulesByKeys (feature-build, task T14, agent)
 - **16-12-2026** Parked Wave1CheckTypesIntegrationTests.cs left parked; new LinkTargetsCheckIntegrationTests.cs written instead (feature-build, task T14, agent)
+- **16-12-2026** Rich Text is judged as visible text: inline tags stripped with nothing, other tags with a space, entities decoded; phrase spaces match any whitespace run (feature-build, task 15, agent)
+- **16-12-2026** Placeholder matching is one case-insensitive whole-word regex per run with a 1s timeout; phrases starting with [ match as typed (feature-build, task 15, agent)
+- **16-12-2026** Parked S5 AC1 page test moved whole (single test), no split; shared element-type lookup now Fields/ContentCheckElementTypeLookup.cs used by attribution builder, Link targets and Placeholder text (feature-build, task 15, agent)

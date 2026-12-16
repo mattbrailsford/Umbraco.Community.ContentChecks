@@ -66,7 +66,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S10 specs green; an integration test covers a deleted and a trashed target on SQLite.
   depends-on: T3, T4, T6, T7. parallel-group: B
 
-- [ ] **T15** - story: S11 (all). `Topics/PlaceholderText/`: `PlaceholderTextCheck` (alias `placeholder-text`, Free, property), `TextItem` from Text String, Textarea and Rich Text values (Rich Text as text), one criterion `no-placeholder`, whole-word matching except `[insert`.
+- [x] **T15** - story: S11 (all). `Topics/PlaceholderText/`: `PlaceholderTextCheck` (alias `placeholder-text`, Free, property), `TextItem` from Text String, Textarea and Rich Text values (Rich Text as text), one criterion `no-placeholder`, whole-word matching except `[insert`.
   Acceptance: S11 specs green.
   depends-on: T3, T4, T5, T6. parallel-group: B
 
