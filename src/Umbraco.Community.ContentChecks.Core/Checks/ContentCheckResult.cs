@@ -53,4 +53,10 @@ public sealed class ContentCheckResult
     /// Where on the snapshot this result applies. <c>null</c> or empty means the whole item.
     /// </summary>
     public IReadOnlyList<ContentCheckTarget>? Targets { get; init; }
+
+    /// <summary>
+    /// One result per criterion, for topic checks. <c>null</c> for every other check. Stored as
+    /// part of the result JSON; results saved before it existed load with <c>null</c>.
+    /// </summary>
+    public IReadOnlyList<ContentCheckCriterionResult>? Criteria { get; init; }
 }
