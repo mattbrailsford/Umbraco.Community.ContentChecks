@@ -63,6 +63,37 @@ public class ContentCheckPageModelAttributionTests
     private static bool AnyInContentArea(ContentCheckPageModel model)
         => model.Links.Concat(model.Headings).Concat(model.Images).Any(e => e.InContentArea);
 
+    public class EmptyKeys
+    {
+        // Given an empty heading in the content area, which can never match a field
+        [TestFixture]
+        public class GivenEmptyHeading
+        {
+            // When the page is attributed
+            [Test]
+            public void StaysWithTheEditor()
+            {
+                var (model, attribution) = Attribute("<main><h2>&nbsp;</h2></main>");
+
+                Assert.That(attribution.Get(model.Headings.Single()).Origin, Is.EqualTo(ContentCheckAttributionOrigin.Field));
+            }
+        }
+
+        // Given an image with no src in the content area
+        [TestFixture]
+        public class GivenImageWithoutSrc
+        {
+            // When the page is attributed
+            [Test]
+            public void KeepsTheOtherPageRule()
+            {
+                var (model, attribution) = Attribute("<main><img alt=\"x\"></main>");
+
+                Assert.That(attribution.Get(model.Images.Single()).Origin, Is.EqualTo(ContentCheckAttributionOrigin.OtherPage));
+            }
+        }
+    }
+
     public class HappyPath
     {
         // AC1. Given a page with a `<main>` element

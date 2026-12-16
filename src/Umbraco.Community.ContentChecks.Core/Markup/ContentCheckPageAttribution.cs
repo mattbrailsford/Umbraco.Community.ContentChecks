@@ -76,11 +76,14 @@ internal sealed class ContentCheckPageAttribution
             Match(keyed.Where(k => !result.ContainsKey(k.Element.Position)).ToList());
 
             // Still unmatched: from another page inside the content area, the template anywhere else.
-            foreach (var (element, _) in keyed.Where(k => !result.ContainsKey(k.Element.Position)))
+            // An empty heading has no text to match a field with, so one in the content area stays with
+            // the editor, so that "not-empty" can fail. Other kinds keep the other-page rule.
+            foreach (var (element, key) in keyed.Where(k => !result.ContainsKey(k.Element.Position)))
             {
-                result[element.Position] = ElementOnly(
-                    element,
-                    element.InContentArea ? ContentCheckAttributionOrigin.OtherPage : ContentCheckAttributionOrigin.Template);
+                var origin = !element.InContentArea
+                    ? ContentCheckAttributionOrigin.Template
+                    : kind == ContentCheckAttributionKind.Heading && key.Length == 0 ? ContentCheckAttributionOrigin.Field : ContentCheckAttributionOrigin.OtherPage;
+                result[element.Position] = ElementOnly(element, origin);
             }
 
             void Match(List<(ContentCheckPageElement Element, string Key)> pass)

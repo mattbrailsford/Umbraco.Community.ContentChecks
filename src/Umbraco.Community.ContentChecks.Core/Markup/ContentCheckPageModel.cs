@@ -54,6 +54,12 @@ internal sealed class ContentCheckPageModel
     public IReadOnlyList<ContentCheckPageElement> Headings { get; private init; } = [];
 
     /// <summary>
+    /// Gets every <c>p</c> whose only content is one <c>strong</c> or <c>b</c> element, in document
+    /// order: a bold line standing in for a heading.
+    /// </summary>
+    public IReadOnlyList<ContentCheckPageElement> BoldParagraphs { get; private init; } = [];
+
+    /// <summary>
     /// Builds the model from a parsed document.
     /// </summary>
     /// <param name="document">The parsed page.</param>
@@ -66,6 +72,7 @@ internal sealed class ContentCheckPageModel
         var images = new List<ContentCheckPageElement>();
         var links = new List<ContentCheckPageElement>();
         var headings = new List<ContentCheckPageElement>();
+        var boldParagraphs = new List<ContentCheckPageElement>();
 
         var position = 0;
         var stack = new Stack<(HtmlNode Node, bool InArea, bool Excluded)>();
@@ -90,6 +97,7 @@ internal sealed class ContentCheckPageModel
                     "img" => images,
                     "a" when node.Attributes.Contains("href") => links,
                     var name when _headingTags.Contains(name) => headings,
+                    "p" when IsBoldOnly(node) => boldParagraphs,
                     _ => null,
                 };
 
@@ -117,7 +125,25 @@ internal sealed class ContentCheckPageModel
             Images = images,
             Links = links,
             Headings = headings,
+            BoldParagraphs = boldParagraphs,
         };
+    }
+
+    private static bool IsBoldOnly(HtmlNode paragraph)
+    {
+        var content = paragraph.ChildNodes
+            .Where(n => n.NodeType switch
+            {
+                HtmlNodeType.Comment => false,
+                HtmlNodeType.Text => !string.IsNullOrWhiteSpace(HtmlEntity.DeEntitize(n.InnerText)),
+                _ => true,
+            })
+            .ToList();
+
+        return content.Count == 1
+            && content[0].NodeType == HtmlNodeType.Element
+            && (content[0].Name.Equals("strong", StringComparison.OrdinalIgnoreCase)
+                || content[0].Name.Equals("b", StringComparison.OrdinalIgnoreCase));
     }
 
     private static HtmlNode? FindContentArea(HtmlNode root)
