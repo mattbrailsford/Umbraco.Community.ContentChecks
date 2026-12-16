@@ -74,7 +74,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S13 AC5 spec green; the solution builds with no references to the old types.
   depends-on: T10, T11
 
-- [ ] **T17** - **wire: topics, criteria and phrase lists into `AddContentChecks`.** story: S13 (AC1), S3 (AC6). Register the six topics, every built-in criterion, the phrase list service and its options in `Configuration/ContentChecksBuilderExtensions.cs`.
+- [x] **T17** - **wire: topics, criteria and phrase lists into `AddContentChecks`.** story: S13 (AC1), S3 (AC6). Register the six topics, every built-in criterion, the phrase list service and its options in `Configuration/ContentChecksBuilderExtensions.cs`.
   Acceptance: on the running demo site, the check type list endpoint returns the six topics and not the two deleted checks; the Images schema endpoint returns the grouped fields from T4.
   depends-on: T5, T10, T11, T12, T13, T14, T15, T16
 

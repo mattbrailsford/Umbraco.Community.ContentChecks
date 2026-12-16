@@ -78,3 +78,5 @@
 - **16-12-2026** Parked S5 AC1 page test moved whole (single test), no split; shared element-type lookup now Fields/ContentCheckElementTypeLookup.cs used by attribution builder, Link targets and Placeholder text (feature-build, task 15, agent)
 - **16-12-2026** T16: split parked Wave1CheckTypesIntegrationTests.cs; only the AC5 spec moved back as a real test, AC1/AC2 stay parked for T17 (feature-build, task T16, agent)
 - **16-12-2026** T16: docs/overview.md, ootb-check-suite.md and markup-checks-exploration.md still describe the deleted checks; left as design docs (feature-build, task T16, agent)
+- **16-12-2026** Moved S13 AC1 and AC2 from the parked spec file into the repo's Wave1CheckTypesIntegrationTests.cs and deleted the parked copy; S3 AC6 was already covered by T5's PhraseLists test, nothing to move (feature-build, task 17, agent)
+- **16-12-2026** Explicit Add<T>() for 6 checks and 31 criteria kept as a safety net: attribute discovery already finds the internal classes, and the CMS lazy collection builder de-duplicates (feature-build, task 17, agent)
