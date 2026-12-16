@@ -3,8 +3,7 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 /// <summary>
 /// How important a failing check is — set on the check in its policy. Distinct from
 /// <see cref="ContentCheckResponse"/>, which decides what actually happens when a check at this
-/// level fails; that decision belongs to a Guard, not the check itself. See
-/// docs/guard-spec.md.
+/// level fails; that decision belongs to a Guard, not the check itself.
 /// </summary>
 public enum RequirementLevel
 {

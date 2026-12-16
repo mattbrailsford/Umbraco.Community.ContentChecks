@@ -1,0 +1,14 @@
+@inherits UmbracoViewPage<Umbraco.Cms.Core.Models.Blocks.BlockListItem>
+@{
+    var content = Model.Content;
+    var quote = content.GetProperty("quote")?.GetValue() as string;
+    var author = content.GetProperty("author")?.GetValue() as string;
+    var role = content.GetProperty("role")?.GetValue() as string;
+}
+<blockquote class="testimonial">
+    <p>@quote</p>
+    @if (!string.IsNullOrWhiteSpace(author))
+    {
+        <footer>@author@(string.IsNullOrWhiteSpace(role) ? "" : ", " + role)</footer>
+    }
+</blockquote>

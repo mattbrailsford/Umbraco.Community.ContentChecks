@@ -13,7 +13,7 @@ import { CONTENT_CHECKS_GUARD_MENU_ALIAS } from "../../section/constants.js";
  * controller host, and `UmbSectionUserPermissionCondition` registers its observer under a
  * module-level `Symbol()` alias -- a second instance of the *same* condition type on that host
  * collides with and silently kills the first one's observation. One condition per manifest, always.
- * Per docs/guard-spec.md: enforcement is a site-configuration concern, not a
+ * Enforcement is a site-configuration concern, not a
  * content-editing one, so it's reachable only by a user who also has Umbraco's Settings section.
  */
 const settingsGatedConditions = [{ alias: "Umb.Condition.SectionUserPermission", match: UMB_SETTINGS_SECTION_ALIAS }];

@@ -39,4 +39,29 @@ internal sealed class InMemoryContentCheckResultRepository : IContentCheckResult
 
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public Task DeleteByCultureAsync(string culture, CancellationToken cancellationToken = default)
+    {
+        foreach (var contentKey in _resultsByContentKey.Keys)
+        {
+            _resultsByContentKey.AddOrUpdate(
+                contentKey,
+                _ => [],
+                (_, existing) => existing.Where(r => r.Culture != culture).ToList());
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task DeleteByContentKeysAsync(IReadOnlyCollection<Guid> contentKeys, CancellationToken cancellationToken = default)
+    {
+        foreach (var contentKey in contentKeys)
+        {
+            _resultsByContentKey.TryRemove(contentKey, out _);
+        }
+
+        return Task.CompletedTask;
+    }
 }

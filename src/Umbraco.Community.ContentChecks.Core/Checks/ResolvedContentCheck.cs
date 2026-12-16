@@ -38,7 +38,7 @@ public sealed class ResolvedContentCheck
 
     /// <summary>
     /// How a <see cref="ContentCheckStatus.NotEvaluated"/> result from this check should be treated
-    /// by a gate — see docs/guard-spec.md. Carried through to <see cref="ContentCheckReportEntry"/>
+    /// by a gate. Carried through to <see cref="ContentCheckReportEntry"/>
     /// so it's still available once a run's report is stored, not resolved again at gate time.
     /// </summary>
     public Policies.ContentCheckNotEvaluatedPolicy NotEvaluatedPolicy { get; init; } = Policies.ContentCheckNotEvaluatedPolicy.FailOpen;

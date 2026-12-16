@@ -24,6 +24,61 @@ Check policies are editor-authored, so the UI is the product, not a wrapper arou
 ## Management API (`Umbraco.Community.ContentChecks.Web`)
 
 - [x] **Run checks for one or more content items** — not a single blocking call. `POST /evaluation` takes `{ ContentKeys: Guid[] }` (a single key is just the N=1 case, not a separate endpoint) and returns a run id immediately; joining that run's group on `ContentCheckRunHub` (a SignalR hub) and `GET /evaluation/{runId}` (plain poll, fallback) surface progress and each item's `ContentCheckAggregateReport` as it finishes. See "Live-run mechanism" below for the full design and why.
+- [x] **Check summary for one content item** — the editor-facing answer to "what should I fix on this page?", built from the document's live checks and its last stored results. Base path `/umbraco/content-checks/management/api/v1`.
+
+  **`GET /check-summary/{contentKey}?culture=&segment=`**. `culture` and `segment` are optional and passed to both resolution and the stored-result lookup, so a variant gets its own summary.
+
+  - **200** `CheckSummaryResponseModel`
+  - **401** not signed in
+  - **403** the user has no Browse permission on this document. It comes from the authorization policy, so OpenAPI doesn't list it.
+  - **404** no such document, for every caller who gets past sign-in (an unknown key passes the Browse policy and the action returns 404)
+
+  **Who can call it:** a backoffice user with **Browse on that document**. Content Checks section access is not needed and does not replace Browse. Admins pass through their group's Browse permission, the same check the CMS's document endpoints use (no bypass). This is the only endpoint where Browse is the sole rule.
+
+  ```text
+  CheckSummaryResponseModel          # every field is always sent; nullable ones may be null
+    state: "NoChecks" | "NeverChecked" | "Checked"
+    checkedAtUtc: datetime | null    # latest live-matched result; null unless Checked
+    isStale: bool                    # saved document changed since that result ran
+    mustFix: CheckSummaryItem[]      # failures of Mandatory checks
+    suggestions: CheckSummaryItem[]  # Warn, plus failures of Recommended/Optional; most important first
+    passedCount: int                 # Pass + NotApplicable
+    notEvaluatedCount: int           # errored or dependency failed; never listed as rows
+    skippedCount: int                # skipped because a blocking check failed; run once must-fix is fixed
+    blocksPublish: bool              # fail-closed check, no usable result, guard resolves Block for this user
+    totalCount: int                  # live-matched stored results, not rows
+
+  CheckSummaryItem
+    key: string                      # row identity; today the check's key
+    checkKey: guid
+    checkTypeAlias: string
+    instruction: string              # never empty
+    guidance: string | null          # merged rows keep it only when every place shares it
+    where: string[]                  # names: tab, then block property + block name per step, then field (not inside a block). A merged row keeps only the names its places share
+    places: CheckSummaryPlace[]      # empty when isWholePage
+    isWholePage: bool                # the result names no property
+
+  CheckSummaryPlace
+    propertyAlias: string
+    culture: string | null
+    tabAlias: string | null          # tab of the top-level property
+    path: CheckSummaryPathStep[]     # outermost block first; empty for a top-level property
+    advice: string | null            # per-place line when the row is expanded
+
+  CheckSummaryPathStep
+    propertyAlias: string            # the block property
+    elementKey: guid                 # the block's element
+    labelTemplate: string | null
+    fallbackLabel: string
+  ```
+
+  - `NoChecks`: no policy resolves a check. Counts are 0, lists are empty, `blocksPublish` is false.
+  - `NeverChecked`: checks resolve but none has a stored result that still matches a live check. Lists are empty, counts are 0, `checkedAtUtc` is null, but `blocksPublish` can still be true.
+  - `Checked`: the rest. A stored result whose check no longer resolves is dropped. The live requirement level is used, not the stored one, so a policy edit shows without a re-run.
+- [x] **Browse permission on runs** — starting a run and watching it now also accept a user with **Browse on the one document being checked**, so an editor without Content Checks section access can run checks from the content app. The rule is in `ContentChecksRunAccess`: section access passes for any run; otherwise the run must be over **exactly one** content key and the user needs Browse on it.
+  - `POST /evaluation`: the controller checks this in the action (no section policy on the class). Fails with **403** when neither holds. A run over two or more keys needs section access. Empty list and more than 50 keys stay **400**.
+  - `ContentCheckRunHub.JoinRun(runId)`: the same rule applies to the run's keys. A run the tracker doesn't know (or has lost) needs section access. A refused caller gets a `HubException("Forbidden")`.
+  - **Everything else stays on section access**, including `GET /evaluation/{runId}` (the polling fallback), so a Browse-only user has no polling fallback and can only follow a run through the hub.
 - [x] List/CRUD check policies and their checks (see [Policy Resolution](policy-resolution-spec.md)).
 - [x] List registered check *types* with their config schema (`GetConfigSchema()` — see [Core Contract](core-contract-spec.md)) — the UI renders every check's config form from this, no per-type frontend code.
 - [x] **Applicable Checks for a content item** — not the schema-level Effective Checks service. Returns `IContentCheckResolutionService.ResolveAsync`'s own output ([Policy Resolution](policy-resolution-spec.md) §7): every target for this real item, each with its `PolicyMatches` (policy, provenance, checks), before anything has run. This is what the per-item panel renders as pending rows; running (above) fills them in. **No dedicated Effective Checks (schema-level, type-only) endpoint in v1** — see §7's reasoning: it answers a different, genuinely useful question, but not one this UI needs answered for v1, and the underlying Core service stays built and tested either way.
@@ -56,7 +111,7 @@ Prompted directly: policies should be organized in a tree, with folders an edito
 - **Concurrency is bounded across items, deliberately, not left to fall out of a loop.** Each item's own evaluation can already fire up to 4 concurrent AI-judged checks internally ([Core Contract](core-contract-spec.md) §4's existing runner cap, unchanged). Running every item in a list fully in parallel on top of that multiplies unpredictably — 5 items in flight at once could mean 20 concurrent AI calls nobody decided on. So items within one run execute with their own small, separate concurrency cap (starting at 2–3 concurrent items), the same bounded-concurrency pattern the runner already uses for AI checks, applied one layer up. This is an approximate ceiling (item-cap × per-item-cap), not an exact one — an exact whole-run cap would mean sharing one limiter across every item's internal check execution, reaching into Phase 1's already-finalized runner internals. Left for a targeted fix later if real usage shows the approximate version isn't tight enough, not solved speculatively now.
 - The queued work calls `IContentCheckEvaluationService.EvaluateAsync(..., progress: ...)` ([Policy Resolution](policy-resolution-spec.md) §6) once per item, within that concurrency bound — the same entry point Automate calls in-process for a single item, just with a progress callback Automate never has to pass.
 - `ContentCheckRunHub` (mapped to `/umbraco/content-checks/run-hub`) — a client joins a run's own group via its `JoinRun(runId)` hub method, then `IContentCheckRunNotifier` (backed by `IHubContext<ContentCheckRunHub>`) pushes a `progress` event into that group every time any target (in any item) finishes, and a `complete` event once every item is done. `JoinRun` also immediately replays whatever's already known about the run to the joining client alone, so a client that connects after some (or all) items have already finished — a fast run, or a slow page load — still sees their state, not just what happens from the moment it joins. A single-item run is just the N=1 case of this same mechanism.
-- `GET /evaluation/{runId}` stays too — a plain "current state right now" read of the same tracker, free once it exists, and a fallback for a client that can't get a hub connection to succeed at all (some proxies still block WebSocket upgrades).
+- `GET /evaluation/{runId}` stays too — a plain "current state right now" read of the same tracker, free once it exists, and a fallback for a client that can't get a hub connection to succeed at all (some proxies still block WebSocket upgrades). It needs Content Checks section access (see "Browse permission on runs").
 
 **Deliberately out of scope here: discovering items automatically from a branch or the whole site.** That's a different problem (paged descendant walking, a much larger and open-ended item count) from "the caller already knows which items it wants checked," and it isn't on the AI-generation loop's critical path — Draft Sets are small, bounded sets of known items, not branches to search. See Backtest and the Run-all endpoint below for where that lands instead: later, as a discovery step layered on top of this same run mechanism, not a reason to rebuild it.
 

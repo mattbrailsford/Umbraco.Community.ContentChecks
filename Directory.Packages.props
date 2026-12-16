@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Umbraco CMS — this line (v18/dev) tracks the v18 major only. v17 is maintained
-         independently on v17/dev; see docs/overview.md §1 for the branch model. -->
+         independently on v17/dev (one branch per CMS major). -->
     <PackageVersion Include="Umbraco.Cms" Version="[18.3.1,18.999.999)" />
     <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[18.3.1,18.999.999)" />
     <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[18.3.1,18.999.999)" />
@@ -20,7 +20,7 @@
          pinned explicitly since Core's own ImageAltTextCheck now parses HTML directly with it. -->
     <PackageVersion Include="HtmlAgilityPack" Version="1.13.0" />
     <!-- Umbraco.AI — normal NuGet dependency of the .AI bridge project only, version range
-         matching the same v18 line, per docs/ai-integration-spec.md. Never referenced from Core.
+         matching the same v18 line. Never referenced from Core.
          Floor 18.9.0: earlier versions pull in SixLabors.ImageSharp 3.1.x, which has known vulnerabilities. -->
     <PackageVersion Include="Umbraco.AI.Core" Version="[18.9.0,18.999.999)" />
     <!-- Test -->

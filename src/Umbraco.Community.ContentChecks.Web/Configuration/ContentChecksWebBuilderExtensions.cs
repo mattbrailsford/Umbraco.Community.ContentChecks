@@ -15,6 +15,7 @@ using Umbraco.Community.ContentChecks.Core;
 using Umbraco.Community.ContentChecks.Web;
 using Umbraco.Community.ContentChecks.Web.Api.Common.Configuration;
 using Umbraco.Community.ContentChecks.Web.Api.Management.ApplicableChecks.Mapping;
+using Umbraco.Community.ContentChecks.Web.Api.Management.CheckSummary.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.CheckTypes.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Folders.Mapping;
@@ -22,6 +23,7 @@ using Umbraco.Community.ContentChecks.Web.Api.Management.Guards.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Policies.Mapping;
 using Umbraco.Community.ContentChecks.Web.Authorization;
 using Umbraco.Community.ContentChecks.Web.Runs;
+using Umbraco.Community.ContentChecks.Web.Summary;
 using Umbraco.Community.ContentChecks.Web.Triggers;
 
 namespace Umbraco.Community.ContentChecks.Extensions;
@@ -63,12 +65,18 @@ public static class ContentChecksWebBuilderExtensions
         // so this package registers its own requirement/handler of the same shape instead.
         builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksSectionAccessHandler>();
         builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksSettingsSectionAccessHandler>();
+        builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksDocumentBrowseHandler>();
+        builder.Services.AddSingleton<IAuthorizationHandler, ContentChecksDocumentUpdateHandler>();
         builder.Services.AddAuthorization(o =>
         {
             o.AddPolicy(ContentChecksAuthorizationPolicies.SectionAccessContentChecks, policy =>
                 policy.Requirements.Add(new ContentChecksSectionAccessRequirement()));
             o.AddPolicy(ContentChecksAuthorizationPolicies.SectionAccessSettings, policy =>
                 policy.Requirements.Add(new ContentChecksSettingsSectionAccessRequirement()));
+            o.AddPolicy(ContentChecksAuthorizationPolicies.DocumentBrowse, policy =>
+                policy.Requirements.Add(new ContentChecksDocumentBrowseRequirement()));
+            o.AddPolicy(ContentChecksAuthorizationPolicies.DocumentUpdate, policy =>
+                policy.Requirements.Add(new ContentChecksDocumentUpdateRequirement()));
         });
 
         // The live-run mechanism: a singleton tracker holding run state, a singleton queue
@@ -78,6 +86,7 @@ public static class ContentChecksWebBuilderExtensions
         builder.Services.AddSingleton<IContentCheckRunTracker, ContentCheckRunTracker>();
         builder.Services.AddSingleton<IContentCheckRunQueue, ContentCheckRunQueue>();
         builder.Services.AddSingleton<IContentCheckRunNotifier, ContentCheckRunNotifier>();
+        builder.Services.AddScoped<ContentCheckItemEvaluator>();
         builder.Services.AddHostedService<ContentCheckRunBackgroundService>();
 
         // SignalR's hub protocol has its own JSON serializer, entirely separate from the named
@@ -100,9 +109,13 @@ public static class ContentChecksWebBuilderExtensions
 
         // The publish gate: cancels a publish when the content's last stored report blocks the
         // current user. Needs IHttpContextAccessor to tell an interactive publish (blockable) apart
-        // from a scheduled/background one (never blocked) -- see docs/triggers-spec.md.
+        // from a scheduled/background one (never blocked).
         builder.Services.AddHttpContextAccessor();
         builder.AddNotificationAsyncHandler<ContentPublishingNotification, ContentPublishingGateHandler>();
+
+        // The check summary a page's results screen reads: one place that turns live checks and stored
+        // results into Must fix / Suggestions / counts.
+        builder.Services.AddSingleton<IContentCheckSummaryBuilder, ContentCheckSummaryBuilder>();
 
         builder.WithCollectionBuilder<MapDefinitionCollectionBuilder>()
             .Add<PolicyMapDefinition>()
@@ -110,7 +123,8 @@ public static class ContentChecksWebBuilderExtensions
             .Add<ApplicableChecksMapDefinition>()
             .Add<EvaluationMapDefinition>()
             .Add<CheckTypesMapDefinition>()
-            .Add<GuardMapDefinition>();
+            .Add<GuardMapDefinition>()
+            .Add<CheckSummaryMapDefinition>();
 
         return builder;
     }

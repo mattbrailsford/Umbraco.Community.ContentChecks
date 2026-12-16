@@ -2,8 +2,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 
 /// <summary>
 /// CRUD and lookup for <see cref="Guard"/>. Flat list — no folders, unlike
-/// <see cref="IContentCheckPolicyService"/>'s policy/folder tree. See
-/// docs/guard-spec.md.
+/// <see cref="IContentCheckPolicyService"/>'s policy/folder tree.
 /// </summary>
 public interface IGuardService
 {

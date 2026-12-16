@@ -22,9 +22,15 @@ public class RequiredPropertyCheckConfig
 /// value. Exercises <see cref="ContentCheckStatus.NotApplicable"/> (via <see cref="IContentCheckSnapshot.HasProperty"/>),
 /// <see cref="ContentCheckStatus.Fail"/>/<see cref="ContentCheckStatus.Pass"/>, and <see cref="ContentCheckTarget"/>.
 /// </summary>
-[ContentCheck("required-property", "Required property")]
+[ContentCheck(CheckAlias, "Required property")]
 public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPropertyCheckConfig>
 {
+    /// <summary>
+    /// The alias of this check type. The Checks view finishes this check's "Add ..." instruction with
+    /// where the field is, so it needs to know which rows are this check's.
+    /// </summary>
+    internal const string CheckAlias = "required-property";
+
     /// <inheritdoc />
     public override string Description => "Fails when a given property has no value.";
 
@@ -36,6 +42,11 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
         : base(infrastructure)
     {
     }
+
+    /// <inheritdoc />
+    protected override string? DescribeDefaultInstruction(
+        RequiredPropertyCheckConfig config, Func<string, string?> getPropertyName)
+        => string.IsNullOrEmpty(config.PropertyAlias) ? null : AddInstruction(PropertyName(config.PropertyAlias, getPropertyName));
 
     /// <inheritdoc />
     protected override Task<ContentCheckResult> EvaluateAsync(
@@ -76,6 +87,7 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
             {
                 Status = ContentCheckStatus.Fail,
                 Message = $"'{config.PropertyAlias}' has no value.",
+                Instruction = AddInstruction(PropertyName(config.PropertyAlias, context.Content.GetPropertyName)),
                 Targets = [target],
             }
             : new ContentCheckResult
@@ -84,5 +96,27 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
                 Message = $"'{config.PropertyAlias}' has a value.",
                 Targets = [target],
             });
+    }
+
+    /// <summary>
+    /// The one wording of this check's instruction, so the listed default and the run-time one
+    /// read the same.
+    /// </summary>
+    private static string AddInstruction(string propertyName) => $"Add {EnglishWording.WithArticle(propertyName)}";
+
+    /// <summary>
+    /// Words an alias the way a display name reads: "metaDescription" becomes "meta description".
+    /// </summary>
+    private static string FromAlias(string alias)
+        => System.Text.RegularExpressions.Regex.Replace(alias, "(?<=[a-z0-9])(?=[A-Z])", " ");
+
+    /// <summary>
+    /// The property's display name for use mid-sentence ("Meta description" becomes "meta description"),
+    /// or the alias worded the same way when no display name is known.
+    /// </summary>
+    private static string PropertyName(string alias, Func<string, string?> getPropertyName)
+    {
+        var name = getPropertyName(alias);
+        return EnglishWording.MidSentence(string.IsNullOrWhiteSpace(name) ? FromAlias(alias) : name);
     }
 }

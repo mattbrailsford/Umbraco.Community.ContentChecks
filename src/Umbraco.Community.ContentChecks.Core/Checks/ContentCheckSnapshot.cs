@@ -1,5 +1,6 @@
 using System.Globalization;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Extensions;
 
 namespace Umbraco.Community.ContentChecks.Core.Checks;
 
@@ -10,6 +11,13 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 /// </summary>
 public sealed class ContentCheckSnapshot : IContentCheckSnapshot
 {
+    /// <summary>
+    /// Prefix on every stored content stamp. Bump it when a rule change means results stored under
+    /// the old rules may be wrong, so they read as stale and re-evaluate (v2: culture/segment
+    /// narrowed by property variance).
+    /// </summary>
+    internal const string RuleVersion = "v2:";
+
     private readonly IContent _content;
 
     /// <summary>
@@ -37,12 +45,25 @@ public sealed class ContentCheckSnapshot : IContentCheckSnapshot
     /// in the version id would force a needless re-evaluation of unchanged content every time a
     /// draft is published.
     /// </remarks>
-    public string? ContentStamp => _content.UpdateDate.Ticks.ToString(CultureInfo.InvariantCulture);
+    public string? ContentStamp => RuleVersion + _content.UpdateDate.Ticks.ToString(CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
     public bool HasProperty(string alias) => _content.HasProperty(alias);
 
     /// <inheritdoc />
+    public string? GetPropertyName(string alias)
+        => _content.Properties.TryGetValue(alias, out var property) ? property.PropertyType.Name : null;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Reads with the culture only when the property varies by culture, and with the segment only
+    /// when it varies by segment. Reading an invariant property with a culture returns null.
+    /// </remarks>
     public TValue? GetValue<TValue>(string alias, string? culture = null, string? segment = null)
-        => _content.GetValue<TValue>(alias, culture, segment);
+        => _content.Properties.TryGetValue(alias, out var property)
+            ? _content.GetValue<TValue>(
+                alias,
+                property.PropertyType.VariesByCulture() ? culture : null,
+                property.PropertyType.VariesBySegment() ? segment : null)
+            : _content.GetValue<TValue>(alias, culture, segment);
 }

@@ -28,7 +28,7 @@ public class ImageAltTextCheckConfig
 /// <summary>
 /// The first real <see cref="IMarkupContentCheck"/> (<c>Metered</c> + <c>Deterministic</c>):
 /// fails when the rendered page has an <c>&lt;img&gt;</c> with no <c>alt</c> attribute at all.
-/// Proves the markup contract end to end (docs/markup-checks-exploration.md) -- nothing else in
+/// Proves the markup contract end to end -- nothing else in
 /// this repo implements <see cref="IMarkupContentCheck"/> yet.
 /// </summary>
 /// <remarks>
@@ -50,6 +50,10 @@ public sealed class ImageAltTextCheck : MarkupContentCheckBase<ImageAltTextCheck
         : base(infrastructure)
     {
     }
+
+    /// <inheritdoc />
+    protected override string? DescribeDefaultInstruction(ImageAltTextCheckConfig config)
+        => "Give each image a description for people who can't see it";
 
     /// <inheritdoc />
     protected override async Task<ContentCheckResult> EvaluateAsync(
@@ -98,6 +102,9 @@ public sealed class ImageAltTextCheck : MarkupContentCheckBase<ImageAltTextCheck
         {
             Status = ContentCheckStatus.Fail,
             Message = $"{offendingSources.Count} of {images.Count} image(s) are missing alt text: {listed}{suffix}.",
+            Instruction = offendingSources.Count == 1
+                ? "Give 1 image a description for people who can't see it"
+                : $"Give {offendingSources.Count} images a description for people who can't see them",
             Targets = [target],
         };
     }

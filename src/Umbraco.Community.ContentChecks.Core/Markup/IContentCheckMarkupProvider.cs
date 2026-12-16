@@ -1,8 +1,7 @@
 namespace Umbraco.Community.ContentChecks.Core.Markup;
 
 /// <summary>
-/// Fetches a content item's rendered markup for a markup check to evaluate, per
-/// docs/markup-checks-exploration.md §9. A single, DI-replaceable service (§9.1) -- most sites
+/// Fetches a content item's rendered markup for a markup check to evaluate. A single, DI-replaceable service -- most sites
 /// have exactly one rendering pipeline, so a site swaps the whole implementation out (e.g. for a
 /// headless frontend) rather than this registering a discovered collection like check types do.
 /// </summary>

@@ -41,8 +41,8 @@ public sealed class ContentCheckPolicyCheck
     public ContentCheckConfig Config { get; set; } = new();
 
     /// <summary>
-    /// How important a failure of this check is. Doesn't decide whether it blocks anything — see
-    /// <see cref="RequirementLevel"/> and docs/guard-spec.md.
+    /// How important a failure of this check is. Doesn't decide whether it blocks anything; that is
+    /// decided by a Guard (see <see cref="RequirementLevel"/>).
     /// </summary>
     public RequirementLevel RequirementLevel { get; set; } = RequirementLevel.Recommended;
 

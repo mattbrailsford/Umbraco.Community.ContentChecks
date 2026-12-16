@@ -1,0 +1,97 @@
+<!doctype html>
+<!--
+  Checks view when no policy applies, as an editor sees it.
+  Built from the editor.html starter: a document workspace with the Checks view active.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Mockup: Checks view, no checks</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@umbraco-ui/uui@2/dist/themes/light.css">
+	<link rel="stylesheet" href="../_mockup.css">
+	<link rel="stylesheet" href="../checks-results-redesign.css">
+	<script type="module" src="../_mockup.js"></script>
+</head>
+<body class="uui-font uui-text">
+	<header class="app-header">
+		<span class="logo">Umbraco</span>
+		<uui-tab-group class="sections">
+			<uui-tab label="Content" active>Content</uui-tab>
+			<uui-tab label="Media">Media</uui-tab>
+			<uui-tab label="Settings">Settings</uui-tab>
+			<uui-tab label="Content Checks">Content Checks</uui-tab>
+		</uui-tab-group>
+		<div class="apps">
+			<uui-button look="primary" compact label="Search"><uui-icon name="icon-search"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="Help"><uui-icon name="icon-help-alt"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="User"><uui-avatar name="Sofie Jensen"></uui-avatar></uui-button>
+		</div>
+	</header>
+
+	<div class="section">
+		<nav class="section-sidebar">
+			<h3>Content</h3> <!-- mockup-ok: the starter tree heading, section renamed -->
+			<uui-menu-item label="Home" has-children show-children active>
+				<uui-icon slot="icon" name="icon-home"></uui-icon>
+				<uui-menu-item label="Pricing"><uui-icon slot="icon" name="icon-document"></uui-icon></uui-menu-item>
+				<uui-menu-item label="Blog" has-children><uui-icon slot="icon" name="icon-folder"></uui-icon></uui-menu-item>
+				<uui-menu-item label="Contact"><uui-icon slot="icon" name="icon-document"></uui-icon></uui-menu-item>
+			</uui-menu-item>
+		</nav>
+
+		<main class="section-main">
+			<div class="body-layout">
+				<div class="header">
+					<div class="header-content workspace-header">
+						<uui-icon class="entity-icon" name="icon-home"></uui-icon>
+						<uui-input class="name" label="Name" value="Home"></uui-input>
+					</div>
+					<div class="navigation">
+						<uui-tab-group class="view-tabs">
+							<uui-tab label="Content"><uui-icon slot="icon" name="icon-document"></uui-icon>Content</uui-tab>
+							<uui-tab label="Info"><uui-icon slot="icon" name="icon-info"></uui-icon>Info</uui-tab>
+							<uui-tab label="Checks" active><uui-icon slot="icon" name="icon-checkbox"></uui-icon>Checks</uui-tab>
+						</uui-tab-group>
+					</div>
+				</div>
+
+				<div class="main">
+					<!-- Replace from here: the Checks view. -->
+					<div class="cc-view">
+						<uui-box>
+							<div class="cc-status">
+								<div class="cc-mark ring"></div>
+								<div class="cc-status-text">
+									<div class="cc-headline">No checks for this page</div>
+									<div class="cc-meta">None are set up for blog posts, so there's nothing to fix here.</div>
+								</div>
+								
+							</div>
+						</uui-box>
+						<uui-box class="cc-list">
+							<div slot="headline"><span class="cc-dot none"></span>What checks do</div>
+							
+							<div>
+								<div class="cc-row"><div>Catch problems before you publish<div class="cc-meta">Like empty fields, images with no description, or a missing search description</div></div><span></span></div>
+							</div>
+						</uui-box>
+					</div>
+					<!-- Replace to here. -->
+				</div>
+
+				<div class="footer">
+					<uui-breadcrumbs>
+						<uui-breadcrumb-item last-item>Home</uui-breadcrumb-item>
+					</uui-breadcrumbs>
+					<div class="actions">
+						<uui-button look="secondary" label="Preview">Preview</uui-button>
+						<uui-button look="secondary" color="positive" label="Save">Save</uui-button>
+						<uui-button look="primary" color="positive" label="Save and publish">Save and publish</uui-button>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+
+</body>
+</html>

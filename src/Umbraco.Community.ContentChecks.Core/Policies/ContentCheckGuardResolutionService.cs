@@ -7,12 +7,11 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 /// <summary>
 /// Default implementation of <see cref="IGuardResolutionService"/>. Nearest-ancestor
 /// start node wins, same shape as <see cref="ContentCheckResolutionService"/>'s policy scoping —
-/// not yet re-verified against that service directly, see docs/guard-spec.md's open
-/// questions. Rule matching is user rule beats role rule beats catch-all rule; ties within the same
+/// not yet re-verified against that service directly. Rule matching is user rule beats role rule beats catch-all rule; ties within the same
 /// specificity (e.g. two role rules both matching the user's groups) resolve to whichever rule is
 /// listed first on the guard.
 /// </summary>
-internal sealed class ContentCheckGuardResolutionService : IGuardResolutionService
+internal sealed class ContentCheckGuardResolutionService : IGuardResolutionService, IGuardCoverage
 {
     private readonly IGuardRepository _repository;
     private readonly IEntityService _entityService;
@@ -39,12 +38,7 @@ internal sealed class ContentCheckGuardResolutionService : IGuardResolutionServi
         Guid? currentUserKey,
         CancellationToken cancellationToken = default)
     {
-        var guards = await _repository.GetAllAsync(cancellationToken);
-
-        var guard = guards
-            .Where(s => IsWithinStartNode(content, s.StartNodeKey))
-            .OrderByDescending(s => StartNodeDepth(s.StartNodeKey))
-            .FirstOrDefault();
+        var guard = await FindGuardAsync(content, cancellationToken);
 
         if (guard is null)
         {
@@ -63,6 +57,20 @@ internal sealed class ContentCheckGuardResolutionService : IGuardResolutionServi
         }
 
         return requirementLevel >= rule.BlockAt.Value ? ContentCheckResponse.Block : ContentCheckResponse.Warn;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> HasGuardAsync(IContent content, CancellationToken cancellationToken = default)
+        => await FindGuardAsync(content, cancellationToken) is not null;
+
+    private async Task<Guard?> FindGuardAsync(IContent content, CancellationToken cancellationToken)
+    {
+        var guards = await _repository.GetAllAsync(cancellationToken);
+
+        return guards
+            .Where(s => IsWithinStartNode(content, s.StartNodeKey))
+            .OrderByDescending(s => StartNodeDepth(s.StartNodeKey))
+            .FirstOrDefault();
     }
 
     private async Task<IReadOnlySet<Guid>> GetRoleKeysAsync(Guid? currentUserKey)

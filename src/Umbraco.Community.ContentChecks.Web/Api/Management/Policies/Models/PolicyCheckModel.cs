@@ -38,8 +38,8 @@ public class PolicyCheckModel
     public JsonElement? Config { get; set; }
 
     /// <summary>
-    /// How important a failure of this check is. Doesn't decide whether it blocks anything — see
-    /// docs/guard-spec.md.
+    /// How important a failure of this check is. Doesn't decide whether it blocks anything; that is
+    /// decided by a Guard.
     /// </summary>
     public RequirementLevel RequirementLevel { get; set; } = RequirementLevel.Recommended;
 

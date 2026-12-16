@@ -21,6 +21,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
     private readonly ContentCheckElementSourceCollection _elementSources;
     private readonly IContentTypeService _contentTypeService;
     private readonly IEntityService _entityService;
+    private readonly ILanguageService _languageService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckResolutionService"/> class.
@@ -30,13 +31,16 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
     /// <param name="elementSources">The registered element sources, for cascading.</param>
     /// <param name="contentTypeService">Resolves content types and their composition graph.</param>
     /// <param name="entityService">Resolves a start node key to its path id.</param>
+    /// <param name="languageService">Gives the default language, read when no culture is requested.</param>
     public ContentCheckResolutionService(
         IContentCheckPolicyService policyService,
         ContentCheckCollection checks,
         ContentCheckElementSourceCollection elementSources,
         IContentTypeService contentTypeService,
-        IEntityService entityService)
+        IEntityService entityService,
+        ILanguageService languageService)
     {
+        _languageService = languageService;
         _policyService = policyService;
         _checks = checks;
         _elementSources = elementSources;
@@ -52,6 +56,9 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
         CancellationToken cancellationToken = default)
     {
         var results = new List<ContentCheckResolvedTarget>();
+
+        // Only needed to read a culture-variant nested value when no culture was requested.
+        var defaultCulture = culture is null ? await _languageService.GetDefaultIsoCodeAsync() : null;
 
         // Scoped to this one call: a page with twenty instances of the same element type (or a
         // policy revisiting the same content type via several nested paths) would otherwise repeat
@@ -85,7 +92,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
                     p.PropertyType.VariesBySegment() ? segment : null)))
             .ToList();
 
-        await CascadeAsync(rootProperties, content, results, cache, cancellationToken, path: []);
+        await CascadeAsync(rootProperties, content, culture, segment, defaultCulture, results, cache, cancellationToken, path: []);
 
         return results;
     }
@@ -93,6 +100,9 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
     private async Task CascadeAsync(
         IReadOnlyList<(string Alias, string? PropertyEditorAlias, object? RawValue)> properties,
         IContent rootContent,
+        string? culture,
+        string? segment,
+        string? defaultCulture,
         List<ContentCheckResolvedTarget> results,
         ResolutionCache cache,
         CancellationToken cancellationToken,
@@ -130,19 +140,51 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
                     {
                         results.Add(new ContentCheckResolvedTarget
                         {
-                            Snapshot = new ContentCheckElementInstanceSnapshot(instance, rootContent.VersionId),
+                            Snapshot = new ContentCheckElementInstanceSnapshot(instance, rootContent.VersionId, elementType, defaultCulture),
                             PolicyMatches = matches,
                             Path = stepPath,
                         });
                     }
                 }
 
-                var nestedProperties = instance.Values
-                    .Select(v => (v.Alias, v.PropertyEditorAlias, (object?)v.Value))
-                    .ToList();
-                await CascadeAsync(nestedProperties, rootContent, results, cache, cancellationToken, stepPath);
+                var nestedProperties = NarrowNestedValues(instance, elementType, culture, segment, defaultCulture);
+                await CascadeAsync(nestedProperties, rootContent, culture, segment, defaultCulture, results, cache, cancellationToken, stepPath);
             }
         }
+    }
+
+    /// <summary>
+    /// Picks, per property alias, the one nested value for the requested culture/segment, narrowing
+    /// the culture and segment by the property's variance (null when it is invariant) like the
+    /// snapshots do (see <see cref="ContentCheckElementInstanceSnapshot.SelectValue"/>).
+    /// </summary>
+    /// <param name="instance">The nested element instance whose values are narrowed.</param>
+    /// <param name="elementType">The instance's element type, or null when it couldn't be loaded.</param>
+    /// <param name="culture">The requested culture, or null.</param>
+    /// <param name="segment">The requested segment, or null.</param>
+    /// <param name="defaultCulture">The default language's ISO code, or null when unknown.</param>
+    /// <returns>One entry per property alias that has a value for the requested culture/segment.</returns>
+    internal static List<(string Alias, string? PropertyEditorAlias, object? RawValue)> NarrowNestedValues(
+        ContentCheckElementInstance instance,
+        IContentTypeComposition? elementType,
+        string? culture,
+        string? segment,
+        string? defaultCulture = null)
+    {
+        var propertyTypes = ContentCheckElementInstanceSnapshot.IndexPropertyTypes(elementType);
+        var result = new List<(string Alias, string? PropertyEditorAlias, object? RawValue)>();
+        foreach (var group in instance.Values.GroupBy(v => v.Alias, StringComparer.OrdinalIgnoreCase))
+        {
+            propertyTypes.TryGetValue(group.Key, out var propertyType);
+            var match = ContentCheckElementInstanceSnapshot.SelectValue(group, propertyType, culture, segment, defaultCulture);
+
+            if (match is not null)
+            {
+                result.Add((match.Alias, match.PropertyEditorAlias, match.Value));
+            }
+        }
+
+        return result;
     }
 
     private async Task<IContentType?> GetContentTypeAsync(Guid contentTypeKey, ResolutionCache cache)
@@ -211,7 +253,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
 
             if (cascading)
             {
-                // Markup checks are whole-page-only (docs/markup-checks-exploration.md §5) -- a
+                // Markup checks are whole-page-only -- a
                 // nested element instance has no URL of its own, so a markup check never survives
                 // into a cascading match. It still resolves normally at the root (cascading: false).
                 checks = checks.Where(r => r.CheckType is not IMarkupContentCheck).ToList();

@@ -1,4 +1,4 @@
-#pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental -- see docs/ai-integration-spec.md.
+#pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental.
 using System.Text.Json;
 using Moq;
 using NUnit.Framework;

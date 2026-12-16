@@ -50,4 +50,24 @@ public interface IContentCheck : IDiscoverable
     /// </summary>
     /// <returns>The schema, or <c>null</c> if the check takes no configuration.</returns>
     ContentCheckConfigSchema? GetConfigSchema();
+
+    /// <summary>
+    /// The instruction an editor gets when this check fails and the config states none, for a check
+    /// that words its instruction itself. Lets a caller show what will be asked without running the
+    /// check.
+    /// </summary>
+    /// <param name="config">The check's config.</param>
+    /// <returns>The default instruction, or <c>null</c> when the check words its own at run time.</returns>
+    string? GetDefaultInstruction(ContentCheckConfig config) => null;
+
+    /// <summary>
+    /// As <see cref="GetDefaultInstruction(ContentCheckConfig)"/>, for a caller that can look up a
+    /// property's editor-facing name (from the content type the check applies to), so a check that
+    /// names a property can word it as it does when it runs.
+    /// </summary>
+    /// <param name="config">The check's config.</param>
+    /// <param name="getPropertyName">Gets a property's display name by alias, or <c>null</c> when unknown.</param>
+    /// <returns>The default instruction, or <c>null</c> when the check words its own at run time.</returns>
+    string? GetDefaultInstruction(ContentCheckConfig config, Func<string, string?> getPropertyName)
+        => GetDefaultInstruction(config);
 }

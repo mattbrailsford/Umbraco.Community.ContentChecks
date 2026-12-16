@@ -1,4 +1,4 @@
-#pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental -- see docs/ai-integration-spec.md.
+#pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental.
 using Umbraco.AI.Core.Decision;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
@@ -21,7 +21,7 @@ public class RubricContentCheckConfig
 
     /// <summary>
     /// Free-text description of what good content looks like. Deliberately free text, not a
-    /// guided/weighted-criteria form — see docs/ai-integration-spec.md's build checklist.
+    /// guided/weighted-criteria form.
     /// </summary>
     [ContentCheckField(
         Label = "Rubric",
@@ -45,7 +45,7 @@ public class RubricContentCheckConfig
     /// </summary>
     /// <remarks>
     /// Deliberately configured separately from any profile used to generate the content being
-    /// judged (finding G1, docs/overview.md) — the UI should warn if the two resolve to the same
+    /// judged — the UI should warn if the two resolve to the same
     /// profile, an AI marking its own homework.
     /// </remarks>
     [ContentCheckField(
@@ -54,13 +54,23 @@ public class RubricContentCheckConfig
         EditorUiAlias = "Uai.PropertyEditorUi.ProfilePicker",
         SortOrder = 4)]
     public Guid? ProfileId { get; set; }
+
+    /// <summary>
+    /// What editors should do when the check fails. Blank falls back to a generic line pointing
+    /// at the rubric.
+    /// </summary>
+    [ContentCheckField(
+        Label = "Instruction for editors",
+        Description = "What editors should do when this check fails. Leave empty to use a generic line. The rubric is always shown below it.",
+        SortOrder = 5)]
+    public string? Instruction { get; set; }
 }
 
 /// <summary>
 /// The real AI-judged check (<c>Metered</c> + <c>Nondeterministic</c>): a free-text rubric judged
 /// by an Umbraco.AI profile via the (experimental) Decision API, returning a calibrated pass
 /// probability and a pass/fail verdict against a configured threshold. Replaced the throwaway
-/// <c>StubRubricCheck</c> proving check, since deleted — see docs/ai-integration-spec.md.
+/// <c>StubRubricCheck</c> proving check, since deleted.
 /// </summary>
 /// <remarks>
 /// Deliberately mirrors Umbraco.AI's own <c>DecisionGuardrailEvaluator</c>/<c>DecisionJudgeGrader</c>
@@ -69,11 +79,19 @@ public class RubricContentCheckConfig
 /// rubric happens to be worded), the rubric itself only ever appears inside <c>Instructions</c>,
 /// and the content being judged is passed as <c>state</c>. The trade-off is that the Decision API
 /// returns a calibrated probability, not free text, so there's no judge reasoning or per-target
-/// concerns to surface to an editor here — the Message is a generic score-vs-threshold line.
+/// concerns to surface to an editor here — the Message is a generic score-vs-threshold line. On
+/// failure the result's Instruction is the admin's configured editor instruction (or a generic
+/// line) and its Guidance is the rubric, so editors can see what they were judged against.
 /// </remarks>
-[ContentCheck("rubric", "Rubric (AI-judged)", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Nondeterministic)]
+[ContentCheck(RubricContentCheck.CheckAlias, "Rubric (AI-judged)", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Nondeterministic)]
 public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentCheckConfig>
 {
+    /// <summary>The check's alias.</summary>
+    internal const string CheckAlias = "rubric";
+
+    /// <summary>The instruction a failure carries when the admin set none.</summary>
+    internal const string DefaultInstruction = "Rewrite this to meet the rubric below.";
+
     private readonly IAIDecisionService _decisionService;
 
     /// <inheritdoc />
@@ -88,6 +106,10 @@ public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentC
     public RubricContentCheck(IAIDecisionService decisionService, IContentCheckInfrastructure infrastructure)
         : base(infrastructure)
         => _decisionService = decisionService;
+
+    /// <inheritdoc />
+    protected override string? DescribeDefaultInstruction(RubricContentCheckConfig config)
+        => string.IsNullOrWhiteSpace(config.Instruction) ? DefaultInstruction : config.Instruction;
 
     /// <inheritdoc />
     protected override async Task<ContentCheckResult> EvaluateAsync(
@@ -166,10 +188,14 @@ public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentC
                 cancellationToken: cancellationToken);
 
             var score = Math.Clamp(response.Answer.TrueProbability, 0, 1);
+            var passed = score >= config.Threshold;
+            var instruction = string.IsNullOrWhiteSpace(config.Instruction) ? DefaultInstruction : config.Instruction;
 
             return new ContentCheckResult
             {
-                Status = score >= config.Threshold ? ContentCheckStatus.Pass : ContentCheckStatus.Fail,
+                Status = passed ? ContentCheckStatus.Pass : ContentCheckStatus.Fail,
+                Instruction = passed ? null : instruction,
+                Guidance = passed ? null : config.Rubric,
                 Message = $"Scored {score:0.00} against a threshold of {config.Threshold:0.00}.",
                 Score = score,
                 Threshold = config.Threshold,
@@ -188,7 +214,7 @@ public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentC
             // Deliberately the opposite of Umbraco.AI's own Decision-judge evaluators, which fail
             // closed on error (safe default for chat safety). A provider outage here must never
             // present as a content failure, or an AI outage would block every publish behind this
-            // check -- see docs/core-contract-spec.md's "fail-open on error" note.
+            // check.
             return new ContentCheckResult
             {
                 Status = ContentCheckStatus.NotEvaluated,

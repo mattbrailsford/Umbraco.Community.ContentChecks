@@ -26,4 +26,15 @@
     <ProjectReference Include="..\..\src\Umbraco.Community.ContentChecks.Web\Umbraco.Community.ContentChecks.Web.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="appsettings.Tests.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- UmbracoTestServerTestBase names Umbraco.Tests.Integration as its application, and the host
+       needs that assembly's deps.json, which the NuGet package doesn't ship. This project's own
+       deps.json carries the same dependencies. -->
+  <Target Name="CopyUmbracoTestsDepsFile" AfterTargets="Build">
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).deps.json" DestinationFiles="$(OutDir)Umbraco.Tests.Integration.deps.json" />
+  </Target>
+
 </Project>

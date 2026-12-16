@@ -3,7 +3,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 /// <summary>
 /// Persistence for <see cref="Guard"/>. Internal implementation detail — use
 /// <see cref="IGuardService"/> for external access; nothing outside the service
-/// touches this directly. See docs/guard-spec.md.
+/// touches this directly.
 /// </summary>
 internal interface IGuardRepository
 {

@@ -5,8 +5,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 /// <summary>
 /// Decides, for one section of the site, what actually happens when a check at a given
 /// <see cref="RequirementLevel"/> fails. Deliberately separate from <see cref="ContentCheckPolicy"/>
-/// — a policy says what to check; a guard says how hard it's enforced, and for whom. See
-/// docs/guard-spec.md.
+/// — a policy says what to check; a guard says how hard it's enforced, and for whom.
 /// </summary>
 public sealed class Guard
 {

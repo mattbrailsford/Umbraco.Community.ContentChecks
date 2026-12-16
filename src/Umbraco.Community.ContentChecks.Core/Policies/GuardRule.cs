@@ -6,8 +6,7 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 /// One rule within an <see cref="Guard"/> — says the lowest <see cref="RequirementLevel"/>
 /// that blocks, for a specific user, a user group ("role"), or for everyone else. A rule targets at
 /// most one of <see cref="UserKey"/>/<see cref="RoleKey"/>; when both are <c>null</c> it's the
-/// catch-all rule. Most specific match wins — user rule beats role rule beats catch-all — see
-/// docs/guard-spec.md.
+/// catch-all rule. Most specific match wins — user rule beats role rule beats catch-all.
 /// </summary>
 public sealed class GuardRule
 {

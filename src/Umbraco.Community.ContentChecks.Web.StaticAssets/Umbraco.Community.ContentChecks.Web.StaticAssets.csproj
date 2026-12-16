@@ -27,4 +27,17 @@
     <Folder Include="wwwroot\" />
   </ItemGroup>
 
+  <!-- Umbraco appends the manifest's "version" to the entry point URLs as the browser cache key
+       (the code-split chunks are hash-named and don't get it). A fixed version lets a browser keep
+       an old entry file that imports chunk hashes a newer build no longer ships, so stamp the
+       package version into the built umbraco-package.json. -->
+  <Target Name="StampPackageVersion" DependsOnTargets="GetBuildVersion" AfterTargets="GetBuildVersion" BeforeTargets="ResolveStaticWebAssetsInputs;GenerateStaticWebAssetsManifest" Condition="Exists('$(MSBuildProjectDirectory)\wwwroot\umbraco-package.json')">
+    <PropertyGroup>
+      <_ManifestPath>$(MSBuildProjectDirectory)\wwwroot\umbraco-package.json</_ManifestPath>
+      <_ManifestJson>$([System.IO.File]::ReadAllText($(_ManifestPath)))</_ManifestJson>
+      <_StampedJson>$([System.Text.RegularExpressions.Regex]::Replace($(_ManifestJson), '"version":\s*"[^"]*"', '"version": "$(NuGetPackageVersion)"'))</_StampedJson>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_ManifestPath)" Lines="$(_StampedJson)" Overwrite="true" WriteOnlyWhenDifferent="true" Condition="'$(NuGetPackageVersion)' != '' And '$(_StampedJson)' != '$(_ManifestJson)'" />
+  </Target>
+
 </Project>

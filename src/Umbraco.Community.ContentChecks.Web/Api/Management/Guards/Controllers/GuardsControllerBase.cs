@@ -10,7 +10,7 @@ namespace Umbraco.Community.ContentChecks.Web.Api.Management.Guards.Controllers;
 /// Base controller for guard Management API endpoints. Additionally requires
 /// Umbraco's own built-in Settings section, on top of Content Checks' own section access already
 /// required by <see cref="ContentChecksManagementControllerBase"/> — guards are a
-/// site-configuration concern, per docs/guard-spec.md.
+/// site-configuration concern.
 /// </summary>
 [ApiExplorerSettings(GroupName = Constants.ManagementApi.Feature.Guards.GroupName)]
 [ContentChecksVersionedManagementApiRoute(Constants.ManagementApi.Feature.Guards.RouteSegment)]

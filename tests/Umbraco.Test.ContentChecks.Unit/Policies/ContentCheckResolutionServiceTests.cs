@@ -19,13 +19,20 @@ public class ContentCheckResolutionServiceTests
         FakeContentCheckPolicyService policyService,
         IEnumerable<IContentCheck> checks,
         IEnumerable<IContentCheckElementSource> elementSources,
-        Mock<IContentTypeService> contentTypeService)
-        => new(
+        Mock<IContentTypeService> contentTypeService,
+        string defaultCulture = "en-US")
+    {
+        var languageService = new Mock<ILanguageService>();
+        languageService.Setup(s => s.GetDefaultIsoCodeAsync()).ReturnsAsync(defaultCulture);
+
+        return new(
             policyService,
             new ContentCheckCollection(() => checks),
             new ContentCheckElementSourceCollection(() => elementSources),
             contentTypeService.Object,
-            new Mock<IEntityService>().Object);
+            new Mock<IEntityService>().Object,
+            languageService.Object);
+    }
 
     [Test]
     public async Task ResolveAsync_DirectMatch_ReturnsRootTargetWithItsChecks()
@@ -220,8 +227,138 @@ public class ContentCheckResolutionServiceTests
         Assert.That(featureCardTarget.Snapshot.ContentTypeAlias, Is.EqualTo("featureCard"));
     }
 
+    [Test]
+    public async Task ResolveAsync_CascadingMatch_ReadsNestedBlocksOnlyInTheRequestedCulture()
+    {
+        var (service, content) = NestedVariantSetup(
+            nestedVariation: ContentVariation.Culture,
+            nestedValues:
+            [
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Culture = "en-US", Value = "en-json" },
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Culture = "da-DK", Value = "da-json" },
+            ]);
+
+        var targets = await service.ResolveAsync(content.Object, "en-US");
+
+        Assert.That(targets.Select(t => t.Snapshot.ContentTypeAlias), Is.EqualTo(new[] { "testimonial", "english" }));
+    }
+
+    [Test]
+    public async Task ResolveAsync_CascadingMatch_ResolvesACultureVariantNestedBlockWhenNoCultureIsRequested()
+    {
+        var (service, content) = NestedVariantSetup(
+            nestedVariation: ContentVariation.Culture,
+            nestedValues:
+            [
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Culture = "en-US", Value = "en-json" },
+            ]);
+
+        var targets = await service.ResolveAsync(content.Object);
+
+        Assert.That(targets.Select(t => t.Snapshot.ContentTypeAlias), Is.EqualTo(new[] { "testimonial", "english" }));
+    }
+
+    [Test]
+    public async Task ResolveAsync_CascadingMatch_ReadsTheDefaultLanguageWhenNoCultureIsRequestedAndItIsNotTheFirstStored()
+    {
+        var (service, content) = NestedVariantSetup(
+            nestedVariation: ContentVariation.Culture,
+            nestedValues:
+            [
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Culture = "da-DK", Value = "da-json" },
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Culture = "en-US", Value = "en-json" },
+            ],
+            defaultCulture: "en-US");
+
+        var targets = await service.ResolveAsync(content.Object);
+
+        Assert.That(targets.Select(t => t.Snapshot.ContentTypeAlias), Is.EqualTo(new[] { "testimonial", "english" }));
+    }
+
+    [Test]
+    public async Task ResolveAsync_CascadingMatch_ReadsAnInvariantNestedBlockPropertyWhenACultureIsRequested()
+    {
+        var (service, content) = NestedVariantSetup(
+            nestedVariation: ContentVariation.Nothing,
+            nestedValues:
+            [
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Value = "da-json" },
+            ]);
+
+        var targets = await service.ResolveAsync(content.Object, "en-US");
+
+        Assert.That(targets.Select(t => t.Snapshot.ContentTypeAlias), Is.EqualTo(new[] { "testimonial", "danish" }));
+    }
+
+    [Test]
+    public async Task ResolveAsync_CascadingMatch_ReadsNestedBlocksOnlyInTheRequestedSegment()
+    {
+        var (service, content) = NestedVariantSetup(
+            nestedVariation: ContentVariation.Segment,
+            nestedValues:
+            [
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Segment = "a", Value = "en-json" },
+                new ContentCheckElementPropertyValue { Alias = "nested", PropertyEditorAlias = "Umbraco.BlockList", Segment = "b", Value = "da-json" },
+            ]);
+
+        var targets = await service.ResolveAsync(content.Object, segment: "b");
+
+        Assert.That(targets.Select(t => t.Snapshot.ContentTypeAlias), Is.EqualTo(new[] { "testimonial", "danish" }));
+    }
+
+    // A testimonial block whose "nested" block list holds one value per culture/segment, each
+    // holding a different element ("english" or "danish") with its own policy.
+    private static (ContentCheckResolutionService Service, Mock<IContent> Content) NestedVariantSetup(
+        ContentVariation nestedVariation, IReadOnlyList<ContentCheckElementPropertyValue> nestedValues, string defaultCulture = "en-US")
+    {
+        var pageKey = Guid.NewGuid();
+        var testimonialKey = Guid.NewGuid();
+        var englishKey = Guid.NewGuid();
+        var danishKey = Guid.NewGuid();
+
+        var rootPropertyType = ContentTestFactory.PropertyType("content", "Umbraco.BlockList");
+        var pageType = ContentTestFactory.ContentType(pageKey, propertyTypes: [rootPropertyType.Object]);
+        var testimonialType = ContentTestFactory.ContentType(
+            testimonialKey,
+            propertyTypes: [ContentTestFactory.PropertyType("nested", "Umbraco.BlockList", variations: nestedVariation).Object]);
+
+        var contentTypeService = new Mock<IContentTypeService>();
+        contentTypeService.Setup(s => s.GetAsync(pageKey)).ReturnsAsync(pageType.Object);
+        contentTypeService.Setup(s => s.GetAsync(testimonialKey)).ReturnsAsync(testimonialType.Object);
+        contentTypeService.Setup(s => s.GetAsync(englishKey)).ReturnsAsync(ContentTestFactory.ContentType(englishKey).Object);
+        contentTypeService.Setup(s => s.GetAsync(danishKey)).ReturnsAsync(ContentTestFactory.ContentType(danishKey).Object);
+
+        static ContentCheckElementInstance Instance(Guid typeKey, string alias, IReadOnlyList<ContentCheckElementPropertyValue> values)
+            => new() { Key = Guid.NewGuid(), ContentTypeKey = typeKey, ContentTypeAlias = alias, Values = values };
+
+        var elementSource = new FakeContentCheckElementSourceByValue("Umbraco.BlockList", new Dictionary<object, IReadOnlyList<ContentCheckElementInstance>>
+        {
+            ["root-json"] = [Instance(testimonialKey, "testimonial", nestedValues)],
+            ["en-json"] = [Instance(englishKey, "english", [])],
+            ["da-json"] = [Instance(danishKey, "danish", [])],
+        });
+
+        var check = PassingCheck("any-check");
+        var policyService = new FakeContentCheckPolicyService();
+        foreach (var key in new[] { testimonialKey, englishKey, danishKey })
+        {
+            policyService.AddPolicy(new ContentCheckPolicy
+            {
+                Alias = $"policy-{key}",
+                Name = "Policy",
+                ContentTypeKey = key,
+                Checks = [new ContentCheckPolicyCheck { CheckTypeAlias = check.Alias }],
+            });
+        }
+
+        var service = CreateService(policyService, [check], [elementSource], contentTypeService, defaultCulture);
+        var content = ContentTestFactory.Content(pageKey, properties: [ContentTestFactory.Property(rootPropertyType.Object)]);
+        content.SetupGetValue("content", "root-json");
+        return (service, content);
+    }
+
     /// <summary>
-    /// Guards docs/markup-checks-exploration.md §4.5/§5: a markup check is whole-page-only and
+    /// Guards that a markup check is whole-page-only and
     /// must never resolve as a cascading match into a nested element instance, which has no URL
     /// of its own. Without the fix, a markup check in a cascading policy would resolve just like
     /// any property check.

@@ -5,11 +5,13 @@ using Umbraco.Community.ContentChecks.Web.Api.Common.Routing;
 namespace Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Controllers;
 
 /// <summary>
-/// Base controller for the evaluation (live-run) Management API endpoints.
+/// Base controller for the evaluation (live-run) Management API endpoints. Carries the shared
+/// group and route, and no section policy: each endpoint picks its own access rule on top of
+/// backoffice access.
 /// </summary>
 [ApiExplorerSettings(GroupName = Constants.ManagementApi.Feature.Evaluation.GroupName)]
 [ContentChecksVersionedManagementApiRoute(Constants.ManagementApi.Feature.Evaluation.RouteSegment)]
-public abstract class EvaluationControllerBase : ContentChecksManagementControllerBase
+public abstract class EvaluationControllerBase : ContentChecksApiControllerBase
 {
     /// <summary>
     /// Returns a 404 Not Found response for a run.

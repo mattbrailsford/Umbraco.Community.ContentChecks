@@ -40,7 +40,7 @@ public sealed class ContentCheckAggregateReport
     /// <summary>
     /// The worst status across every entry, everywhere — for a results-panel badge. A report has
     /// no fixed answer to "does this block anyone" — that depends on who's asking, decided fresh at
-    /// publish time by a Guard (see docs/guard-spec.md), never baked into a stored run.
+    /// publish time by a Guard, never baked into a stored run.
     /// </summary>
     public ContentCheckStatus OverallStatus => Entries.Count == 0
         ? ContentCheckStatus.NotApplicable

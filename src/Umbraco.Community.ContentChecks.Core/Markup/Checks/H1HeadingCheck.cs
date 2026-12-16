@@ -48,6 +48,11 @@ public sealed class H1HeadingCheck : MarkupContentCheckBase<H1HeadingCheckConfig
     {
     }
 
+    private const string DefaultInstruction = "Add one main heading to the page";
+
+    /// <inheritdoc />
+    protected override string? DescribeDefaultInstruction(H1HeadingCheckConfig config) => DefaultInstruction;
+
     /// <inheritdoc />
     protected override async Task<ContentCheckResult> EvaluateAsync(
         ContentCheckMarkupContext context,
@@ -70,6 +75,7 @@ public sealed class H1HeadingCheck : MarkupContentCheckBase<H1HeadingCheckConfig
             {
                 Status = ContentCheckStatus.Fail,
                 Message = "The page has no H1 heading.",
+                Instruction = DefaultInstruction,
                 Targets = [target],
             };
         }

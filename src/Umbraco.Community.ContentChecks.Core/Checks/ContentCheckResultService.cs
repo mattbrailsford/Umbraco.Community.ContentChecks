@@ -6,7 +6,7 @@ namespace Umbraco.Community.ContentChecks.Core.Checks;
 /// same convention <c>GuardService</c>/<c>ContentCheckPolicyService</c> follow for their own
 /// repositories — this is what lets the repository stay <c>internal</c>.
 /// </summary>
-internal sealed class ContentCheckResultService : IContentCheckResultService
+internal sealed class ContentCheckResultService : IContentCheckResultService, IContentCheckResultMaintenance
 {
     private readonly IContentCheckResultRepository _repository;
 
@@ -32,4 +32,12 @@ internal sealed class ContentCheckResultService : IContentCheckResultService
         IReadOnlyList<ContentCheckStoredResult> results,
         CancellationToken cancellationToken = default)
         => _repository.ReplaceForContentAsync(contentKey, culture, segment, results, cancellationToken);
+
+    /// <inheritdoc />
+    public Task DeleteByCultureAsync(string culture, CancellationToken cancellationToken = default)
+        => _repository.DeleteByCultureAsync(culture, cancellationToken);
+
+    /// <inheritdoc />
+    public Task DeleteByContentKeysAsync(IReadOnlyCollection<Guid> contentKeys, CancellationToken cancellationToken = default)
+        => _repository.DeleteByContentKeysAsync(contentKeys, cancellationToken);
 }

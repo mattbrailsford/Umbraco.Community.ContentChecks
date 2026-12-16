@@ -14,6 +14,10 @@ if (!process.env.URL) {
     process.env.URL = `https://localhost:${port}`;
 }
 
+// A cold-started site compiles and boots on its first requests, which can take well over the
+// default 30 s, so the site start-up and the login each get this long.
+export const COLD_START_MS = 180_000;
+
 export const STORAGE_STATE = process.env.STORAGE_STATE_PATH ?? "playwright/.auth/user.json";
 process.env.STORAGE_STATE_PATH = STORAGE_STATE;
 
@@ -21,16 +25,22 @@ export default defineConfig({
     testDir: "./tests",
     // One site and one SQLite database shared by every test, so run them one at a time.
     workers: 1,
-    use: { baseURL: process.env.URL, ignoreHTTPSErrors: true, testIdAttribute: "data-mark" },
+    // Generous because the first requests to a cold-started site are slow; a warm site answers fast.
+    expect: { timeout: 15_000 },
+    use: {
+        baseURL: process.env.URL,
+        ignoreHTTPSErrors: true,
+        testIdAttribute: "data-mark",
+    },
     webServer: {
         command: "dotnet run --project ../../demos/v18/Umbraco.Community.ContentChecks.DemoSite",
         url: `${process.env.URL}/umbraco`,
         ignoreHTTPSErrors: true,
         reuseExistingServer: true,
-        timeout: 180_000,
+        timeout: COLD_START_MS,
     },
     projects: [
-        { name: "setup", testMatch: "**/*.setup.ts" },
+        { name: "setup", testMatch: "**/*.setup.ts", timeout: COLD_START_MS },
         {
             name: "e2e",
             testMatch: "**/*.spec.ts",

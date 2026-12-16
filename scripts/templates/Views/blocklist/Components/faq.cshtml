@@ -1,0 +1,17 @@
+@inherits UmbracoViewPage<Umbraco.Cms.Core.Models.Blocks.BlockListItem>
+@{
+    var content = Model.Content;
+    var heading = content.GetProperty("heading")?.GetValue() as string;
+    var items = content.GetProperty("items")?.GetValue() as Umbraco.Cms.Core.Models.Blocks.BlockListModel;
+}
+<section class="faq">
+    @if (!string.IsNullOrWhiteSpace(heading))
+    {
+        <h2>@heading</h2>
+    }
+    @foreach (var item in items ?? Enumerable.Empty<Umbraco.Cms.Core.Models.Blocks.BlockListItem>())
+    {
+        <h3>@(item.Content.GetProperty("question")?.GetValue() as string)</h3>
+        <p>@(item.Content.GetProperty("answer")?.GetValue() as string)</p>
+    }
+</section>

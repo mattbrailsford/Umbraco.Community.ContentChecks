@@ -3,13 +3,12 @@ namespace Umbraco.Community.ContentChecks.Core.Markup;
 /// <summary>
 /// Mints a credential that puts a page-fetch request into Umbraco preview mode for a given
 /// backoffice user, so a markup check's default fetch sees the current draft rather than the
-/// published version (docs/markup-checks-exploration.md §7).
+/// published version.
 /// </summary>
 /// <remarks>
 /// Deliberately its own small seam, not folded directly into the (not yet built) markup
 /// provider: the real mechanism changes between Umbraco majors -- see
-/// <see cref="PreviewTokenCredentialMinter"/>'s remarks for v18's, and
-/// docs/markup-checks-exploration.md §9.4 for why v19's is different and heavier. Swapping this
+/// <see cref="PreviewTokenCredentialMinter"/>'s remarks for v18's. v19's is different and heavier (a real backoffice sign-in). Swapping this
 /// for a v19 implementation on that branch should mean replacing one registration, not
 /// redesigning whatever calls it.
 /// </remarks>

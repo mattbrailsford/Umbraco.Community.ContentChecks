@@ -10,7 +10,7 @@ namespace Umbraco.Community.ContentChecks.Web.Triggers;
 
 /// <summary>
 /// The publish gate — cancels a publish when the content's most recently stored check report
-/// blocks the current user, per docs/guard-spec.md. Never evaluates checks itself; only reads
+/// blocks the current user. Never evaluates checks itself; only reads
 /// what a prior run already produced (<see cref="IContentCheckPublishGateService"/>).
 /// </summary>
 internal sealed class ContentPublishingGateHandler : INotificationAsyncHandler<ContentPublishingNotification>
@@ -40,7 +40,7 @@ internal sealed class ContentPublishingGateHandler : INotificationAsyncHandler<C
     {
         // No live request behind this publish (e.g. a scheduled publish, or a branch publish
         // running on a background thread) -- never blocks, matching every other non-interactive
-        // publish path. See docs/triggers-spec.md, finding E: scheduled/bulk/descendants/API-driven
+        // publish path: scheduled/bulk/descendants/API-driven
         // publishing gets recorded (via on-save/on-demand runs), never blocked.
         if (_httpContextAccessor.HttpContext is null)
         {

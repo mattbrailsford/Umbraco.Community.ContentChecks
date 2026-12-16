@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Mapping;
 using Umbraco.Cms.Web.Common.Authorization;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Evaluation.Models;
@@ -11,24 +13,41 @@ namespace Umbraco.Community.ContentChecks.Web.Runs;
 /// Pushes a run's live progress to whichever backoffice clients are watching it — replaces
 /// polling a Server-Sent Events endpoint. A client subscribes via <see cref="JoinRun"/>;
 /// <see cref="IContentCheckRunNotifier"/> is what pushes further updates into the run's group
-/// afterward, from the background worker that's actually running the checks.
+/// afterward, from the background worker that's actually running the checks. Section access is
+/// checked per run in <see cref="JoinRun"/>, because a Browse-only user may watch a run on the one
+/// document they can browse.
 /// </summary>
 [Authorize(Policy = AuthorizationPolicies.BackOfficeAccess)]
-[Authorize(Policy = ContentChecksAuthorizationPolicies.SectionAccessContentChecks)]
 public sealed class ContentCheckRunHub : Hub
 {
     private readonly IContentCheckRunTracker _tracker;
     private readonly IUmbracoMapper _umbracoMapper;
+    private readonly IAuthorizationService _authorizationService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckRunHub"/> class.
     /// </summary>
     /// <param name="tracker">The live-run registry.</param>
     /// <param name="umbracoMapper">Maps run state to the same API response models the REST endpoints use.</param>
-    public ContentCheckRunHub(IContentCheckRunTracker tracker, IUmbracoMapper umbracoMapper)
+    /// <param name="authorizationService">Checks who may watch a run.</param>
+    [ActivatorUtilitiesConstructor]
+    public ContentCheckRunHub(
+        IContentCheckRunTracker tracker, IUmbracoMapper umbracoMapper, IAuthorizationService authorizationService)
     {
         _tracker = tracker;
         _umbracoMapper = umbracoMapper;
+        _authorizationService = authorizationService;
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ContentCheckRunHub"/> class.
+    /// </summary>
+    /// <param name="tracker">The live-run registry.</param>
+    /// <param name="umbracoMapper">Maps run state to the same API response models the REST endpoints use.</param>
+    [Obsolete("Use the constructor taking IAuthorizationService. Will be removed in v20.0.0.")]
+    public ContentCheckRunHub(IContentCheckRunTracker tracker, IUmbracoMapper umbracoMapper)
+        : this(tracker, umbracoMapper, StaticServiceProvider.Instance.GetRequiredService<IAuthorizationService>())
+    {
     }
 
     /// <summary>
@@ -39,11 +58,18 @@ public sealed class ContentCheckRunHub : Hub
     /// </summary>
     /// <param name="runId">The run's id.</param>
     /// <returns>A task that completes once the caller is subscribed and caught up.</returns>
+    /// <exception cref="HubException">The caller may not watch this run.</exception>
     public async Task JoinRun(Guid runId)
     {
+        // A run the tracker doesn't know has no document to browse, so only section access passes.
+        var run = _tracker.GetRun(runId);
+        if (!await ContentChecksRunAccess.CanAccessAsync(_authorizationService, Context.User!, run?.ContentKeys))
+        {
+            throw new HubException("Forbidden");
+        }
+
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(runId));
 
-        var run = _tracker.GetRun(runId);
         if (run is null)
         {
             return;

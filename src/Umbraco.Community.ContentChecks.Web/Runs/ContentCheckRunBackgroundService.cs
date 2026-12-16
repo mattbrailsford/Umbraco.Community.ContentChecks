@@ -105,8 +105,7 @@ internal sealed class ContentCheckRunBackgroundService : BackgroundService
             // designed to be shared across concurrently-running work.
             using var scope = _scopeFactory.CreateScope();
             var contentService = scope.ServiceProvider.GetRequiredService<IContentService>();
-            var evaluationService = scope.ServiceProvider.GetRequiredService<IContentCheckEvaluationService>();
-            var resultService = scope.ServiceProvider.GetRequiredService<IContentCheckResultService>();
+            var itemEvaluator = scope.ServiceProvider.GetRequiredService<ContentCheckItemEvaluator>();
             var mapper = scope.ServiceProvider.GetRequiredService<IUmbracoMapper>();
 
             var content = contentService.GetById(contentKey);
@@ -125,23 +124,7 @@ internal sealed class ContentCheckRunBackgroundService : BackgroundService
                 run.UpdateProgress(contentKey, p);
                 _ = NotifyItemChangedAsync(mapper, run, contentKey, cancellationToken);
             });
-            var report = await evaluationService.EvaluateAsync(content, progress: progress, cancellationToken: cancellationToken);
-
-            // Persisted only once the run for this item has fully succeeded -- a run that fails
-            // partway through must never wipe out a previous good run's results, so "clear before a
-            // run" is really "replace once new results exist," applied here rather than up front.
-            var ranAtUtc = DateTime.UtcNow;
-            var storedResults = report.Entries.Select(entry => new ContentCheckStoredResult
-            {
-                ContentKey = contentKey,
-                ContentStamp = report.ContentStamp,
-                Path = entry.Path,
-                CheckTypeAlias = entry.Entry.CheckTypeAlias,
-                CheckKey = entry.Entry.CheckKey,
-                Result = entry.Entry.Result,
-                RanAtUtc = ranAtUtc,
-            }).ToList();
-            await resultService.ReplaceForContentAsync(contentKey, culture: null, segment: null, storedResults, cancellationToken);
+            var report = await itemEvaluator.EvaluateAndStoreAsync(content, progress, cancellationToken);
 
             run.CompleteItem(contentKey, report);
             await NotifyItemChangedAsync(mapper, run, contentKey, cancellationToken);
