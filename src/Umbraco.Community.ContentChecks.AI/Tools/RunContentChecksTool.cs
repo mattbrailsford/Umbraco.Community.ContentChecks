@@ -2,8 +2,10 @@ using System.ComponentModel;
 using Umbraco.AI.Core.Tools;
 using Umbraco.AI.Core.Tools.Umbraco;
 using Umbraco.Cms.Core.Actions;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Extensions;
 
 namespace Umbraco.Community.ContentChecks.AI.Tools;
 
@@ -14,7 +16,7 @@ internal record RunContentChecksArgs(
     [property: Description("The unique key (GUID) of the content item to run checks against.")]
     Guid ContentKey,
 
-    [property: Description("Optional culture to evaluate variant properties for (e.g. 'en-US'). Omit for invariant content.")]
+    [property: Description("Optional culture to check (e.g. 'en-US'). Omit for invariant content. On a page that varies by culture, omit it to check every culture, or pass one to check that culture and be told which other cultures have must-fix problems.")]
     string? Culture = null,
 
     [property: Description("Optional segment to evaluate segmented properties for. Omit unless the content type uses segmentation.")]
@@ -84,8 +86,15 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         "with reason Error the check broke, which re-running will not fix. This tool enforces a " +
         "hard cap on how many times it will re-run for the same content item in a row; once you " +
         "hit it, stop iterating and hand the remaining issues to a human. " +
-        "publishBlocked and the counts cover only the culture and segment you passed in; to " +
-        "publish several cultures, run the tool once per culture.";
+        "On a page that varies by culture there are two ways to run it. With no culture it checks " +
+        "every culture: entries carry their own culture, and mustFixCount, suggestionCount and " +
+        "publishBlocked cover all of them: publishBlocked is judged across all cultures together " +
+        "(true if any culture would be blocked by a guard), and mustFixCount is the real signal, " +
+        "since with no guard covering the page publishBlocked stays false. With a culture it reports that culture alone (counts and publishBlocked " +
+        "cover only it) and adds otherCulturesWithMustFix: the other cultures that still have " +
+        "must-fix problems, each with its mustFixCount, but no entries for them. Before publishing " +
+        "several cultures, run it with no culture, or once per culture, until that list is empty. " +
+        "Segments are never combined: the counts cover only the segment you passed in.";
 
     /// <inheritdoc />
     protected override async Task<object> ExecuteAsync(RunContentChecksArgs args, CancellationToken cancellationToken = default)
@@ -129,11 +138,21 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
                 Message: capMessage);
         }
 
-        var report = await _evaluationService.EvaluateAsync(
-            content, args.Culture, args.Segment, cancellationToken: cancellationToken);
+        var (runs, otherCultures) = await EvaluateAsync(content, args, cancellationToken);
 
-        var entries = await _entryMapper.MapAsync(content, report, args.Culture, args.Segment, cancellationToken);
-        var (mustFix, suggestions) = RunContentChecksEntries.Count(report);
+        // Each culture's report is mapped with its own culture, so a whole-page result still says which one.
+        var entries = new List<RunContentChecksEntry>();
+        var mustFix = 0;
+        var suggestions = 0;
+        foreach (var (culture, run) in runs)
+        {
+            entries.AddRange(await _entryMapper.MapAsync(content, run, culture, args.Segment, cancellationToken));
+            var (runMustFix, runSuggestions) = RunContentChecksEntries.Count(run);
+            mustFix += runMustFix;
+            suggestions += runSuggestions;
+        }
+
+        var report = Merge(content.Key, runs.Select(r => r.Report).ToList());
         var publish = await _publishAssessor.AssessAsync(content, report, cancellationToken);
 
         return new RunContentChecksResult(
@@ -148,8 +167,57 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
             MustFixCount: mustFix,
             SuggestionCount: suggestions,
             PublishBlocked: publish.Blocked,
-            PublishBlockedReason: publish.Reason);
+            PublishBlockedReason: publish.Reason)
+        {
+            OtherCulturesWithMustFix = otherCultures,
+        };
     }
+
+    // On a page that varies by culture, no culture means every available culture, merged into one
+    // report; a culture means that culture, plus a must-fix count for each other one. Anything else
+    // is a single evaluation, as before.
+    private async Task<(IReadOnlyList<(string? Culture, ContentCheckAggregateReport Report)> Runs, IReadOnlyList<OtherCultureMustFix> OtherCultures)> EvaluateAsync(
+        IContent content, RunContentChecksArgs args, CancellationToken cancellationToken)
+    {
+        var availableCultures = content.ContentType.VariesByCulture()
+            ? content.AvailableCultures.ToList()
+            : [];
+
+        if (string.IsNullOrWhiteSpace(args.Culture))
+        {
+            var cultures = availableCultures.Count == 0 ? [args.Culture] : availableCultures.Cast<string?>().ToList();
+            var runs = new List<(string? Culture, ContentCheckAggregateReport Report)>();
+            foreach (var culture in cultures)
+            {
+                runs.Add((culture, await _evaluationService.EvaluateAsync(content, culture, args.Segment, cancellationToken: cancellationToken)));
+            }
+
+            return (runs, []);
+        }
+
+        var report = await _evaluationService.EvaluateAsync(content, args.Culture, args.Segment, cancellationToken: cancellationToken);
+        var others = new List<OtherCultureMustFix>();
+        foreach (var culture in availableCultures.Where(c => !string.Equals(c, args.Culture, StringComparison.OrdinalIgnoreCase)))
+        {
+            var other = await _evaluationService.EvaluateAsync(content, culture, args.Segment, cancellationToken: cancellationToken);
+            var (otherMustFix, _) = RunContentChecksEntries.Count(other);
+            if (otherMustFix > 0)
+            {
+                others.Add(new OtherCultureMustFix(culture, otherMustFix));
+            }
+        }
+
+        return ([(args.Culture, report)], others);
+    }
+
+    private static ContentCheckAggregateReport Merge(Guid contentKey, IReadOnlyList<ContentCheckAggregateReport> reports) =>
+        new()
+        {
+            ContentKey = contentKey,
+            ContentStamp = reports[0].ContentStamp,
+            RanAtUtc = reports.Max(r => r.RanAtUtc),
+            Entries = reports.SelectMany(r => r.Entries).ToList(),
+        };
 }
 
 /// <summary>
@@ -167,4 +235,15 @@ internal record RunContentChecksResult(
     int MustFixCount = 0,
     int SuggestionCount = 0,
     bool? PublishBlocked = null,
-    string? PublishBlockedReason = null);
+    string? PublishBlockedReason = null)
+{
+    /// <summary>Other cultures with must-fix problems, when a culture was asked for. Empty otherwise.</summary>
+    public IReadOnlyList<OtherCultureMustFix> OtherCulturesWithMustFix { get; init; } = [];
+}
+
+/// <summary>
+/// A culture other than the one asked for that still has must-fix problems.
+/// </summary>
+/// <param name="Culture">The culture.</param>
+/// <param name="MustFixCount">How many must-fix results it has.</param>
+internal record OtherCultureMustFix(string Culture, int MustFixCount);
