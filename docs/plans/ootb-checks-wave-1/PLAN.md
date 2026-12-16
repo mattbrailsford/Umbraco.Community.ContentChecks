@@ -12,7 +12,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S1 AC4 and AC5 specs green; a stored result with criteria round-trips through the SQLite integration repository unchanged.
   depends-on: none. parallel-group: A
 
-- [ ] **T2** - story: S1 (framework). Criterion contract in `Criteria/`: internal `IContentCheckCriterion` (alias, name, topic alias, group, fixer, default status, default on, config type), `[ContentCheckCriterion(topicAlias, alias, name, Group = …)]`, `ContentCheckCriterionBase<TItem, TConfig>`, `ContentCheckCriterionContext` (culture, segment, phrase lists, content key), and `ContentCheckCriterionCollection` + builder following `ContentCheckCollectionBuilder`. Register built-in criteria explicitly in `AddContentChecks` as well (ARCHITECTURE guess 4).
+- [x] **T2** - story: S1 (framework). Criterion contract in `Criteria/`: internal `IContentCheckCriterion` (alias, name, topic alias, group, fixer, default status, default on, config type), `[ContentCheckCriterion(topicAlias, alias, name, Group = …)]`, `ContentCheckCriterionBase<TItem, TConfig>`, `ContentCheckCriterionContext` (culture, segment, phrase lists, content key), and `ContentCheckCriterionCollection` + builder following `ContentCheckCollectionBuilder`. Register built-in criteria explicitly in `AddContentChecks` as well (ARCHITECTURE guess 4).
   Acceptance: a unit test resolves a fake criterion from the collection by topic alias.
   depends-on: T1
 
