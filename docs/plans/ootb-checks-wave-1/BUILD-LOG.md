@@ -4,3 +4,6 @@ PR: https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/pull/6
 
 Demo site: https://localhost:44355 (start: `dotnet run` from `demos/v18/Umbraco.Community.ContentChecks.DemoSite`; log: `/private/tmp/claude-501/s/733259630858/scratchpad/demo-site.log`)
 
+Pending specs: parked, same paths, under `.umbraco-devkit/pending-specs/` (gitignored), so the test projects compile. Each task moves back the spec files its code makes pass and commits them with the task.
+
+- **T1** `46fde46` dotnet build 0 errors; unit 326/326, persistence integration 6/6, integration 44/44, dotnet format clean; reviewer PASS round 1; AC4 via SQLite round-trip test, AC5 via unit test; no UI so no smoke beyond the real-repository test

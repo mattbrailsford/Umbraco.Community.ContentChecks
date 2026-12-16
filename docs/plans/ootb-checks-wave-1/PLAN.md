@@ -8,7 +8,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
 
 ## Core
 
-- [ ] **T1** - story: S1 (AC4, AC5). Result model. Add `ContentCheckCriterionResult` (alias, name, status, message, instruction, fixer, targets) and `ContentCheckFixer` (`Editor`, `Template`, `Both`) in `Checks/`. Add optional `Criteria` to `ContentCheckResult`, and optional `Path` (`ContentCheckLocationStep[]`) and `Element` (locator, snippet) to `ContentCheckTarget`. Shapes: SPEC "Endpoints". No migration: the result JSON column already holds the whole result.
+- [x] **T1** - story: S1 (AC4, AC5). Result model. Add `ContentCheckCriterionResult` (alias, name, status, message, instruction, fixer, targets) and `ContentCheckFixer` (`Editor`, `Template`, `Both`) in `Checks/`. Add optional `Criteria` to `ContentCheckResult`, and optional `Path` (`ContentCheckLocationStep[]`) and `Element` (locator, snippet) to `ContentCheckTarget`. Shapes: SPEC "Endpoints". No migration: the result JSON column already holds the whole result.
   Acceptance: S1 AC4 and AC5 specs green; a stored result with criteria round-trips through the SQLite integration repository unchanged.
   depends-on: none. parallel-group: A
 
