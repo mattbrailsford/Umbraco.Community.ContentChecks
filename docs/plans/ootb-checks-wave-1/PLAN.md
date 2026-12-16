@@ -50,7 +50,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S6 specs green.
   depends-on: T3, T4, T5, T9. parallel-group: B
 
-- [ ] **T11** - story: S7 (all). `Topics/Headings/`: `HeadingsCheck` (alias `headings`), `HeadingItem`, five criteria per SPEC's Headings table. `one-h1` is page-wide; `no-skipped-levels` reads the content area only.
+- [x] **T11** - story: S7 (all). `Topics/Headings/`: `HeadingsCheck` (alias `headings`), `HeadingItem`, five criteria per SPEC's Headings table. `one-h1` is page-wide; `no-skipped-levels` reads the content area only.
   Acceptance: S7 specs green.
   depends-on: T3, T4, T9. parallel-group: B
 

@@ -59,3 +59,6 @@
 - **16-12-2026** alt-repeated is off by default; criterion status is the attribute DefaultStatus, not editor-configurable (feature-build, task 10, agent)
 - **16-12-2026** linked-image-alt only counts a direct <a href> parent with no other content as the link; <picture>/<span> wrappers are not walked (feature-build, task 10, agent)
 - **16-12-2026** IContentCheckPhraseLists.Get returns a case-insensitive IReadOnlySet<string> (FrozenSet) (feature-build, task 10, agent)
+- **16-12-2026** An empty heading in the content area is attributed to the editor (Field origin, element-only target) so not-empty can Fail; other kinds keep the other-page cap. SPEC R10 should say so (feature-build, task T11, agent)
+- **16-12-2026** no-fake-headings flags bold-only paragraphs of max characters or fewer (SPEC says 'under max'; AC8 fixes only 81 vs 80); only content-area paragraphs are judged (feature-build, task T11, agent)
+- **16-12-2026** Bold-only paragraphs come from ContentCheckPageModel.BoldParagraphs and are not field-attributed, so they stay editor targets (feature-build, task T11, agent)
