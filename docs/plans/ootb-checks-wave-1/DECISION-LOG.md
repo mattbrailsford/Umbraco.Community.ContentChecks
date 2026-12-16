@@ -51,3 +51,7 @@
 - **16-12-2026** Locator is img[src]/a[href]/[id] from entity-decoded values, else an nth-of-type chain; duplicate images or links share a locator, T9 tells them apart by Position (feature-build, task 8, agent)
 - **16-12-2026** R8 applied literally: an excluded ancestor anywhere above an element, even above main, puts it outside the content area; excluded items stay in lists with InContentArea=false (feature-build, task 8, agent)
 - **16-12-2026** Split ContentCheckPageModelAttributionTests.cs: S4 AC1-AC3 moved to tests (plus extra specs for no content area and header/footer/ignore); AC4-AC13 remain parked for T9. Sharing test moved whole (feature-build, task 8, agent)
+- **16-12-2026** Matching: the last same-key content-area element takes all remaining occurrences (AC8), so a footer link sharing a URL with a Rich Text link can end up Template (feature-build, task T9, agent)
+- **16-12-2026** A criterion result mixing Field, OtherPage and Template targets is split into up to three results; OtherPage part is capped at Warn with the note, so two results can share an alias (feature-build, task T9, agent)
+- **16-12-2026** Attribution URLs are resolved with UrlMode.Relative inside EnsureUmbracoContext; absolute src/href will not match; TextArea is not a heading source; node-name match gives an element-only target with Culture (feature-build, task T9, agent)
+- **16-12-2026** Added default interface member IContentCheckSnapshot.GetName(culture) for the node-name heading source (feature-build, task T9, agent)

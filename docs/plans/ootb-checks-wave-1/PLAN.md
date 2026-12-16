@@ -40,7 +40,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S4 AC1 to AC3 and S14 AC1 specs green.
   depends-on: none. parallel-group: A
 
-- [ ] **T9** - story: S4 (AC4 to AC13). `Markup/ContentCheckAttributionIndex.cs` and matching in the page model: build field occurrences from T6 and T7 (media URLs via `IPublishedUrlProvider.GetMediaUrl`, document URLs for the run's culture, headings from Rich Text, Text String and the node name), normalise per R10a, then match in the order of ARCHITECTURE "Attribution" (content area first, each occurrence used once, leftover outside, no-content-area rule). Unmatched content-area findings are capped at `Warn` with "This comes from another page." (R10). One `Information` log entry when no content area is found.
+- [x] **T9** - story: S4 (AC4 to AC13). `Markup/ContentCheckAttributionIndex.cs` and matching in the page model: build field occurrences from T6 and T7 (media URLs via `IPublishedUrlProvider.GetMediaUrl`, document URLs for the run's culture, headings from Rich Text, Text String and the node name), normalise per R10a, then match in the order of ARCHITECTURE "Attribution" (content area first, each occurrence used once, leftover outside, no-content-area rule). Unmatched content-area findings are capped at `Warn` with "This comes from another page." (R10). One `Information` log entry when no content area is found.
   Acceptance: S4 AC4 to AC13 specs green, using page fixtures saved from the spike's demo pages.
   depends-on: T3, T6, T7, T8
 
