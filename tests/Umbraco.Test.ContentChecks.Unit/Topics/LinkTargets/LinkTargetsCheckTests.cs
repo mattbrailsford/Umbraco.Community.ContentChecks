@@ -1,0 +1,269 @@
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using NUnit.Framework;
+using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Community.ContentChecks.Core.Checks;
+using Umbraco.Community.ContentChecks.Core.Config;
+using Umbraco.Community.ContentChecks.Core.Criteria;
+using Umbraco.Community.ContentChecks.Core.Fields;
+using Umbraco.Community.ContentChecks.Core.PhraseLists;
+using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Topics.LinkTargets;
+using Umbraco.Community.ContentChecks.Tests.Unit.Policies;
+
+namespace Umbraco.Community.ContentChecks.Tests.Unit.Topics.LinkTargets;
+
+// S10: Link targets
+public class LinkTargetsCheckTests
+{
+    private const string ContentPicker = "Umbraco.ContentPicker";
+    private const string MultiUrl = "Umbraco.MultiUrlPicker";
+    private const string MediaPicker = "Umbraco.MediaPicker3";
+    private const string RichText = "Umbraco.RichText";
+    private const string BlockList = "Umbraco.BlockList";
+    private const string Treepicker = "Umbraco.MultiNodeTreePicker";
+
+    private static readonly Guid _target = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+    public class HappyPath
+    {
+        // AC1. Given a Content Picker pointing at a deleted page
+        [TestFixture]
+        public class GivenDeletedTarget
+        {
+            // When Link targets runs
+            [Test]
+            public async Task TargetExistsFail()
+            {
+                var result = await Run(new Scenario().Field("hero", ContentPicker, $"umb://document/{_target:N}"));
+
+                var criterion = Criterion(result, "target-exists");
+                Assert.Multiple(() =>
+                {
+                    Assert.That(criterion.Status, Is.EqualTo(ContentCheckStatus.Fail));
+                    Assert.That(criterion.Targets.Single().PropertyAlias, Is.EqualTo("hero"));
+                    Assert.That(Criterion(result, "target-not-trashed").Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+                    Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+                });
+            }
+        }
+
+        // AC2. Given a Multi URL Picker link to a page in the recycle bin
+        [TestFixture]
+        public class GivenTrashedTarget
+        {
+            // When Link targets runs
+            [Test]
+            public async Task TargetNotTrashedFail()
+            {
+                var scenario = new Scenario()
+                    .Field("links", MultiUrl, $"[{{\"type\":\"document\",\"unique\":\"{_target}\"}}]")
+                    .Document(trashed: true, published: false);
+
+                var result = await Run(scenario);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Criterion(result, "target-not-trashed").Status, Is.EqualTo(ContentCheckStatus.Fail));
+                    Assert.That(Criterion(result, "target-exists").Status, Is.EqualTo(ContentCheckStatus.Pass));
+                });
+            }
+        }
+
+        // AC3. Given a Rich Text local link to a page not published in `en-US`
+        [TestFixture]
+        public class GivenUnpublishedTarget
+        {
+            // When Link targets runs for `en-US`
+            [Test]
+            public async Task TargetPublishedWarn()
+            {
+                var scenario = new Scenario()
+                    .Field("body", RichText, $"<p><a href=\"/{{localLink:{_target}}}\" type=\"document\">x</a></p>")
+                    .Document(published: false, variesByCulture: true);
+
+                var result = await Run(scenario, culture: "en-US");
+
+                Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+        }
+
+        // AC4. Given a Media Picker pointing at deleted media
+        [TestFixture]
+        public class GivenDeletedMedia
+        {
+            // When Link targets runs
+            [Test]
+            public async Task TargetExistsFail()
+            {
+                var result = await Run(new Scenario().Field("image", MediaPicker, $"[{{\"mediaKey\":\"{_target}\"}}]"));
+
+                Assert.That(Criterion(result, "target-exists").Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+        }
+
+        // AC5. Given a Multinode Treepicker inside a block, pointing at a deleted page
+        [TestFixture]
+        public class GivenInsideABlock
+        {
+            // When Link targets runs on the page
+            [Test]
+            public async Task TargetHasBlockPath()
+            {
+                var blockKey = Guid.NewGuid();
+                var scenario = new Scenario().Block(blockKey, "related", Treepicker, $"umb://document/{_target:N}");
+
+                var result = await Run(scenario);
+
+                var target = Criterion(result, "target-exists").Targets.Single();
+                Assert.Multiple(() =>
+                {
+                    Assert.That(target.PropertyAlias, Is.EqualTo("related"));
+                    Assert.That(target.Path!.Select(p => (p.PropertyAlias, p.ElementKey)), Is.EqualTo(new[] { ("blocks", blockKey) }));
+                });
+            }
+        }
+    }
+
+    public class SadPath
+    {
+        // AC6. Given a link to a page scheduled to publish in `en-US`
+        [TestFixture]
+        public class GivenScheduledToPublish
+        {
+            // When Link targets runs for `en-US`
+            [Test]
+            public async Task TargetPublishedPasses()
+            {
+                var scenario = new Scenario()
+                    .Field("hero", ContentPicker, $"umb://document/{_target:N}")
+                    .Document(published: false, variesByCulture: true)
+                    .Scheduled("en-US");
+
+                var result = await Run(scenario, culture: "en-US");
+
+                Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // AC7. Given a property using a custom picker editor
+        [TestFixture]
+        public class GivenCustomPickerIgnored
+        {
+            // When Link targets runs
+            [Test]
+            public async Task PropertyNotChecked()
+            {
+                var result = await Run(new Scenario().Field("custom", "My.Custom.Picker", $"umb://document/{_target:N}"));
+
+                Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+            }
+        }
+    }
+
+    private static ContentCheckCriterionResult Criterion(ContentCheckResult result, string alias)
+        => result.Criteria!.Single(c => c.Alias == alias);
+
+    private static async Task<ContentCheckResult> Run(Scenario scenario, string? culture = null)
+    {
+        var criteria = new ContentCheckCriterionCollection(() =>
+            [new TargetExistsCriterion(), new TargetNotTrashedCriterion(), new TargetPublishedCriterion()]);
+        var check = new LinkTargetsCheck(
+            new FakeInfrastructure(),
+            criteria,
+            PhraseLists(),
+            new ContentCheckFieldReader(new ContentCheckElementSourceCollection(() => scenario.Sources)),
+            Mock.Of<IContentTypeService>(),
+            Mock.Of<ILanguageService>(),
+            scenario.Contents.Object,
+            scenario.Medias.Object,
+            NullLogger<LinkTargetsCheck>.Instance);
+
+        return await check.EvaluateAsync(
+            new ContentCheckContext { Content = scenario.Snapshot, Culture = culture },
+            new ContentCheckConfig(),
+            CancellationToken.None);
+    }
+
+    // The built-in lists, read from the embedded files; no site folder exists.
+    private static ContentCheckPhraseLists PhraseLists()
+        => new(
+            Options.Create(new ContentCheckPhraseListOptions { Path = "no-such-folder" }),
+            Mock.Of<IHostEnvironment>(h => h.ContentRootPath == Path.GetTempPath()),
+            Mock.Of<ILanguageService>(),
+            NullLogger<ContentCheckPhraseLists>.Instance);
+
+    private sealed class Scenario
+    {
+        public Scenario()
+        {
+            Contents.Setup(c => c.GetByIds(It.IsAny<IEnumerable<Guid>>())).Returns(() => Documents);
+            Contents.Setup(c => c.GetContentSchedulesByKeys(It.IsAny<Guid[]>()))
+                .Returns(() => ScheduledCultures.ToDictionary(
+                    _ => _target,
+                    _ => (IEnumerable<ContentSchedule>)ScheduledCultures.Select(c => new ContentSchedule(c, DateTime.UtcNow.AddDays(1), ContentScheduleAction.Release)).ToList()));
+            Medias.Setup(m => m.GetByIds(It.IsAny<IEnumerable<Guid>>())).Returns([]);
+        }
+
+        public InMemoryContentCheckSnapshot Snapshot { get; } = new(Guid.NewGuid(), "page");
+
+        public Mock<IContentService> Contents { get; } = new();
+
+        public Mock<IMediaService> Medias { get; } = new();
+
+        public List<IContentCheckElementSource> Sources { get; } = [];
+
+        private List<IContent> Documents { get; } = [];
+
+        private List<string> ScheduledCultures { get; } = [];
+
+        public Scenario Field(string alias, string editor, object value)
+        {
+            Snapshot.SetValue(alias, value).SetPropertyEditorAlias(alias, editor);
+            return this;
+        }
+
+        public Scenario Block(Guid key, string alias, string editor, object value)
+        {
+            var instance = new ContentCheckElementInstance
+            {
+                Key = key,
+                ContentTypeKey = Guid.NewGuid(),
+                ContentTypeAlias = "teaser",
+                Values = [new ContentCheckElementPropertyValue { Alias = alias, PropertyEditorAlias = editor, Value = value }],
+            };
+            Sources.Add(new FakeContentCheckElementSource(BlockList, elementInstances: [instance]));
+            return Field("blocks", BlockList, "raw");
+        }
+
+        public Scenario Document(bool trashed = false, bool published = true, bool variesByCulture = false)
+        {
+            var type = new Mock<ISimpleContentType>();
+            type.SetupGet(t => t.Variations).Returns(variesByCulture ? ContentVariation.Culture : ContentVariation.Nothing);
+            var document = new Mock<IContent>();
+            document.SetupGet(d => d.Key).Returns(_target);
+            document.SetupGet(d => d.Trashed).Returns(trashed);
+            document.SetupGet(d => d.Published).Returns(published);
+            document.SetupGet(d => d.ContentType).Returns(type.Object);
+            document.Setup(d => d.IsCulturePublished(It.IsAny<string>())).Returns(published);
+            Documents.Add(document.Object);
+            return this;
+        }
+
+        public Scenario Scheduled(string culture)
+        {
+            ScheduledCultures.Add(culture);
+            return this;
+        }
+    }
+
+    private sealed class FakeInfrastructure : IContentCheckInfrastructure
+    {
+        public IContentCheckConfigSchemaBuilder SchemaBuilder { get; } = new ContentCheckConfigSchemaBuilder();
+
+        public IContentCheckConfigResolver ConfigResolver { get; } = new ContentCheckConfigResolver();
+    }
+}
