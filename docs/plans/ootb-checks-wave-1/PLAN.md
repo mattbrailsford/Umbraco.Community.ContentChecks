@@ -54,7 +54,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S7 specs green.
   depends-on: T3, T4, T9. parallel-group: B
 
-- [ ] **T12** - story: S8 (all). `Topics/Links/`: `LinksCheck` (alias `links`), `LinkItem`, seven criteria per SPEC's Links table, group `linkText`, R17. `new-window-announced` is off by default.
+- [x] **T12** - story: S8 (all). `Topics/Links/`: `LinksCheck` (alias `links`), `LinkItem`, seven criteria per SPEC's Links table, group `linkText`, R17. `new-window-announced` is off by default.
   Acceptance: S8 specs green.
   depends-on: T3, T4, T5, T9. parallel-group: B
 

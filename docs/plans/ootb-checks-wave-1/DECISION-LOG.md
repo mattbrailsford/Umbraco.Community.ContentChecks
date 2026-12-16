@@ -62,3 +62,7 @@
 - **16-12-2026** An empty heading in the content area is attributed to the editor (Field origin, element-only target) so not-empty can Fail; other kinds keep the other-page cap. SPEC R10 should say so (feature-build, task T11, agent)
 - **16-12-2026** no-fake-headings flags bold-only paragraphs of max characters or fewer (SPEC says 'under max'; AC8 fixes only 81 vs 80); only content-area paragraphs are judged (feature-build, task T11, agent)
 - **16-12-2026** Bold-only paragraphs come from ContentCheckPageModel.BoldParagraphs and are not field-attributed, so they stay editor targets (feature-build, task T11, agent)
+- **16-12-2026** Page model gets AnchorsWithoutHref (separate from Links) so crawlable can judge href-less anchors; included in attribution (feature-build, task T12, agent)
+- **16-12-2026** Attribution: an unmatched in-content-area link with an empty href is now Field origin, like empty headings (feature-build, task T12, agent)
+- **16-12-2026** Link text = aria-label, else visible text, else image alt; has-text fails only if that and title are empty (feature-build, task T12, agent)
+- **16-12-2026** Removed the third Result copy in OneH1Criterion; Result helper now lives in ContentCheckCriterionBase (feature-build, task T12, agent)
