@@ -41,6 +41,7 @@ public class AgentToolAuthorizationTests
     private IAITool RunTool() => new RunContentChecksTool(
         _authorizer.Object,
         _contentService.Object,
+        Mock.Of<ILanguageService>(),
         _evaluation.Object,
         _tracker.Object,
         Mock.Of<IContentCheckAgentPublishAssessor>(),
@@ -126,6 +127,7 @@ public class AgentToolAuthorizationTests
         return new RunContentChecksTool(
             new UmbracoWriteAuthorizer(permissions.Object, Mock.Of<IMediaPermissionAuthorizer>(), accessor.Object),
             _contentService.Object,
+            Mock.Of<ILanguageService>(),
             _evaluation.Object,
             _tracker.Object,
             Mock.Of<IContentCheckAgentPublishAssessor>(),

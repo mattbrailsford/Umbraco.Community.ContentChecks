@@ -38,6 +38,7 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
 {
     private readonly IUmbracoWriteAuthorizer _writeAuthorizer;
     private readonly IContentService _contentService;
+    private readonly ILanguageService _languageService;
     private readonly IContentCheckEvaluationService _evaluationService;
     private readonly IContentCheckAgentRoundTracker _roundTracker;
     private readonly IContentCheckAgentPublishAssessor _publishAssessor;
@@ -48,6 +49,7 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     /// </summary>
     /// <param name="writeAuthorizer">Checks the calling user may update the content item, the same rule as saving it.</param>
     /// <param name="contentService">Loads the content item to check.</param>
+    /// <param name="languageService">Gives the default language, for a page that varies by culture with none available.</param>
     /// <param name="evaluationService">Runs the checks.</param>
     /// <param name="roundTracker">Counts check rounds per content item, to stop endless retries.</param>
     /// <param name="publishAssessor">Says whether publishing is blocked for the calling user.</param>
@@ -55,6 +57,7 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
     public RunContentChecksTool(
         IUmbracoWriteAuthorizer writeAuthorizer,
         IContentService contentService,
+        ILanguageService languageService,
         IContentCheckEvaluationService evaluationService,
         IContentCheckAgentRoundTracker roundTracker,
         IContentCheckAgentPublishAssessor publishAssessor,
@@ -64,6 +67,7 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         _entryMapper = entryMapper;
         _publishAssessor = publishAssessor;
         _contentService = contentService;
+        _languageService = languageService;
         _evaluationService = evaluationService;
         _roundTracker = roundTracker;
     }
@@ -90,9 +94,13 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         "every culture: entries carry their own culture, and mustFixCount, suggestionCount and " +
         "publishBlocked cover all of them: publishBlocked is judged across all cultures together " +
         "(true if any culture would be blocked by a guard), and mustFixCount is the real signal, " +
-        "since with no guard covering the page publishBlocked stays false. With a culture it reports that culture alone (counts and publishBlocked " +
-        "cover only it) and adds otherCulturesWithMustFix: the other cultures that still have " +
-        "must-fix problems, each with its mustFixCount, but no entries for them. Before publishing " +
+        "since with no guard covering the page publishBlocked stays false. Only results about a " +
+        "top-level page property that does not vary by culture are shared, so they appear and are " +
+        "counted once, with no culture. Whole-page results and results inside blocks are counted " +
+        "per culture, because that content can differ by culture and the tool can't tell otherwise. With a culture it reports that culture alone (counts and publishBlocked cover only " +
+        "it) and adds otherCulturesWithMustFix: the other cultures that still have their own " +
+        "must-fix problems (shared ones are already in the results you got), each with its " +
+        "mustFixCount, but no entries for them. Before publishing " +
         "several cultures, run it with no culture, or once per culture, until that list is empty. " +
         "Segments are never combined: the counts cover only the segment you passed in.";
 
@@ -144,9 +152,22 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         var entries = new List<RunContentChecksEntry>();
         var mustFix = 0;
         var suggestions = 0;
-        foreach (var (culture, run) in runs)
+        for (var index = 0; index < runs.Count; index++)
         {
-            entries.AddRange(await _entryMapper.MapAsync(content, run, culture, args.Segment, cancellationToken));
+            var (culture, run) = runs[index];
+            if (runs.Count > 1 && index == 0)
+            {
+                // The first pass carries the shared results; they are about no one culture, so they name none.
+                var (shared, own) = RunContentChecksCultureScope.Partition(content, run);
+                entries.AddRange((await _entryMapper.MapAsync(content, shared, culture, args.Segment, cancellationToken))
+                    .Select(e => e with { Culture = null }));
+                entries.AddRange(await _entryMapper.MapAsync(content, own, culture, args.Segment, cancellationToken));
+            }
+            else
+            {
+                entries.AddRange(await _entryMapper.MapAsync(content, run, culture, args.Segment, cancellationToken));
+            }
+
             var (runMustFix, runSuggestions) = RunContentChecksEntries.Count(run);
             mustFix += runMustFix;
             suggestions += runSuggestions;
@@ -173,41 +194,46 @@ internal sealed class RunContentChecksTool : AIToolBase<RunContentChecksArgs>
         };
     }
 
-    // On a page that varies by culture, no culture means every available culture, merged into one
-    // report; a culture means that culture, plus a must-fix count for each other one. Anything else
-    // is a single evaluation, as before.
+    // On a page that varies by culture, no culture means every available culture (the default language
+    // when none is available), merged into one report; a culture means that culture, plus a must-fix
+    // count for each other one. Results shared by every culture are taken from the first culture's pass
+    // only. Anything else is a single evaluation, as before.
     private async Task<(IReadOnlyList<(string? Culture, ContentCheckAggregateReport Report)> Runs, IReadOnlyList<OtherCultureMustFix> OtherCultures)> EvaluateAsync(
         IContent content, RunContentChecksArgs args, CancellationToken cancellationToken)
     {
-        var availableCultures = content.ContentType.VariesByCulture()
-            ? content.AvailableCultures.ToList()
-            : [];
+        var varies = content.ContentType.VariesByCulture();
+        var availableCultures = varies ? content.AvailableCultures.ToList() : [];
 
         if (string.IsNullOrWhiteSpace(args.Culture))
         {
-            var cultures = availableCultures.Count == 0 ? [args.Culture] : availableCultures.Cast<string?>().ToList();
+            var cultures = !varies
+                ? [args.Culture]
+                : availableCultures.Count > 0
+                    ? availableCultures.Cast<string?>().ToList()
+                    : [await _languageService.GetDefaultIsoCodeAsync()];
             var runs = new List<(string? Culture, ContentCheckAggregateReport Report)>();
             foreach (var culture in cultures)
             {
-                runs.Add((culture, await _evaluationService.EvaluateAsync(content, culture, args.Segment, cancellationToken: cancellationToken)));
+                var report = await _evaluationService.EvaluateAsync(content, culture, args.Segment, cancellationToken: cancellationToken);
+                runs.Add((culture, varies && runs.Count > 0 ? RunContentChecksCultureScope.WithoutShared(content, report) : report));
             }
 
             return (runs, []);
         }
 
-        var report = await _evaluationService.EvaluateAsync(content, args.Culture, args.Segment, cancellationToken: cancellationToken);
+        var given = await _evaluationService.EvaluateAsync(content, args.Culture, args.Segment, cancellationToken: cancellationToken);
         var others = new List<OtherCultureMustFix>();
         foreach (var culture in availableCultures.Where(c => !string.Equals(c, args.Culture, StringComparison.OrdinalIgnoreCase)))
         {
             var other = await _evaluationService.EvaluateAsync(content, culture, args.Segment, cancellationToken: cancellationToken);
-            var (otherMustFix, _) = RunContentChecksEntries.Count(other);
+            var (otherMustFix, _) = RunContentChecksEntries.Count(RunContentChecksCultureScope.WithoutShared(content, other));
             if (otherMustFix > 0)
             {
                 others.Add(new OtherCultureMustFix(culture, otherMustFix));
             }
         }
 
-        return ([(args.Culture, report)], others);
+        return ([(args.Culture, given)], others);
     }
 
     private static ContentCheckAggregateReport Merge(Guid contentKey, IReadOnlyList<ContentCheckAggregateReport> reports) =>
