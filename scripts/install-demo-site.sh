@@ -161,20 +161,9 @@ cp "$SCRIPT_DIR/templates/ContentChecksBlocksSeed.cs" "$DEMO_SITE_DIR/ContentChe
 mkdir -p "$DEMO_SITE_DIR/Views/Partials/blocklist/Components"
 cp "$SCRIPT_DIR"/templates/Views/blocklist/Components/*.cshtml "$DEMO_SITE_DIR/Views/Partials/blocklist/Components/"
 
-# Step 3.9.1.1: Wrap the Clean layout's page body in <main>. The layout has none, so markup
-# checks could only attribute findings by matching fields, not by the content area.
-python3 - "$DEMO_SITE_DIR/Views/master.cshtml" <<'PY'
-import sys
-path = sys.argv[1]
-with open(path, encoding='utf-8-sig') as f:
-    s = f.read()
-if '<main' not in s:
-    if s.count('@RenderBody()') != 1:
-        sys.exit('ERROR: expected one @RenderBody() in ' + path)
-    s = s.replace('@RenderBody()', '<main>\n        @RenderBody()\n    </main>')
-    with open(path, 'w', encoding='utf-8-sig') as f:
-        f.write(s)
-PY
+# Step 3.9.1.1: Wrap the Clean layout's page body in <main> on startup (the layout only exists
+# once Clean's package migration has run, so it can't be patched on disk here).
+cp "$SCRIPT_DIR/templates/ContentChecksMainWrapSeed.cs" "$DEMO_SITE_DIR/ContentChecksMainWrapSeed.cs"
 
 # Step 3.9.2: A second Home page whose content passes every Mandatory check, so the AI rubric check runs on it.
 cp "$SCRIPT_DIR/templates/ContentChecksPricingPageSeed.cs" "$DEMO_SITE_DIR/ContentChecksPricingPageSeed.cs"
