@@ -85,3 +85,4 @@
 - **17-12-2026** A criterion row goes to Must fix or Suggestions by the criterion's own status and the check level, not the topic's status (feature-build, task 18, agent)
 - **17-12-2026** Head targets (element, no property) become a place with empty propertyAlias and the row is IsWholePage; CheckSummaryPlace.Element and the API place element model added in T18, so T19 only regenerates the client (feature-build, task 18, agent)
 - **17-12-2026** Smoke setup: added six topic checks to the demo Home policy; temporarily set Mandatory checks to Recommended in 4 demo policies to get past short-circuit, then restored them (feature-build, task 18, agent)
+- **17-12-2026** Generated client keeps committed baseUrl placeholders (reverted per-worktree port change). (feature-build, task T19, agent)

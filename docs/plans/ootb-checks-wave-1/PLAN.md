@@ -84,7 +84,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: S12 AC1, AC2, AC3 and AC6 specs green.
   depends-on: T1
 
-- [ ] **T19** - **wire: criterion results into the Management API.** story: S12 (AC1). Regenerate the client (`npm run generate-client` against the running demo site) so `criteria`, `path` and `element` appear in the results and summary models.
+- [x] **T19** - **wire: criterion results into the Management API.** story: S12 (AC1). Regenerate the client (`npm run generate-client` against the running demo site) so `criteria`, `path` and `element` appear in the results and summary models.
   Acceptance: a real request to the results endpoint for demo Home returns an Images result with a `criteria` list; the regenerated client compiles.
   depends-on: T17, T18
 
