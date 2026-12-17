@@ -93,3 +93,5 @@
 - **17-12-2026** NotApplicable criteria are neither shown nor counted as passed; a topic with no rows falls back to its single topic row (feature-build, task T22, agent)
 - **17-12-2026** Kept existing details column order (Result/Level/Check/Where) rather than the mockup's; rolled-up row Where is a dash (feature-build, task T22, agent)
 - **17-12-2026** T23: faqRow view not added: Clean 8.0.2 has no faqRow element type and Home already returns 200; the seeded faq type already has faq.cshtml. The <main> wrap is a patch of Clean's master.cshtml in the install scripts, not a template file, so it survives Clean updates. (feature-build, task 23, agent)
+- **17-12-2026** T23 fix: the <main> wrap is now a startup seed (ContentChecksMainWrapSeed.cs via ITemplateService), because Clean's master template only exists after its package migration runs on first startup; supersedes the script-patch decision above (feature-build, task T23 fix, agent)
+- **17-12-2026** ARCHITECTURE.md line 122 is out of date: Home no longer returns 500 without a faqRow view (Clean 8.0.2 has no faqRow); left unedited on purpose (feature-build, task T23 fix, agent)
