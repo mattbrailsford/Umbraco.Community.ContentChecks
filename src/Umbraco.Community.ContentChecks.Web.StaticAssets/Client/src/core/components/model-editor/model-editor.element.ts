@@ -11,6 +11,44 @@ export interface ContentChecksModelEditorChangeEventDetail {
     model: Record<string, unknown>;
 }
 
+// A field key is a dotted path into the model ("criteria.alt-length.min"). The property dataset
+// keys values by alias, so each key travels as a dot-free alias ("criteria__alt-length__min").
+const toAlias = (key: string) => key.replace(/\./g, "__");
+
+function getByPath(model: Record<string, unknown> | undefined, key: string): unknown {
+    let current: unknown = model;
+    for (const part of key.split(".")) {
+        if (current === null || typeof current !== "object") return undefined;
+        current = (current as Record<string, unknown>)[part];
+    }
+    return current;
+}
+
+function setByPath(target: Record<string, unknown>, key: string, value: unknown) {
+    const parts = key.split(".");
+    const last = parts.pop()!;
+    let current = target;
+    for (const part of parts) {
+        const next = current[part];
+        if (next === null || typeof next !== "object") {
+            current[part] = {};
+        }
+        current = current[part] as Record<string, unknown>;
+    }
+    current[last] = value;
+}
+
+function isDeepEqual(a: unknown, b: unknown): boolean {
+    if (a === b) return true;
+    if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    const aKeys = Object.keys(a);
+    if (aKeys.length !== Object.keys(b).length) return false;
+    return aKeys.every(
+        (key) => key in b && isDeepEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+    );
+}
+
 /**
  * Reusable model editor component that renders a dynamic form based on a check's config schema.
  * Uses Umbraco's own property dataset and property elements for rendering fields -- no bespoke
@@ -67,14 +105,11 @@ export class CcModelEditorElement extends UmbLitElement {
             return;
         }
         this._propertyValues = this.schema.fields.map((field) => ({
-            alias: field.key,
-            value: this.model?.[field.key] ?? field.defaultValue,
+            alias: toAlias(field.key),
+            value: getByPath(this.model, field.key) ?? field.defaultValue,
         }));
 
-        const populatedModel = this._propertyValues.reduce(
-            (acc, curr) => ({ ...acc, [curr.alias]: curr.value }),
-            {} as Record<string, unknown>,
-        );
+        const populatedModel = this.#toModel(this._propertyValues);
         if (!this.#isModelEqual(this.model, populatedModel)) {
             this.#lastEmittedModel = populatedModel;
             this.updateComplete.then(() => {
@@ -97,19 +132,22 @@ export class CcModelEditorElement extends UmbLitElement {
     }
 
     #isModelEqual(a: Record<string, unknown> | undefined, b: Record<string, unknown>): boolean {
-        if (!a) return false;
-        const aKeys = Object.keys(a);
-        const bKeys = Object.keys(b);
-        if (aKeys.length !== bKeys.length) return false;
-        return bKeys.every((key) => a[key] === b[key]);
+        return !!a && isDeepEqual(a, b);
+    }
+
+    /** Builds the nested model from dataset values, mapping each alias back to its field key. */
+    #toModel(values: UmbPropertyValueData[]): Record<string, unknown> {
+        const keysByAlias = new Map((this.schema?.fields ?? []).map((field) => [toAlias(field.key), field.key]));
+        const model: Record<string, unknown> = {};
+        for (const { alias, value } of values) {
+            setByPath(model, keysByAlias.get(alias) ?? alias, value);
+        }
+        return model;
     }
 
     #onChange(e: Event) {
         const dataset = e.target as UmbPropertyDatasetElement;
-        const model = dataset.value.reduce(
-            (acc, curr) => ({ ...acc, [curr.alias]: curr.value }),
-            {} as Record<string, unknown>,
-        );
+        const model = this.#toModel(dataset.value);
 
         this.#lastEmittedModel = model;
 
@@ -172,7 +210,7 @@ export class CcModelEditorElement extends UmbLitElement {
             <umb-property
                 label=${field.label}
                 description=${field.description ?? ""}
-                alias=${field.key}
+                alias=${toAlias(field.key)}
                 property-editor-ui-alias=${field.editorUiAlias ?? "Umb.PropertyEditorUi.TextBox"}
                 .config=${this.#toPropertyConfig(field)}
                 .validation=${{ mandatory: field.isRequired }}>
@@ -193,7 +231,9 @@ export class CcModelEditorElement extends UmbLitElement {
             <umb-property-dataset .value=${this._propertyValues} @change=${this.#onChange}>
                 ${this.#groupFields(this.schema.fields).map(
                     ([groupKey, fields]) =>
-                        html`<uui-box headline=${groupKey}>${fields.map((f) => this.#renderField(f))}</uui-box>`,
+                        html`<uui-box headline=${this.localize.string(groupKey)}
+                            >${fields.map((f) => this.#renderField(f))}</uui-box
+                        >`,
                 )}
             </umb-property-dataset>
         `;
