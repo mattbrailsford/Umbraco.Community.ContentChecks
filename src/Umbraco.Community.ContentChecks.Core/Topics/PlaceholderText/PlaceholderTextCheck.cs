@@ -60,10 +60,7 @@ internal sealed partial class PlaceholderTextCheck : PropertyTopicContentCheckBa
     {
         var defaultCulture = context.Culture is null ? await _languageService.GetDefaultIsoCodeAsync() : null;
         var fields = _fieldReader.Read(
-            context.Content,
-            context.Culture,
-            context.Segment,
-            includeNestedBlocks: true,
+            context,
             defaultCulture,
             ContentCheckElementTypeLookup.Create(_contentTypeService));
 

@@ -378,5 +378,40 @@ public class CriterionSummaryRowsTests
                 Assert.That(Summary.Suggestions.Single().Places.Single().Path.Select(s => s.ElementKey), Is.EqualTo(new[] { _targetStep.ElementKey }));
             }
         }
+
+        // A cascaded block's criterion target carries no path of its own: the place keeps the
+        // result's full cascade path, outer block steps included.
+        [TestFixture]
+        public class GivenACriterionTargetWithNoPathOfItsOwn : SummaryScenario
+        {
+            private ContentCheckLocationStep _outer = null!;
+            private ContentCheckLocationStep _inner = null!;
+
+            [SetUp]
+            public void SetUp()
+            {
+                NewDocument();
+                var check = Check(RequirementLevel.Recommended);
+                _outer = Step("rows", 1);
+                _inner = Step("items", 1);
+                var block = new InMemoryContentCheckSnapshot(_inner.ElementKey, "element");
+                Arrange(
+                    [Target(Root, []), Target(block, [_outer, _inner], check)],
+                    StoredFor(
+                        check,
+                        ContentCheckStatus.Warn,
+                        path: [_outer, _inner],
+                        propertyAlias: null,
+                        criteria: [Criterion("alt-present", ContentCheckStatus.Warn, new ContentCheckTarget { PropertyAlias = "image" })]));
+            }
+
+            [Test]
+            public void PlacePathIsTheResultsFullCascadePath()
+            {
+                Assert.That(
+                    Summary.Suggestions.Single().Places.Single().Path.Select(s => s.ElementKey),
+                    Is.EqualTo(new[] { _outer.ElementKey, _inner.ElementKey }));
+            }
+        }
     }
 }

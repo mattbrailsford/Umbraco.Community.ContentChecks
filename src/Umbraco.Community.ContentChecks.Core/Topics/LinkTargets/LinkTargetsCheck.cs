@@ -68,7 +68,7 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
         var defaultCulture = context.Culture is null ? await _languageService.GetDefaultIsoCodeAsync() : null;
 
         var found = new List<(ContentCheckFieldValue Field, ContentCheckLinkReference Link)>();
-        foreach (var field in _fieldReader.Read(context.Content, context.Culture, context.Segment, includeNestedBlocks: true, defaultCulture, ContentCheckElementTypeLookup.Create(_contentTypeService)))
+        foreach (var field in _fieldReader.Read(context, defaultCulture, ContentCheckElementTypeLookup.Create(_contentTypeService)))
         {
             foreach (var link in ContentCheckLinkValueParser.Parse(field.PropertyEditorAlias, field.Value))
             {

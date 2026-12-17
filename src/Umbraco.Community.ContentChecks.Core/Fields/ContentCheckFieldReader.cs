@@ -22,6 +22,27 @@ internal sealed class ContentCheckFieldReader
         => _elementSources = elementSources;
 
     /// <summary>
+    /// Reads the values a check run sees: the page reads its own properties and every nested block;
+    /// a cascaded element (the run's content is an element-instance snapshot) reads its own properties
+    /// only, since each of its nested blocks is checked as an element of its own.
+    /// </summary>
+    /// <param name="context">The run's context.</param>
+    /// <param name="defaultCulture">The default language's ISO code for nested culture-variant values, or <c>null</c>.</param>
+    /// <param name="elementTypeLookup">Finds a nested block's element type by key, or <c>null</c>.</param>
+    /// <returns>The values the run reads.</returns>
+    public IReadOnlyList<ContentCheckFieldValue> Read(
+        ContentCheckContext context,
+        string? defaultCulture,
+        Func<Guid, IContentTypeComposition?> elementTypeLookup)
+        => Read(
+            context.Content,
+            context.Culture,
+            context.Segment,
+            includeNestedBlocks: context.Content is not ContentCheckElementInstanceSnapshot,
+            defaultCulture,
+            elementTypeLookup);
+
+    /// <summary>
     /// Reads the values of one item, narrowed to the run's culture and segment.
     /// </summary>
     /// <param name="snapshot">The item to read.</param>

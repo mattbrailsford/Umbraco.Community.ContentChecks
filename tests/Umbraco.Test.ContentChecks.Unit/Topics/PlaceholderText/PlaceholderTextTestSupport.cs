@@ -28,7 +28,7 @@ internal static class PlaceholderTextTestSupport
         => result.Criteria!.Single(c => c.Alias == alias);
 
     public static async Task<ContentCheckResult> Run(
-        InMemoryContentCheckSnapshot snapshot,
+        IContentCheckSnapshot snapshot,
         string? culture = null,
         params IContentCheckElementSource[] sources)
     {

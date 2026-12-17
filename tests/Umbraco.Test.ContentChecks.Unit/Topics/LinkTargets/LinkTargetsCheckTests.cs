@@ -164,10 +164,72 @@ public class LinkTargetsCheckTests
         }
     }
 
+    // R12: the page reads its nested blocks; a cascaded element reads its own properties only.
+    public class Cascading
+    {
+        private readonly ContentCheckElementInstance _inner = new()
+        {
+            Key = Guid.NewGuid(),
+            ContentTypeKey = Guid.NewGuid(),
+            ContentTypeAlias = "teaser",
+            Values = [new ContentCheckElementPropertyValue { Alias = "link", PropertyEditorAlias = ContentPicker, Value = $"umb://document/{_target:N}" }],
+        };
+
+        private ContentCheckElementInstance _row = null!;
+
+        [SetUp]
+        public void SetUp()
+            => _row = new ContentCheckElementInstance
+            {
+                Key = Guid.NewGuid(),
+                ContentTypeKey = Guid.NewGuid(),
+                ContentTypeAlias = "row",
+                Values = [new ContentCheckElementPropertyValue { Alias = "items", PropertyEditorAlias = BlockList, Value = "inner" }],
+            };
+
+        private Scenario Build()
+        {
+            var scenario = new Scenario().Field("rows", BlockList, "outer");
+            scenario.Sources.Add(new FakeContentCheckElementSourceByValue(BlockList, new Dictionary<object, IReadOnlyList<ContentCheckElementInstance>>
+            {
+                ["outer"] = [_row],
+                ["inner"] = [_inner],
+            }));
+            return scenario;
+        }
+
+        [Test]
+        public async Task PageReportsADeadLinkInANestedBlockOnceWithItsFullPath()
+        {
+            var result = await Run(Build());
+
+            var target = Criterion(result, "target-exists").Targets.Single();
+            Assert.That(target.Path!.Select(s => s.ElementKey), Is.EqualTo(new[] { _row.Key, _inner.Key }));
+        }
+
+        [Test]
+        public async Task CascadedOuterBlockDoesNotReadItsNestedBlocks()
+        {
+            var result = await Run(Build(), content: new ContentCheckElementInstanceSnapshot(_row, null));
+
+            Assert.That(result.Status, Is.Not.EqualTo(ContentCheckStatus.Fail));
+        }
+
+        [Test]
+        public async Task PageAndCascadedOuterBlockTogetherReportItOnce()
+        {
+            var page = await Run(Build());
+            var cascaded = await Run(Build(), content: new ContentCheckElementInstanceSnapshot(_row, null));
+
+            var targets = Criterion(page, "target-exists").Targets.Concat(cascaded.Criteria!.SelectMany(c => c.Targets)).ToList();
+            Assert.That(targets, Has.Count.EqualTo(1));
+        }
+    }
+
     private static ContentCheckCriterionResult Criterion(ContentCheckResult result, string alias)
         => result.Criteria!.Single(c => c.Alias == alias);
 
-    private static async Task<ContentCheckResult> Run(Scenario scenario, string? culture = null)
+    private static async Task<ContentCheckResult> Run(Scenario scenario, string? culture = null, IContentCheckSnapshot? content = null)
     {
         var criteria = new ContentCheckCriterionCollection(() =>
             [new TargetExistsCriterion(), new TargetNotTrashedCriterion(), new TargetPublishedCriterion()]);
@@ -183,7 +245,7 @@ public class LinkTargetsCheckTests
             NullLogger<LinkTargetsCheck>.Instance);
 
         return await check.EvaluateAsync(
-            new ContentCheckContext { Content = scenario.Snapshot, Culture = culture },
+            new ContentCheckContext { Content = content ?? scenario.Snapshot, Culture = culture },
             new ContentCheckConfig(),
             CancellationToken.None);
     }
