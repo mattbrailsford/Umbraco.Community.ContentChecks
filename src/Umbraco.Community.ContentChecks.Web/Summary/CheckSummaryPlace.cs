@@ -7,6 +7,7 @@ public sealed class CheckSummaryPlace
 {
     /// <summary>
     /// Gets the alias of the property, inside the last block of <see cref="Path"/> when there is one.
+    /// Empty for a place that is only an <see cref="Element"/> of the rendered page, such as the page head.
     /// </summary>
     public required string PropertyAlias { get; init; }
 
@@ -24,6 +25,11 @@ public sealed class CheckSummaryPlace
     /// Gets the blocks to open to reach the property, outermost first. Empty for a top-level property.
     /// </summary>
     public IReadOnlyList<CheckSummaryPathStep> Path { get; init; } = [];
+
+    /// <summary>
+    /// Gets the element of the rendered page the problem is on (a locator and a snippet), if the criterion named one.
+    /// </summary>
+    public CheckSummaryPlaceElement? Element { get; init; }
 
     /// <summary>
     /// Gets a per-place line shown when the row is expanded.
@@ -55,4 +61,20 @@ public sealed class CheckSummaryPathStep
     /// Gets the label to show when the template gives none.
     /// </summary>
     public required string FallbackLabel { get; init; }
+}
+
+/// <summary>
+/// The element of the rendered page a place points at.
+/// </summary>
+public sealed class CheckSummaryPlaceElement
+{
+    /// <summary>
+    /// Gets the locator of the element, such as a CSS-style selector.
+    /// </summary>
+    public required string Locator { get; init; }
+
+    /// <summary>
+    /// Gets a short snippet of the element's markup.
+    /// </summary>
+    public required string Snippet { get; init; }
 }

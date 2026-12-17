@@ -162,7 +162,8 @@ public abstract class SummaryScenario
         string? message = null,
         string? instruction = null,
         string? guidance = null,
-        ContentCheckNotEvaluatedReason? notEvaluatedReason = null)
+        ContentCheckNotEvaluatedReason? notEvaluatedReason = null,
+        IReadOnlyList<ContentCheckCriterionResult>? criteria = null)
         => SummaryTestData.Stored(
             ContentKey,
             check,
@@ -173,7 +174,8 @@ public abstract class SummaryScenario
             CurrentStamp,
             instruction: instruction,
             guidance: guidance,
-            notEvaluatedReason: notEvaluatedReason);
+            notEvaluatedReason: notEvaluatedReason,
+            criteria: criteria);
 
     /// <summary>
     /// One block at <paramref name="index"/> in <paramref name="propertyAlias"/>, the check resolved

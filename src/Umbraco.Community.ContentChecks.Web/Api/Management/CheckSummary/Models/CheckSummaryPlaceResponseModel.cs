@@ -9,6 +9,7 @@ public class CheckSummaryPlaceResponseModel
 {
     /// <summary>
     /// The alias of the property, inside the last block of <see cref="Path"/> when there is one.
+    /// Empty for a place that is only an <see cref="Element"/> of the rendered page.
     /// </summary>
     [Required]
     public string PropertyAlias { get; set; } = string.Empty;
@@ -33,4 +34,9 @@ public class CheckSummaryPlaceResponseModel
     /// A per-place line shown when the row is expanded.
     /// </summary>
     public string? Advice { get; set; }
+
+    /// <summary>
+    /// The element of the rendered page the problem is on, if the criterion named one.
+    /// </summary>
+    public CheckSummaryPlaceElementResponseModel? Element { get; set; }
 }

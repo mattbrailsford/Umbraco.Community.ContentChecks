@@ -105,7 +105,8 @@ internal static class SummaryTestData
         DateTime? ranAtUtc = null,
         string? instruction = null,
         string? guidance = null,
-        ContentCheckNotEvaluatedReason? notEvaluatedReason = null)
+        ContentCheckNotEvaluatedReason? notEvaluatedReason = null,
+        IReadOnlyList<ContentCheckCriterionResult>? criteria = null)
         => new()
         {
             ContentKey = contentKey,
@@ -122,6 +123,7 @@ internal static class SummaryTestData
                 Guidance = guidance,
                 NotEvaluatedReason = notEvaluatedReason,
                 Targets = propertyAlias is null ? null : [new ContentCheckTarget { PropertyAlias = propertyAlias }],
+                Criteria = criteria,
             },
         };
 
