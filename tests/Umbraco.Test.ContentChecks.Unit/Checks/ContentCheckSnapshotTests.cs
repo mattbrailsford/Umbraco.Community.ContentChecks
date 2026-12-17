@@ -66,6 +66,41 @@ public class ContentCheckSnapshotTests
     }
 
     [TestFixture]
+    public class GivenAVariantPageWithADifferentNamePerCulture
+    {
+        private ContentCheckSnapshot _snapshot = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var contentType = new Mock<ISimpleContentType>();
+            contentType.Setup(t => t.Variations).Returns(ContentVariation.Culture);
+            var content = new Mock<IContent>();
+            content.Setup(c => c.ContentType).Returns(contentType.Object);
+            content.Setup(c => c.Name).Returns("Fallback name");
+            content.Setup(c => c.GetCultureName("en-US")).Returns("Home");
+            content.Setup(c => c.GetCultureName("da-DK")).Returns("Forside");
+            _snapshot = new ContentCheckSnapshot(content.Object);
+        }
+
+        [Test]
+        public void TheNameIsReadInTheEnglishCulture()
+            => Assert.That(_snapshot.GetName("en-US"), Is.EqualTo("Home"));
+
+        [Test]
+        public void TheNameIsReadInTheDanishCulture()
+            => Assert.That(_snapshot.GetName("da-DK"), Is.EqualTo("Forside"));
+
+        [Test]
+        public void NoCultureGivesTheNodeName()
+            => Assert.That(_snapshot.GetName(null), Is.EqualTo("Fallback name"));
+
+        [Test]
+        public void ACultureWithoutANameGivesNothing()
+            => Assert.That(_snapshot.GetName("sv-SE"), Is.Null);
+    }
+
+    [TestFixture]
     public class GivenAnInvariantPage
     {
         [Test]

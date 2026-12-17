@@ -164,6 +164,24 @@ public class ImagesCheckTests
                 Assert.That(Criterion(result, "alt-no-prefix").Status, Is.EqualTo(ContentCheckStatus.Warn));
             }
 
+            // When the page is Danish and the alt text starts with "billede af"
+            [Test]
+            public async Task DanishPrefixWarnOnDanishPage()
+            {
+                var result = await Run("""<img src="/media/a.jpg" alt="billede af en havn i solnedgang">""", culture: "da-DK");
+
+                Assert.That(Criterion(result, "alt-no-prefix").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+
+            // When the same Danish prefix is on an English page
+            [Test]
+            public async Task DanishPrefixPassesOnEnglishPage()
+            {
+                var result = await Run("""<img src="/media/a.jpg" alt="billede af en havn i solnedgang">""", culture: "en-US");
+
+                Assert.That(Criterion(result, "alt-no-prefix").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+
             // When the alt text only starts with the same letters
             [Test]
             public async Task PrefixMustEndAWord()
@@ -295,6 +313,8 @@ public class ImagesCheckTests
 
                 Assert.That(result.Criteria!.Select(c => c.Alias), Does.Not.Contain("alt-present"));
                 Assert.That(logger.Entries, Has.Count.EqualTo(1));
+                Assert.That(logger.Entries[0].Level, Is.EqualTo(LogLevel.Information));
+                Assert.That(logger.Entries[0].Message, Does.Contain("alt-present"));
             }
         }
 

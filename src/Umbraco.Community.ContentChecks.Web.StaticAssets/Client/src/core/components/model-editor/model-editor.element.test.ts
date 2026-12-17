@@ -121,6 +121,30 @@ describe("cc-model-editor", () => {
                 expect(changes).to.deep.equal([]);
             });
 
+            it("emits the nested model when an editor's value changes", async () => {
+                const changes: Array<Record<string, unknown>> = [];
+                const element = await render(
+                    { criteria: { "alt-present": { enabled: true }, "alt-length": { min: 20 } } },
+                    changes,
+                );
+                const row = properties(element)[0];
+                await waitUntil(() => row.shadowRoot?.querySelector("umb-property-editor-ui-toggle"));
+                const editor = row.shadowRoot!.querySelector("umb-property-editor-ui-toggle")!;
+                await waitUntil(() =>
+                    editor.shadowRoot?.querySelector("umb-input-toggle")?.shadowRoot?.querySelector("uui-toggle"),
+                );
+                const toggle = editor
+                    .shadowRoot!.querySelector("umb-input-toggle")!
+                    .shadowRoot!.querySelector("uui-toggle")!;
+
+                toggle.click();
+                await waitUntil(() => changes.length > 0);
+
+                expect(changes.at(-1)).to.deep.equal({
+                    criteria: { "alt-present": { enabled: false }, "alt-length": { min: 20 } },
+                });
+            });
+
             it("gives each property a dot-free alias", async () => {
                 const element = await render({});
 

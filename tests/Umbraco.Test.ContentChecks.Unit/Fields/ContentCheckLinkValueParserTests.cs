@@ -172,7 +172,7 @@ public class ContentCheckLinkValueParserTests
             public void ReturnsNothingForJsonWithADuplicateKey()
                 => Assert.That(
                     ContentCheckLinkValueParser.Parse(MediaPicker, """[{"mediaKey":"11111111-1111-1111-1111-111111111111","mediaKey":"22222222-2222-2222-2222-222222222222"}]"""),
-                    Is.Empty.Or.Count.EqualTo(1));
+                    Is.Empty);
 
             private sealed class Throwing
             {

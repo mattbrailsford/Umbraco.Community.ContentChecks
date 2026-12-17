@@ -91,6 +91,57 @@ public class LinkTargetsCheckTests
             }
         }
 
+        // Given a page that varies by culture and is published in Danish only
+        [TestFixture]
+        public class GivenPublishedInAnotherCultureOnly
+        {
+            private static Scenario Build()
+                => new Scenario()
+                    .Field("hero", ContentPicker, $"umb://document/{_target:N}")
+                    .Document(published: true, variesByCulture: true, publishedCultures: ["da-DK"]);
+
+            // When Link targets runs for `en-US`
+            [Test]
+            public async Task TargetPublishedWarnsForTheUnpublishedCulture()
+            {
+                var result = await Run(Build(), culture: "en-US");
+
+                Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+
+            // When Link targets runs for `da-DK`
+            [Test]
+            public async Task TargetPublishedPassesForThePublishedCulture()
+            {
+                var result = await Run(Build(), culture: "da-DK");
+
+                Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // Given a Media Picker pointing at media in the recycle bin
+        [TestFixture]
+        public class GivenTrashedMedia
+        {
+            // When Link targets runs
+            [Test]
+            public async Task TargetNotTrashedFail()
+            {
+                var scenario = new Scenario()
+                    .Field("image", MediaPicker, $"[{{\"mediaKey\":\"{_target}\"}}]")
+                    .Media(trashed: true);
+
+                var result = await Run(scenario);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Criterion(result, "target-not-trashed").Status, Is.EqualTo(ContentCheckStatus.Fail));
+                    Assert.That(Criterion(result, "target-exists").Status, Is.EqualTo(ContentCheckStatus.Pass));
+                    Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+                });
+            }
+        }
+
         // AC4. Given a Media Picker pointing at deleted media
         [TestFixture]
         public class GivenDeletedMedia
@@ -142,6 +193,39 @@ public class LinkTargetsCheckTests
                     .Field("hero", ContentPicker, $"umb://document/{_target:N}")
                     .Document(published: false, variesByCulture: true)
                     .Scheduled("en-US");
+
+                var result = await Run(scenario, culture: "en-US");
+
+                Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // Given a link to a page scheduled to publish in another culture only
+        [TestFixture]
+        public class GivenScheduledInAnotherCulture
+        {
+            // When Link targets runs for `en-US`
+            [Test]
+            public async Task TargetPublishedWarns()
+            {
+                var scenario = new Scenario()
+                    .Field("hero", ContentPicker, $"umb://document/{_target:N}")
+                    .Document(published: false, variesByCulture: true)
+                    .Scheduled("da-DK");
+
+                var result = await Run(scenario, culture: "en-US");
+
+                Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+
+            // When the schedule is for the invariant page
+            [Test]
+            public async Task InvariantScheduleCountsForAnyCulture()
+            {
+                var scenario = new Scenario()
+                    .Field("hero", ContentPicker, $"umb://document/{_target:N}")
+                    .Document(published: false)
+                    .Scheduled(Cms.Core.Constants.System.InvariantCulture);
 
                 var result = await Run(scenario, culture: "en-US");
 
@@ -212,7 +296,11 @@ public class LinkTargetsCheckTests
         {
             var result = await Run(Build(), content: new ContentCheckElementInstanceSnapshot(_row, null));
 
-            Assert.That(result.Status, Is.Not.EqualTo(ContentCheckStatus.Fail));
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+                Assert.That(result.Criteria!.SelectMany(c => c.Targets), Is.Empty);
+            });
         }
 
         [Test]
@@ -264,10 +352,13 @@ public class LinkTargetsCheckTests
         {
             Contents.Setup(c => c.GetByIds(It.IsAny<IEnumerable<Guid>>())).Returns(() => Documents);
             Contents.Setup(c => c.GetContentSchedulesByKeys(It.IsAny<Guid[]>()))
-                .Returns(() => ScheduledCultures.ToDictionary(
-                    _ => _target,
-                    _ => (IEnumerable<ContentSchedule>)ScheduledCultures.Select(c => new ContentSchedule(c, DateTime.UtcNow.AddDays(1), ContentScheduleAction.Release)).ToList()));
-            Medias.Setup(m => m.GetByIds(It.IsAny<IEnumerable<Guid>>())).Returns([]);
+                .Returns(() => ScheduledCultures.Count == 0
+                    ? new Dictionary<Guid, IEnumerable<ContentSchedule>>()
+                    : new Dictionary<Guid, IEnumerable<ContentSchedule>>
+                    {
+                        [_target] = ScheduledCultures.Select(c => new ContentSchedule(c, DateTime.UtcNow.AddDays(1), ContentScheduleAction.Release)).ToList(),
+                    });
+            Medias.Setup(m => m.GetByIds(It.IsAny<IEnumerable<Guid>>())).Returns(() => MediaItems);
         }
 
         public InMemoryContentCheckSnapshot Snapshot { get; } = new(Guid.NewGuid(), "page");
@@ -281,6 +372,8 @@ public class LinkTargetsCheckTests
         private List<IContent> Documents { get; } = [];
 
         private List<string> ScheduledCultures { get; } = [];
+
+        private List<IMedia> MediaItems { get; } = [];
 
         public Scenario Field(string alias, string editor, object value)
         {
@@ -301,7 +394,16 @@ public class LinkTargetsCheckTests
             return Field("blocks", BlockList, "raw");
         }
 
-        public Scenario Document(bool trashed = false, bool published = true, bool variesByCulture = false)
+        public Scenario Media(bool trashed)
+        {
+            var media = new Mock<IMedia>();
+            media.SetupGet(m => m.Key).Returns(_target);
+            media.SetupGet(m => m.Trashed).Returns(trashed);
+            MediaItems.Add(media.Object);
+            return this;
+        }
+
+        public Scenario Document(bool trashed = false, bool published = true, bool variesByCulture = false, string[]? publishedCultures = null)
         {
             var type = new Mock<ISimpleContentType>();
             type.SetupGet(t => t.Variations).Returns(variesByCulture ? ContentVariation.Culture : ContentVariation.Nothing);
@@ -310,7 +412,8 @@ public class LinkTargetsCheckTests
             document.SetupGet(d => d.Trashed).Returns(trashed);
             document.SetupGet(d => d.Published).Returns(published);
             document.SetupGet(d => d.ContentType).Returns(type.Object);
-            document.Setup(d => d.IsCulturePublished(It.IsAny<string>())).Returns(published);
+            document.Setup(d => d.IsCulturePublished(It.IsAny<string>()))
+                .Returns((string culture) => publishedCultures is null ? published : publishedCultures.Contains(culture));
             Documents.Add(document.Object);
             return this;
         }
