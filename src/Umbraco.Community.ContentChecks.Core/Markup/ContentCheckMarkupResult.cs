@@ -33,4 +33,12 @@ public sealed class ContentCheckMarkupResult
     /// A human-readable reason, when <see cref="Success"/> is <c>false</c>.
     /// </summary>
     public string? FailureReason { get; init; }
+
+    /// <summary>
+    /// Gets the sentence a <c>NotEvaluated</c> result gives for a failed fetch: the failure reason, else the
+    /// HTTP status code, else a generic line.
+    /// </summary>
+    internal string FailureMessage
+        => FailureReason
+            ?? (StatusCode is { } status ? $"The page responded with status {status}." : "The page could not be fetched.");
 }

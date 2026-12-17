@@ -165,7 +165,7 @@ cp "$SCRIPT_DIR"/templates/Views/blocklist/Components/*.cshtml "$DEMO_SITE_DIR/V
 # once Clean's package migration has run, so it can't be patched on disk here).
 cp "$SCRIPT_DIR/templates/ContentChecksMainWrapSeed.cs" "$DEMO_SITE_DIR/ContentChecksMainWrapSeed.cs"
 
-# Step 3.9.2: A second Home page whose content passes every Mandatory check, so the AI rubric check runs on it.
+# Step 3.9.2: A second Home page with a meta description (Recommended), so its property checks pass and the AI rubric check can fail it.
 cp "$SCRIPT_DIR/templates/ContentChecksPricingPageSeed.cs" "$DEMO_SITE_DIR/ContentChecksPricingPageSeed.cs"
 
 # Step 4: Reference the local Content Checks projects

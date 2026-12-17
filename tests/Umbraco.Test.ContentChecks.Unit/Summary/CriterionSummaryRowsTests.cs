@@ -379,6 +379,35 @@ public class CriterionSummaryRowsTests
             }
         }
 
+        // Only a criterion target names its own block path; a plain result's place is where its check resolved.
+        [TestFixture]
+        public class GivenAPlainResultTargetWithAPathOfItsOwn : SummaryScenario
+        {
+            private ContentCheckLocationStep _storedStep = null!;
+
+            [SetUp]
+            public void SetUp()
+            {
+                NewDocument();
+                var check = Check(RequirementLevel.Recommended);
+                _storedStep = Step("blocks", 1);
+                var block = new InMemoryContentCheckSnapshot(_storedStep.ElementKey, "element");
+                Arrange(
+                    [Target(Root, []), Target(block, [_storedStep], check)],
+                    StoredFor(
+                        check,
+                        ContentCheckStatus.Warn,
+                        path: [_storedStep],
+                        targets: [new ContentCheckTarget { PropertyAlias = "image", Path = [Step("other", 2)] }]));
+            }
+
+            [Test]
+            public void PlacePathIsTheResultsPath()
+            {
+                Assert.That(Summary.Suggestions.Single().Places.Single().Path.Select(s => s.ElementKey), Is.EqualTo(new[] { _storedStep.ElementKey }));
+            }
+        }
+
         // A cascaded block's criterion target carries no path of its own: the place keeps the
         // result's full cascade path, outer block steps included.
         [TestFixture]

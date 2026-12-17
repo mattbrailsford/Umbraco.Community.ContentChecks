@@ -81,6 +81,28 @@ public class ImagesCheckTests
                 Assert.That(Criterion(result, "linked-image-alt").Status, Is.EqualTo(ContentCheckStatus.Fail));
             }
 
+            // When the image sits in a <picture> or <span> that is the link's only content
+            [TestCase("""<a href="/pricing"><picture><source srcset="/media/a.webp"><img src="/media/a.jpg" alt=""></picture></a>""")]
+            [TestCase("""<a href="/pricing"><span><img src="/media/a.jpg" alt=""></span></a>""")]
+            [TestCase("""<a href="/pricing"><span><picture><img src="/media/a.jpg" alt=""></picture></span></a>""")]
+            public async Task WrappedImageAltFail(string markup)
+            {
+                var result = await Run(markup);
+
+                Assert.That(Criterion(result, "linked-image-alt").Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+
+            // When the wrapper sits beside link text
+            [TestCase("""<a href="/pricing"><span><img src="/media/a.jpg" alt=""></span> Pricing</a>""")]
+            [TestCase("""<a href="/pricing"><span><img src="/media/a.jpg" alt=""> Pricing</span></a>""")]
+            [TestCase("""<span><img src="/media/a.jpg" alt=""></span>""")]
+            public async Task WrappedImageWithOtherContentPasses(string markup)
+            {
+                var result = await Run(markup);
+
+                Assert.That(Criterion(result, "linked-image-alt").Status, Is.Not.EqualTo(ContentCheckStatus.Fail));
+            }
+
             // When the link also has text
             [Test]
             public async Task LinkWithTextIsNotOnlyChildPasses()
@@ -248,6 +270,17 @@ public class ImagesCheckTests
                 Assert.That(criterion.Targets, Has.Count.EqualTo(2));
             }
 
+            // When both images are the same file, written in different letter case
+            [Test]
+            public async Task SameSourceInDifferentCaseIsNotRepeated()
+            {
+                var result = await Run(
+                    """<img src="/media/Team.JPG" alt="Our team"><img src="/media/team.jpg" alt="Our team">""",
+                    configJson: """{"criteria":{"alt-repeated":{"enabled":true}}}""");
+
+                Assert.That(Criterion(result, "alt-repeated").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+
             // When both images are the same file shown twice
             [Test]
             public async Task SameSourceIsNotRepeated()
@@ -318,6 +351,25 @@ public class ImagesCheckTests
             }
         }
 
+        // The page could not be fetched
+        [TestFixture]
+        public class GivenTheFetchFailedWithAStatusCode
+        {
+            // When Images runs
+            [Test]
+            public async Task NotEvaluatedAndSaysWhy()
+            {
+                var result = await Run("<p>Hello</p>", markup: new ContentCheckMarkupResult { Success = false, StatusCode = 404 });
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.NotEvaluated));
+                    Assert.That(result.NotEvaluatedReason, Is.EqualTo(ContentCheckNotEvaluatedReason.Error));
+                    Assert.That(result.Message, Is.EqualTo("The page responded with status 404."));
+                });
+            }
+        }
+
         // A page with no images
         [TestFixture]
         public class GivenNoImages
@@ -358,7 +410,8 @@ public class ImagesCheckTests
         string? configJson = null,
         string? culture = null,
         string header = "",
-        ILogger<ImagesCheck>? logger = null)
+        ILogger<ImagesCheck>? logger = null,
+        ContentCheckMarkupResult? markup = null)
     {
         var html = $"<html><body><header>{header}</header><main>{main}</main></body></html>";
         var model = ContentCheckPageModel.Build(Parse(html));
@@ -382,7 +435,7 @@ public class ImagesCheckTests
         {
             Content = new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page"),
             Culture = culture,
-            Markup = new ContentCheckMarkupResult { Success = true, Html = html },
+            Markup = markup ?? new ContentCheckMarkupResult { Success = true, Html = html },
             Document = MarkupTestHelpers.DocumentFor(html),
             PageModel = new Lazy<Task<ContentCheckPageModel>>(() => Task.FromResult(model)),
             Attribution = new Lazy<Task<ContentCheckPageAttribution>>(() => Task.FromResult(attribution)),

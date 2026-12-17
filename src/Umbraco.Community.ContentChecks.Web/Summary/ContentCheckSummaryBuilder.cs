@@ -209,7 +209,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             }
 
             // A criterion target names its own block path; a result's path is where its check resolved.
-            var described = await names.DescribeAsync(target.Path ?? stored.Path, target);
+            var described = await names.DescribeAsync(finding.IsCriterion ? target.Path ?? stored.Path : stored.Path, target);
             var place = new CheckSummaryPlace
             {
                 PropertyAlias = target.PropertyAlias,

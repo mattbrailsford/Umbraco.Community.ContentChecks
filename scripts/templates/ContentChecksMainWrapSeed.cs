@@ -6,6 +6,7 @@
 // package migration creates on first startup, so this runs once the application has started
 // (after that migration). It is idempotent: once the layout has <main> it does nothing.
 
+using System.Text.RegularExpressions;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.Events;
@@ -40,7 +41,7 @@ public class ContentChecksMainWrapSeedHandler(
             }
 
             var content = template.Content ?? string.Empty;
-            if (content.Contains("<main", StringComparison.OrdinalIgnoreCase))
+            if (HasMainElement(content))
             {
                 return;
             }
@@ -52,7 +53,11 @@ public class ContentChecksMainWrapSeedHandler(
                 return;
             }
 
-            template.Content = content.Replace(RenderBody, "<main>\n        @RenderBody()\n    </main>", StringComparison.Ordinal);
+            var newline = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            template.Content = content.Replace(
+                RenderBody,
+                $"<main>{newline}        @RenderBody(){newline}    </main>",
+                StringComparison.Ordinal);
             var result = await templateService.UpdateAsync(template, Constants.Security.SuperUserKey);
             if (!result.Success)
             {
@@ -68,4 +73,8 @@ public class ContentChecksMainWrapSeedHandler(
             logger.LogWarning(ex, "Could not wrap the layout body in <main>.");
         }
     }
+
+    // "<main" followed by whitespace or ">", so a tag like <MainNavigation> doesn't count.
+    private static bool HasMainElement(string content)
+        => Regex.IsMatch(content, @"<main[\s>]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 }

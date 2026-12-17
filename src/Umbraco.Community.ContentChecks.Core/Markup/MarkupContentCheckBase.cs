@@ -35,7 +35,7 @@ public abstract class MarkupContentCheckBase<TConfig> : ContentCheckMetadataBase
             return Task.FromResult(new ContentCheckResult
             {
                 Status = ContentCheckStatus.NotEvaluated,
-                Message = context.Markup.FailureReason ?? "The page could not be fetched.",
+                Message = context.Markup.FailureMessage,
                 NotEvaluatedReason = ContentCheckNotEvaluatedReason.Error,
             });
         }

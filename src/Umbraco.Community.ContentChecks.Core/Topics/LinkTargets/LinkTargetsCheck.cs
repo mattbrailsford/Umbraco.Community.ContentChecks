@@ -87,7 +87,10 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
         // One lookup per service, whatever the number of links.
         var documents = Lookup(found, ContentCheckLinkKind.Document, keys => _contentService.GetByIds(keys), d => d.Key);
         var media = Lookup(found, ContentCheckLinkKind.Media, keys => _mediaService.GetByIds(keys), m => m.Key);
-        var schedules = ScheduledToPublish(documents.Values.Where(d => d.Trashed is false && !IsPublished(d, context.Culture)), context.Culture);
+
+        // With no culture on the run, a page is judged in the default language.
+        var stateCulture = context.Culture ?? defaultCulture;
+        var schedules = ScheduledToPublish(documents.Values.Where(d => d.Trashed is false && !IsPublished(d, stateCulture)), stateCulture);
 
         var items = new List<LinkTargetItem>();
         var seen = new HashSet<(string, string, ContentCheckLinkKind, Guid)>();
@@ -100,7 +103,7 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
             }
 
             var state = link.Kind == ContentCheckLinkKind.Document
-                ? DocumentState(documents.GetValueOrDefault(link.Key.Value), schedules, context.Culture)
+                ? DocumentState(documents.GetValueOrDefault(link.Key.Value), schedules, stateCulture)
                 : MediaState(media.GetValueOrDefault(link.Key.Value));
             items.Add(new LinkTargetItem(field, link, state, context.Culture, context.Segment));
         }

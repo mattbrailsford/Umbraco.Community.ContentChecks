@@ -42,7 +42,7 @@ internal abstract class MarkupTopicContentCheckBase<TItem, TConfig> : TopicConte
             return Task.FromResult(new ContentCheckResult
             {
                 Status = ContentCheckStatus.NotEvaluated,
-                Message = context.Markup.FailureReason ?? "The page could not be fetched.",
+                Message = context.Markup.FailureMessage,
                 NotEvaluatedReason = ContentCheckNotEvaluatedReason.Error,
             });
         }

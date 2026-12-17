@@ -66,16 +66,38 @@ internal sealed class ImageItem
     /// </summary>
     public bool IsOnlyChildOfLink { get; }
 
+    // A <picture> or <span> around the image still leaves it the link's only content; a <picture>'s
+    // <source> children are alternatives for the same image, not other content.
     private static bool IsOnlyChildOfLinkNode(HtmlNode node)
     {
-        var parent = node.ParentNode;
-        if (parent is not { NodeType: HtmlNodeType.Element }
-            || !parent.Name.Equals("a", StringComparison.OrdinalIgnoreCase)
-            || !parent.Attributes.Contains("href"))
+        var current = node;
+        while (current.ParentNode is { NodeType: HtmlNodeType.Element } parent)
         {
-            return false;
+            if (parent.Name.Equals("a", StringComparison.OrdinalIgnoreCase))
+            {
+                return parent.Attributes.Contains("href") && OnlyContent(parent, current);
+            }
+
+            if (!parent.Name.Equals("picture", StringComparison.OrdinalIgnoreCase)
+                && !parent.Name.Equals("span", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (!OnlyContent(parent, current))
+            {
+                return false;
+            }
+
+            current = parent;
         }
 
-        return parent.VisibleChildren().Count() == 1;
+        return false;
     }
+
+    private static bool OnlyContent(HtmlNode parent, HtmlNode child)
+        => parent.VisibleChildren()
+            .Where(n => !(parent.Name.Equals("picture", StringComparison.OrdinalIgnoreCase)
+                && n.Name.Equals("source", StringComparison.OrdinalIgnoreCase)))
+            .SequenceEqual([child]);
 }

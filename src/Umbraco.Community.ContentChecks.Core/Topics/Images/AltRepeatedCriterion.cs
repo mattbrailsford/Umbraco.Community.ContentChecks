@@ -24,7 +24,7 @@ internal sealed class AltRepeatedCriterion : ImageCriterionBase<object>
         var repeated = items
             .Where(i => i.Alt.Length > 0)
             .GroupBy(i => i.Alt, StringComparer.OrdinalIgnoreCase)
-            .Where(g => g.Select(i => i.Src).Distinct(StringComparer.Ordinal).Count() > 1)
+            .Where(g => g.Select(i => i.Src).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
             .SelectMany(g => g)
             .ToHashSet();
 

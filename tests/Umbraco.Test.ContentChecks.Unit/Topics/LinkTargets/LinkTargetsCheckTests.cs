@@ -119,6 +119,48 @@ public class LinkTargetsCheckTests
             }
         }
 
+        // Given a run with no culture, and a page published in Danish (the default) only
+        [TestFixture]
+        public class GivenARunWithNoCulture
+        {
+            private static Scenario Build()
+                => new Scenario()
+                    .Field("hero", ContentPicker, $"umb://document/{_target:N}")
+                    .Document(published: true, variesByCulture: true, publishedCultures: ["da-DK"]);
+
+            // When the default language has the page published
+            [Test]
+            public async Task TargetPublishedPassesInTheDefaultCulture()
+            {
+                var result = await Run(Build(), culture: null, defaultCulture: "da-DK");
+
+                Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+
+            // When the default language does not have it published
+            [Test]
+            public async Task TargetPublishedWarnsInTheDefaultCulture()
+            {
+                var result = await Run(Build(), culture: null, defaultCulture: "en-US");
+
+                Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Warn));
+            }
+
+            // When the page is scheduled in the default language
+            [Test]
+            public async Task ScheduleInTheDefaultCultureCounts()
+            {
+                var scenario = new Scenario()
+                    .Field("hero", ContentPicker, $"umb://document/{_target:N}")
+                    .Document(published: false, variesByCulture: true, publishedCultures: [])
+                    .Scheduled("en-US");
+
+                var result = await Run(scenario, culture: null, defaultCulture: "en-US");
+
+                Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
         // Given a Media Picker pointing at media in the recycle bin
         [TestFixture]
         public class GivenTrashedMedia
@@ -317,8 +359,11 @@ public class LinkTargetsCheckTests
     private static ContentCheckCriterionResult Criterion(ContentCheckResult result, string alias)
         => result.Criteria!.Single(c => c.Alias == alias);
 
-    private static async Task<ContentCheckResult> Run(Scenario scenario, string? culture = null, IContentCheckSnapshot? content = null)
+    private static async Task<ContentCheckResult> Run(
+        Scenario scenario, string? culture = null, IContentCheckSnapshot? content = null, string? defaultCulture = null)
     {
+        var languages = new Mock<ILanguageService>();
+        languages.Setup(l => l.GetDefaultIsoCodeAsync()).Returns(Task.FromResult(defaultCulture!));
         var criteria = new ContentCheckCriterionCollection(() =>
             [new TargetExistsCriterion(), new TargetNotTrashedCriterion(), new TargetPublishedCriterion()]);
         var check = new LinkTargetsCheck(
@@ -327,7 +372,7 @@ public class LinkTargetsCheckTests
             PhraseLists(),
             new ContentCheckFieldReader(new ContentCheckElementSourceCollection(() => scenario.Sources)),
             Mock.Of<IContentTypeService>(),
-            Mock.Of<ILanguageService>(),
+            languages.Object,
             scenario.Contents.Object,
             scenario.Medias.Object,
             NullLogger<LinkTargetsCheck>.Instance);

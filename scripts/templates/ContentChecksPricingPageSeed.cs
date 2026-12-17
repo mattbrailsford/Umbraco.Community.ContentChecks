@@ -1,10 +1,10 @@
 // ContentChecksPricingPageSeed.cs
 //
 // Copied into the demo site by scripts/install-demo-site.*. On startup it adds a second page of
-// the Home document type, "Pricing demo", next to Home. Its content passes every Mandatory check
-// in the demo policies, so only the AI rubric check ("Pricing in plain numbers", seeded by
-// ContentChecksPolicySeed.cs) can fail: the page title isn't about pricing. On Home the
-// rubric is skipped because blocking checks fail first. It needs the AI keys to run the rubric.
+// the Home document type, "Pricing demo", next to Home. Unlike Home, it has a meta description (a
+// Recommended check in the demo policy), so the property checks pass and only the AI rubric check
+// ("Pricing in plain numbers", seeded by ContentChecksPolicySeed.cs) is left to fail: the page
+// title isn't about pricing. It needs the AI keys to run the rubric.
 // It only runs once (tracked in Umbraco's key-value store), so deleting the page by hand sticks.
 
 using System.Text.Json.Nodes;
