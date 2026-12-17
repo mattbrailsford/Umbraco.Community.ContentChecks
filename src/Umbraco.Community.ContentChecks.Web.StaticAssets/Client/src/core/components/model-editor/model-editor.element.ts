@@ -224,6 +224,8 @@ export class CcModelEditorElement extends UmbLitElement {
         return held.some((value) => condition.values.some((expected) => isDeepEqual(expected, value)));
     }
 
+    // Always stacked: the property layout goes horizontal only above 700px wide, so the indented
+    // linked fields would flip to stacked while their toggles stay side by side.
     #renderField(field: CheckConfigFieldResponseModel) {
         const property = html`
             <umb-property
@@ -232,6 +234,7 @@ export class CcModelEditorElement extends UmbLitElement {
                 alias=${toAlias(field.key)}
                 property-editor-ui-alias=${field.editorUiAlias ?? "Umb.PropertyEditorUi.TextBox"}
                 .config=${this.#toPropertyConfig(field)}
+                .appearance=${{ labelOnTop: true }}
                 .validation=${{ mandatory: field.isRequired }}>
             </umb-property>
         `;

@@ -85,6 +85,7 @@ export class ContentChecksCheckConfigEditorModalElement extends UmbModalBaseElem
                 <div>
                     <uui-box headline="General">
                         <umb-property-layout
+                            orientation="vertical"
                             label="Name"
                             description='An optional display title for this check, e.g. "Meta description required". Falls back to the check type&apos;s name when left blank.'>
                             <div slot="editor">
@@ -97,6 +98,7 @@ export class ContentChecksCheckConfigEditorModalElement extends UmbModalBaseElem
                         </umb-property-layout>
 
                         <umb-property-layout
+                            orientation="vertical"
                             label="Requirement level"
                             description="How important a failing check is. Whether it actually blocks anything is decided separately, by a Guard.">
                             <div slot="editor">
@@ -126,6 +128,7 @@ export class ContentChecksCheckConfigEditorModalElement extends UmbModalBaseElem
                         </umb-property-layout>
 
                         <umb-property-layout
+                            orientation="vertical"
                             label="If not evaluated"
                             description="How to treat this check if it could not be evaluated.">
                             <div slot="editor">
