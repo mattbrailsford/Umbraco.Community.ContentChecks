@@ -13,7 +13,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.Images;
 /// Every image in the page is collected, including ones outside the content area: attribution
 /// decides whether a finding is the editor's or the template's.
 /// </remarks>
-[ContentCheck("images", "Images", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Deterministic)]
+[ContentCheck("images", "Images", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Deterministic, Icon = "icon-picture")]
 internal sealed class ImagesCheck : MarkupTopicContentCheckBase<ImageItem, ImagesCheckConfig>
 {
     /// <summary>

@@ -22,7 +22,7 @@ using Umbraco.Community.ContentChecks.Extensions;
 namespace Umbraco.Community.ContentChecks.Tests.Integration.Checks;
 
 /// <summary>
-/// The Placeholder text check over a real, saved page whose Textarea and Rich Text hold dummy text.
+/// The Leftover placeholder text check over a real, saved page whose Textarea and Rich Text hold dummy text.
 /// The check is built from DI services by hand: topic registration is not part of this test.
 /// </summary>
 [TestFixture]

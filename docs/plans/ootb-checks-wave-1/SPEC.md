@@ -9,7 +9,7 @@
 >    *If not:* different defaults; settings stay.
 > 3. **Search appearance reads the page `<head>` only for title, description and robots**, and doesn't attribute them to fields. Every finding there takes the criterion's fixer (`Both`), so editors see it.\
 >    *If not:* match `<title>` text to a field first, and drop it as Template when nothing matches.
-> 4. **Link targets checks links in Content Picker, Multinode Treepicker, Multi URL Picker, Media Picker and Rich Text**, at any block depth. Other editors (custom pickers) are ignored.\
+> 4. **Broken links looks at links in Content Picker, Multinode Treepicker, Multi URL Picker, Media Picker and Rich Text**, at any block depth. Other editors (custom pickers) are ignored.\
 >    *If not:* add editors to the list; a site can't add its own in Wave 1.
 > 5. **Targets:** a markup topic adds under 50 ms on top of the existing page fetch for the demo Home page (19 blocks), and all six topics together run in under 2 s on it, on a dev machine.\
 >    *If not:* different figures; measured the same way.
@@ -133,7 +133,7 @@ Danish (`da.json`) adds: genericLinkText `klik her`, `læs mere`, `her`, `mere`,
 | `no-fake-headings` | A `<p>` whose only content is `<strong>`/`<b>` and under `max` (80) characters | Editor | Warn |
 | `heading-length` | Heading over `max` (120) characters | Editor | Warn |
 
-**Links** (markup, alias `links`, cost Metered)
+**Link text** (markup, alias `links`, cost Metered)
 
 | Criterion | Finds | Fixer | Default |
 |---|---|---|---|
@@ -163,7 +163,7 @@ Danish (`da.json`) adds: genericLinkText `klik her`, `læs mere`, `her`, `mere`,
 
 - **R18** Messages for length criteria say the text "may be cut off in search results". Never "bad for ranking".
 
-**Link targets** (property, alias `link-targets`, cost Free)
+**Broken links** (property, alias `link-targets`, cost Free)
 
 | Criterion | Finds | Fixer | Default |
 |---|---|---|---|
@@ -171,7 +171,7 @@ Danish (`da.json`) adds: genericLinkText `klik her`, `læs mere`, `her`, `mere`,
 | `target-not-trashed` | Target is in the recycle bin | Editor | Fail |
 | `target-published` | Target document isn't published in the run's culture; scheduled to publish counts as fine | Editor | Warn |
 
-**Placeholder text** (property, alias `placeholder-text`, cost Free)
+**Leftover placeholder text** (property, alias `placeholder-text`, cost Free)
 
 | Criterion | Finds | Fixer | Default |
 |---|---|---|---|
@@ -201,9 +201,9 @@ Opens from a policy's "Add check" or a check row's edit, as today.
 - Named groups appear in the order their first criterion is listed by the topic.
 - Built-in groups (the rest of each topic's criteria go in "Criteria"):
   - **Images:** `altTextQuality` "Alt text quality" (not-filename, not-placeholder, no-prefix, length, repeated).
-  - **Links:** `linkText` "Link text" (has-text, not-generic, not-too-long, same-text-same-place).
+  - **Link text:** `linkText` "Link text" (has-text, not-generic, not-too-long, same-text-same-place).
   - **Search appearance:** `title` "Page title" (title-*), `description` "Meta description" (description-*).
-  - **Headings, Link targets, Placeholder text:** none.
+  - **Headings, Broken links, Leftover placeholder text:** none.
 - Defaults come from the criterion: switched-on state and thresholds above.
 
 ## Show details

@@ -15,7 +15,7 @@ using Umbraco.Community.ContentChecks.Tests.Unit.Policies;
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Topics.PlaceholderText;
 
 /// <summary>
-/// Runs the Placeholder text check over an in-memory page, with the built-in phrase lists.
+/// Runs the Leftover placeholder text check over an in-memory page, with the built-in phrase lists.
 /// </summary>
 internal static class PlaceholderTextTestSupport
 {

@@ -16,7 +16,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.LinkTargets;
 /// Reads the Content Picker, Multinode Treepicker, Multi URL Picker, Media Picker and Rich Text
 /// properties, in blocks at any depth; other editors and external links are not checked.
 /// </remarks>
-[ContentCheck("link-targets", "Link targets", Cost = ContentCheckCost.Free, Kind = ContentCheckKind.Deterministic)]
+[ContentCheck("link-targets", "Broken links", Cost = ContentCheckCost.Free, Kind = ContentCheckKind.Deterministic, Icon = "icon-unlink")]
 internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTargetItem, LinkTargetsCheckConfig>
 {
     private readonly ContentCheckFieldReader _fieldReader;
@@ -53,7 +53,7 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
     }
 
     /// <inheritdoc />
-    public override string Description => "Checks that the pages and media the content links to still exist and are published.";
+    public override string Description => "Checks that linked and picked pages and media still exist, aren't in the recycle bin, and are published.";
 
     /// <inheritdoc />
     protected override async Task<IReadOnlyList<LinkTargetItem>> CollectItemsAsync(

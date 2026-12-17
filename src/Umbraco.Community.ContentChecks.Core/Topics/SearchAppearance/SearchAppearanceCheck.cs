@@ -14,7 +14,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.SearchAppearance;
 /// takes its criterion's fixer, so the editor sees it. The findings point at head elements, which
 /// page attribution doesn't know, so it keeps them as they are.
 /// </remarks>
-[ContentCheck("search-appearance", "Search appearance", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Deterministic)]
+[ContentCheck("search-appearance", "Search appearance", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Deterministic, Icon = "icon-search")]
 internal sealed class SearchAppearanceCheck : MarkupTopicContentCheckBase<PageHeadItem, SearchAppearanceCheckConfig>
 {
     private readonly IContentCheckSiteNameProvider _siteNames;
@@ -39,7 +39,7 @@ internal sealed class SearchAppearanceCheck : MarkupTopicContentCheckBase<PageHe
     }
 
     /// <inheritdoc />
-    public override string Description => "Checks that the page's title and description will look right in search results.";
+    public override string Description => "Checks the page's title, description and search settings, so it shows up well in search results.";
 
     /// <inheritdoc />
     protected override async Task<IReadOnlyList<PageHeadItem>> CollectItemsAsync(

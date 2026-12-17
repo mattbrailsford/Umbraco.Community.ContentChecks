@@ -22,7 +22,7 @@ using Umbraco.Community.ContentChecks.Extensions;
 namespace Umbraco.Community.ContentChecks.Tests.Integration.Checks;
 
 /// <summary>
-/// The Link targets check over a real, saved page whose pickers point at a deleted and a trashed page.
+/// The Broken links check over a real, saved page whose pickers point at a deleted and a trashed page.
 /// The check is built from DI services by hand: topic registration is not part of this test.
 /// </summary>
 [TestFixture]

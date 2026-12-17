@@ -18,7 +18,7 @@ using Umbraco.Community.ContentChecks.Tests.Unit.Markup;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Topics.Links;
 
-// S8: Links
+// S8: Link text
 public class LinksCheckTests
 {
     public class HappyPath
@@ -27,7 +27,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenNoText
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task HasTextFail()
             {
@@ -50,7 +50,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenImageWithAltCountsAsText
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task HasTextPasses()
             {
@@ -64,7 +64,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenImageOnlyLinkWithImagesInTheRun
         {
-            // When Links runs, the Images check owns it (alt-present, linked-image-alt)
+            // When Link text runs, the Images check owns it (alt-present, linked-image-alt)
             [TestCase("""<a href="/pricing/"><img src="/a.jpg"></a>""")]
             [TestCase("""<a href="/pricing/"><img src="/a.jpg" alt=""></a>""")]
             public async Task HasTextSkipsIt(string markup)
@@ -126,7 +126,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenImageOnlyLinkTheImagesCheckSkips
         {
-            // When Links runs, has-text still reports the nameless link
+            // When Link text runs, has-text still reports the nameless link
             [TestCase("""<a href="/pricing/"><img src="/a.jpg" alt=""><img src="/b.jpg" alt=""></a>""")]
             [TestCase("""<a href="/pricing/"><div><img src="/a.jpg" alt=""></div></a>""")]
             [TestCase("""<a href="/pricing/"><img src="/a.jpg" role="presentation"></a>""")]
@@ -142,7 +142,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenGenericText
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task NotGenericWarn()
             {
@@ -156,7 +156,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenBareURL
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task NotGenericWarn()
             {
@@ -170,7 +170,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenTooLong
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task NotTooLongWarn()
             {
@@ -184,7 +184,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenSameTextDifferentPlaces
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task SameTextSamePlaceWarn()
             {
@@ -208,7 +208,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenDocumentTypeNotNamed
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task DocumentTypeNamedWarn()
             {
@@ -231,7 +231,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenNotCrawlable
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task CrawlableWarn()
             {
@@ -266,7 +266,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenAriaLabelCountsAsText
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task NotGenericPasses()
             {
@@ -276,11 +276,11 @@ public class LinksCheckTests
             }
         }
 
-        // AC10. Given a new Links check and a `target="_blank"` link with no hint
+        // AC10. Given a new Link text check and a `target="_blank"` link with no hint
         [TestFixture]
         public class GivenNewWindowIsOffByDefault
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task ThereIsNoNewWindowAnnouncedResult()
             {
@@ -294,7 +294,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenNewWindowSwitchedOn
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task NewWindowAnnouncedWarn()
             {
@@ -321,7 +321,7 @@ public class LinksCheckTests
         [TestFixture]
         public class GivenNoLinks
         {
-            // When Links runs
+            // When Link text runs
             [Test]
             public async Task EveryCriterionNotApplicable()
             {

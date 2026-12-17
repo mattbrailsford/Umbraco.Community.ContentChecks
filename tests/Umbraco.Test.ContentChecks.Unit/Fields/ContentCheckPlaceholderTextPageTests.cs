@@ -14,7 +14,7 @@ public class ContentCheckPlaceholderTextPageTests
         [TestFixture]
         public class GivenNestedBlocksOnThePage
         {
-            // When Placeholder text runs on the page
+            // When Leftover placeholder text runs on the page
             [Test]
             public async Task ResultTargetHasPropertyAliasAnswerFullBlockPath()
             {

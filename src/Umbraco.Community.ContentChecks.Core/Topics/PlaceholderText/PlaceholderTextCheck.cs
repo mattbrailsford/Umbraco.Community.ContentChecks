@@ -17,7 +17,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.PlaceholderText;
 /// Reads the Text String, Textarea and Rich Text properties, in blocks at any depth; Rich Text is
 /// judged as the text a visitor reads, without its markup.
 /// </remarks>
-[ContentCheck("placeholder-text", "Placeholder text", Cost = ContentCheckCost.Free, Kind = ContentCheckKind.Deterministic)]
+[ContentCheck("placeholder-text", "Leftover placeholder text", Cost = ContentCheckCost.Free, Kind = ContentCheckKind.Deterministic, Icon = "icon-notepad")]
 internal sealed partial class PlaceholderTextCheck : PropertyTopicContentCheckBase<TextItem, PlaceholderTextCheckConfig>
 {
     private readonly ContentCheckFieldReader _fieldReader;

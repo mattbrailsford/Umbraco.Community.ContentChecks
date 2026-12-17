@@ -22,7 +22,7 @@ public class RequiredPropertyCheckConfig
 /// value. Exercises <see cref="ContentCheckStatus.NotApplicable"/> (via <see cref="IContentCheckSnapshot.HasProperty"/>),
 /// <see cref="ContentCheckStatus.Fail"/>/<see cref="ContentCheckStatus.Pass"/>, and <see cref="ContentCheckTarget"/>.
 /// </summary>
-[ContentCheck(CheckAlias, "Required property")]
+[ContentCheck(CheckAlias, "Required property", Icon = "icon-checkbox")]
 public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPropertyCheckConfig>
 {
     /// <summary>
@@ -32,7 +32,7 @@ public sealed class RequiredPropertyCheck : PropertyContentCheckBase<RequiredPro
     internal const string CheckAlias = "required-property";
 
     /// <inheritdoc />
-    public override string Description => "Fails when a given property has no value.";
+    public override string Description => "Checks that a chosen property has a value.";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RequiredPropertyCheck"/> class.

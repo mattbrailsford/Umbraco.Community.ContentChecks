@@ -16,7 +16,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.Links;
 /// Every <c>&lt;a&gt;</c> in the page is collected, including ones without an <c>href</c>: attribution
 /// decides whether a finding is the editor's or the template's.
 /// </remarks>
-[ContentCheck("links", "Links", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Deterministic)]
+[ContentCheck("links", "Link text", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Deterministic, Icon = "icon-link")]
 internal sealed class LinksCheck : MarkupTopicContentCheckBase<LinkItem, LinksCheckConfig>, IContentCheckRunDependency
 {
     private const string ImagesAlias = "images";
@@ -45,7 +45,7 @@ internal sealed class LinksCheck : MarkupTopicContentCheckBase<LinkItem, LinksCh
     }
 
     /// <inheritdoc />
-    public override string Description => "Checks that links have clear text, lead somewhere and can be followed.";
+    public override string Description => "Checks that link text says where each link goes, and that links can be followed.";
 
     /// <inheritdoc />
     protected override async Task<IReadOnlyList<LinkItem>> CollectItemsAsync(

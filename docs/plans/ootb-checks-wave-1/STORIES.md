@@ -20,10 +20,10 @@
 
 - [S6](#s6-images) Images, 12 criteria
 - [S7](#s7-headings) Headings, 9 criteria
-- [S8](#s8-links) Links, 11 criteria
+- [S8](#s8-link-text) Link text, 11 criteria
 - [S9](#s9-search-appearance) Search appearance, 13 criteria
-- [S10](#s10-link-targets) Link targets, 7 criteria
-- [S11](#s11-placeholder-text) Placeholder text, 5 criteria
+- [S10](#s10-broken-links) Broken links, 7 criteria
+- [S11](#s11-leftover-placeholder-text) Leftover placeholder text, 5 criteria
 
 **Results**
 
@@ -307,7 +307,7 @@ so that I don't need a policy on every block type.
 
 AC1 — Nested blocks on the page
   Given a page with placeholder text in `contentRows > faqRow > items > faqItem.answer`
-  When Placeholder text runs on the page
+  When Leftover placeholder text runs on the page
   Then the result's target has `propertyAlias` `answer` and the full block `path`
 
 AC2 — Every property listed
@@ -316,20 +316,20 @@ AC2 — Every property listed
   Then all three are listed with their alias and editor alias
 
 AC3 — Cascaded element only
-  Given Placeholder text running on a cascaded `faqItem` element
+  Given Leftover placeholder text running on a cascaded `faqItem` element
   When it reads values
   Then it reads only that element's properties
 
 AC4 — Variant values
   Given a variant property with "lorem ipsum" in `da-DK` only
-  When Placeholder text runs for `en-US`
+  When Leftover placeholder text runs for `en-US`
   Then it passes
 
 **Sad path**
 
 AC5 — Invariant values in every culture
   Given an invariant property with "lorem ipsum"
-  When Placeholder text runs for `da-DK`
+  When Leftover placeholder text runs for `da-DK`
   Then it fails
 
 ---
@@ -463,7 +463,7 @@ AC9 — Skipped level outside the content area
 
 ---
 
-## S8: Links
+## S8: Link text
 
 As a **content editor**,
 I want to be told when link text doesn't say where a link goes,
@@ -473,59 +473,59 @@ so that people can scan and use links without the words around them.
 
 AC1 — No text
   Given `<a href="/pricing/">` with no text, no `aria-label`, no `title` and no image
-  When Links runs
+  When Link text runs
   Then `has-text` is `Fail`
 
 AC2 — Image with alt counts as text
   Given a link whose only child is `<img alt="Pricing">`
-  When Links runs
+  When Link text runs
   Then `has-text` passes
 
 AC3 — Generic text
   Given link text "læs mere" on a `da-DK` page
-  When Links runs
+  When Link text runs
   Then `not-generic` is `Warn`
 
 AC4 — Bare URL
   Given link text "https://umbraco.com/pricing"
-  When Links runs
+  When Link text runs
   Then `not-generic` is `Warn`
 
 AC5 — Too long
   Given link text of 16 words and the default maximum of 15
-  When Links runs
+  When Link text runs
   Then `not-too-long` is `Warn`
 
 AC6 — Same text, different places
   Given two links with the text "Pricing" and "pricing" going to `/pricing/` and `/plans/`
-  When Links runs
+  When Link text runs
   Then `same-text-same-place` is `Warn`
 
 AC7 — Document type not named
   Given a link to `/media/x/report.pdf` with text "Annual report"
-  When Links runs
+  When Link text runs
   Then `document-type-named` is `Warn`
 
 AC8 — Not crawlable
   Given `<a href="#">Open</a>`
-  When Links runs
+  When Link text runs
   Then `crawlable` is `Warn`
 
 **Sad path**
 
 AC9 — aria-label counts as text
   Given `<a href="/x/" aria-label="Read the pricing guide">more</a>`
-  When Links runs
+  When Link text runs
   Then `not-generic` passes
 
 AC10 — New window is off by default
-  Given a new Links check and a `target="_blank"` link with no hint
-  When Links runs
+  Given a new Link text check and a `target="_blank"` link with no hint
+  When Link text runs
   Then there is no `new-window-announced` result
 
 AC11 — New window switched on
   Given "New window announced" switched on and a `target="_blank"` link with no "new window" or "nyt vindue" in its text, `aria-label` or `title`
-  When Links runs
+  When Link text runs
   Then `new-window-announced` is `Warn`
 
 ---
@@ -607,7 +607,7 @@ AC13 — Canonical pointing here
 
 ---
 
-## S10: Link targets
+## S10: Broken links
 
 As a **content editor**,
 I want to be told when something I linked to is gone, binned or unpublished,
@@ -617,44 +617,44 @@ so that visitors don't hit broken links.
 
 AC1 — Deleted target
   Given a Content Picker pointing at a deleted page
-  When Link targets runs
+  When Broken links runs
   Then `target-exists` is `Fail`
 
 AC2 — Trashed target
   Given a Multi URL Picker link to a page in the recycle bin
-  When Link targets runs
+  When Broken links runs
   Then `target-not-trashed` is `Fail`
 
 AC3 — Unpublished target
   Given a Rich Text local link to a page not published in `en-US`
-  When Link targets runs for `en-US`
+  When Broken links runs for `en-US`
   Then `target-published` is `Warn`
 
 AC4 — Deleted media
   Given a Media Picker pointing at deleted media
-  When Link targets runs
+  When Broken links runs
   Then `target-exists` is `Fail`
 
 AC5 — Inside a block
   Given a Multinode Treepicker inside a block, pointing at a deleted page
-  When Link targets runs on the page
+  When Broken links runs on the page
   Then the target has the block `path`
 
 **Sad path**
 
 AC6 — Scheduled to publish
   Given a link to a page scheduled to publish in `en-US`
-  When Link targets runs for `en-US`
+  When Broken links runs for `en-US`
   Then `target-published` passes
 
 AC7 — Custom picker ignored
   Given a property using a custom picker editor
-  When Link targets runs
+  When Broken links runs
   Then that property is not checked
 
 ---
 
-## S11: Placeholder text
+## S11: Leftover placeholder text
 
 As a **content editor**,
 I want to be told when dummy text is left in a field,
@@ -664,29 +664,29 @@ so that "lorem ipsum" never goes live.
 
 AC1 — Lorem ipsum
   Given a Textarea holding "Lorem ipsum dolor sit amet"
-  When Placeholder text runs
+  When Leftover placeholder text runs
   Then `no-placeholder` is `Fail`
 
 AC2 — Danish phrase
   Given a Text String holding "Indsæt tekst" on a `da-DK` item
-  When Placeholder text runs
+  When Leftover placeholder text runs
   Then `no-placeholder` is `Fail`
 
 AC3 — Bracket marker
   Given Rich Text holding "[insert quote here]"
-  When Placeholder text runs
+  When Leftover placeholder text runs
   Then `no-placeholder` is `Fail`
 
 **Sad path**
 
 AC4 — Whole words only
   Given a Text String holding "TODOS list"
-  When Placeholder text runs
+  When Leftover placeholder text runs
   Then `no-placeholder` passes
 
 AC5 — Clean content
   Given an item with no placeholder phrases
-  When Placeholder text runs
+  When Leftover placeholder text runs
   Then `no-placeholder` passes
 
 ---
@@ -749,7 +749,7 @@ so that there's one way to check images and headings.
 AC1 — New topics listed
   Given the policy check picker
   When it opens
-  Then Images, Headings, Links, Search appearance, Link targets and Placeholder text are listed
+  Then Images, Headings, Link text, Search appearance, Broken links and Leftover placeholder text are listed
 
 AC2 — Old checks gone
   Given the policy check picker

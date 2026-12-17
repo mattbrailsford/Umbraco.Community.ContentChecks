@@ -17,7 +17,7 @@ Each Wave 1 check is an ordinary check type (a "topic") whose work is split in t
 >    *If not:* add a file watcher, which buys little for files that change a few times a year.
 
 ## Decisions
-- **A topic is a normal check type**, not one check type per criterion. One "Links" entry in the policy picker, one page fetch, one settings modal.
+- **A topic is a normal check type**, not one check type per criterion. One "Link text" entry in the policy picker, one page fetch, one settings modal.
 - **Criteria can share a settings box**, not one box each. `[ContentCheckCriterion]` takes an optional `Group` alias, unique within the topic. Its fields use the existing field `Group` mechanism, so the heading comes from the translation key `#ccFieldGroups_<group>Label`. Criterion settings never share the General box: a criterion with no group goes in a default `criteria` group, headed "Criteria", placed right after General. Built-in groups for Images: none (Alt text present, Linked image alt) and `altTextQuality`. One box per criterion made a seven-box modal.
 - **Criteria are discovered classes** marked `[ContentCheckCriterion(topicAlias, alias, name)]`, registered by a collection builder per the existing pattern. Built-in criteria use it. The interface is `internal` until two or three topics have shipped, then made public.
 - **Criterion settings are nested** under `criteria.<criterionAlias>` in the check's existing config, not flat keys: each block binds straight to the criterion's typed config class, and the data matches the result's nested `criteria`. Schema field keys are dotted paths (`criteria.alt-length.min`), which `cc-model-editor` reads and writes into the nested object. Shape: SPEC R6.

@@ -156,7 +156,7 @@ public static class ContentChecksBuilderExtensions
             .Add<SingleH1Criterion>()
             .Add<NoFakeHeadingsCriterion>()
 
-            // Links
+            // Link text
             .Add<HasTextCriterion>()
             .Add<NotGenericCriterion>()
             .Add<NotTooLongCriterion>()
@@ -175,11 +175,11 @@ public static class ContentChecksBuilderExtensions
             .Add<NotHiddenCriterion>()
             .Add<CanonicalPointsHereCriterion>()
 
-            // Link targets
+            // Broken links
             .Add<TargetExistsCriterion>()
             .Add<TargetPublishedCriterion>()
             .Add<TargetNotTrashedCriterion>()
 
-            // Placeholder text
+            // Leftover placeholder text
             .Add<NoPlaceholderCriterion>();
 }

@@ -105,6 +105,7 @@ export type CheckTypeResponseModel = {
     alias: string;
     name: string;
     description: string;
+    icon: string;
     cost: ContentCheckCost;
     kind: ContentCheckKind;
     configSchema?: null | CheckConfigSchemaResponseModel;

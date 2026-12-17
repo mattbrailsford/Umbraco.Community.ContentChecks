@@ -4,7 +4,7 @@ using static Umbraco.Community.ContentChecks.Tests.Unit.Topics.PlaceholderText.P
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Topics.PlaceholderText;
 
-// S11: Placeholder text
+// S11: Leftover placeholder text
 public class PlaceholderTextCheckTests
 {
     public class HappyPath
@@ -13,7 +13,7 @@ public class PlaceholderTextCheckTests
         [TestFixture]
         public class GivenLoremIpsum
         {
-            // When Placeholder text runs
+            // When Leftover placeholder text runs
             [Test]
             public async Task NoPlaceholderFail()
             {
@@ -32,7 +32,7 @@ public class PlaceholderTextCheckTests
         [TestFixture]
         public class GivenDanishPhrase
         {
-            // When Placeholder text runs
+            // When Leftover placeholder text runs
             [Test]
             public async Task NoPlaceholderFail()
             {
@@ -46,7 +46,7 @@ public class PlaceholderTextCheckTests
         [TestFixture]
         public class GivenBracketMarker
         {
-            // When Placeholder text runs
+            // When Leftover placeholder text runs
             [Test]
             public async Task NoPlaceholderFail()
             {
@@ -63,7 +63,7 @@ public class PlaceholderTextCheckTests
         [TestFixture]
         public class GivenWholeWordsOnly
         {
-            // When Placeholder text runs
+            // When Leftover placeholder text runs
             [Test]
             public async Task NoPlaceholderPasses()
             {
@@ -77,7 +77,7 @@ public class PlaceholderTextCheckTests
         [TestFixture]
         public class GivenCleanContent
         {
-            // When Placeholder text runs
+            // When Leftover placeholder text runs
             [Test]
             public async Task NoPlaceholderPasses()
             {

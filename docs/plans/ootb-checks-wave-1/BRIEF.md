@@ -13,7 +13,7 @@ Ship the first set of standard checks, so a site gets useful content checks on i
 - Adding checks one at a time kept re-opening the same questions (scope, who fixes it, settings). Wave 1 settles them once.
 
 ## Done when
-- A policy can add Images, Headings, Links, Link targets, Placeholder text and Search appearance checks, each with its criteria switched on or off.
+- A policy can add Images, Headings, Link text, Broken links, Leftover placeholder text and Search appearance checks, each with its criteria switched on or off.
 - An editor sees only problems they can fix. Template problems go to the log.
 - Each problem says which criterion found it and, where it can, which field and block it came from.
 - Generic link text and alt-text phrases work for English and Danish pages.

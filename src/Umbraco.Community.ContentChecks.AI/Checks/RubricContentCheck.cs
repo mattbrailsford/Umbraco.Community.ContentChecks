@@ -83,7 +83,7 @@ public class RubricContentCheckConfig
 /// failure the result's Instruction is the admin's configured editor instruction (or a generic
 /// line) and its Guidance is the rubric, so editors can see what they were judged against.
 /// </remarks>
-[ContentCheck(RubricContentCheck.CheckAlias, "Rubric (AI-judged)", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Nondeterministic)]
+[ContentCheck(RubricContentCheck.CheckAlias, "Rubric (AI-judged)", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Nondeterministic, Icon = "icon-wand")]
 public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentCheckConfig>
 {
     /// <summary>The check's alias.</summary>
@@ -96,7 +96,7 @@ public sealed class RubricContentCheck : PropertyContentCheckBase<RubricContentC
 
     /// <inheritdoc />
     public override string Description =>
-        "Judges a property's value against a free-text rubric using an AI profile, returning a pass/fail score.";
+        "Uses AI to check a property's value against rules you write, such as tone of voice.";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RubricContentCheck"/> class.

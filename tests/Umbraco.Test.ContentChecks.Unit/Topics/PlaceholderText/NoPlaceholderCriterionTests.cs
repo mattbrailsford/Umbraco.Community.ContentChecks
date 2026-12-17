@@ -8,7 +8,7 @@ using Umbraco.Community.ContentChecks.Core.Topics.PlaceholderText;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Topics.PlaceholderText;
 
-// S11: Placeholder text, a language with no phrase list
+// S11: Leftover placeholder text, a language with no phrase list
 public class NoPlaceholderCriterionTests
 {
     [TestFixture]

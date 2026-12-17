@@ -29,6 +29,12 @@ public interface IContentCheck : IDiscoverable
     string Description { get; }
 
     /// <summary>
+    /// The name of the Umbraco backoffice icon shown beside the check, or <c>null</c> to get the
+    /// default check icon. A default member, so checks written before it existed keep compiling.
+    /// </summary>
+    string? Icon => null;
+
+    /// <summary>
     /// Whether running the check is metered. What the runner orders and short-circuits on.
     /// </summary>
     ContentCheckCost Cost { get; }

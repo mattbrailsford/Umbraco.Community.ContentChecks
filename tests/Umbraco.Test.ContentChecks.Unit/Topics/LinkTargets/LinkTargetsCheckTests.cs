@@ -16,7 +16,7 @@ using Umbraco.Community.ContentChecks.Tests.Unit.Policies;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Topics.LinkTargets;
 
-// S10: Link targets
+// S10: Broken links
 public class LinkTargetsCheckTests
 {
     private const string ContentPicker = "Umbraco.ContentPicker";
@@ -34,7 +34,7 @@ public class LinkTargetsCheckTests
         [TestFixture]
         public class GivenDeletedTarget
         {
-            // When Link targets runs
+            // When Broken links runs
             [Test]
             public async Task TargetExistsFail()
             {
@@ -55,7 +55,7 @@ public class LinkTargetsCheckTests
         [TestFixture]
         public class GivenTrashedTarget
         {
-            // When Link targets runs
+            // When Broken links runs
             [Test]
             public async Task TargetNotTrashedFail()
             {
@@ -77,7 +77,7 @@ public class LinkTargetsCheckTests
         [TestFixture]
         public class GivenUnpublishedTarget
         {
-            // When Link targets runs for `en-US`
+            // When Broken links runs for `en-US`
             [Test]
             public async Task TargetPublishedWarn()
             {
@@ -100,7 +100,7 @@ public class LinkTargetsCheckTests
                     .Field("hero", ContentPicker, $"umb://document/{_target:N}")
                     .Document(published: true, variesByCulture: true, publishedCultures: ["da-DK"]);
 
-            // When Link targets runs for `en-US`
+            // When Broken links runs for `en-US`
             [Test]
             public async Task TargetPublishedWarnsForTheUnpublishedCulture()
             {
@@ -109,7 +109,7 @@ public class LinkTargetsCheckTests
                 Assert.That(Criterion(result, "target-published").Status, Is.EqualTo(ContentCheckStatus.Warn));
             }
 
-            // When Link targets runs for `da-DK`
+            // When Broken links runs for `da-DK`
             [Test]
             public async Task TargetPublishedPassesForThePublishedCulture()
             {
@@ -165,7 +165,7 @@ public class LinkTargetsCheckTests
         [TestFixture]
         public class GivenTrashedMedia
         {
-            // When Link targets runs
+            // When Broken links runs
             [Test]
             public async Task TargetNotTrashedFail()
             {
@@ -188,7 +188,7 @@ public class LinkTargetsCheckTests
         [TestFixture]
         public class GivenDeletedMedia
         {
-            // When Link targets runs
+            // When Broken links runs
             [Test]
             public async Task TargetExistsFail()
             {
@@ -202,7 +202,7 @@ public class LinkTargetsCheckTests
         [TestFixture]
         public class GivenInsideABlock
         {
-            // When Link targets runs on the page
+            // When Broken links runs on the page
             [Test]
             public async Task TargetHasBlockPath()
             {
@@ -227,7 +227,7 @@ public class LinkTargetsCheckTests
         [TestFixture]
         public class GivenScheduledToPublish
         {
-            // When Link targets runs for `en-US`
+            // When Broken links runs for `en-US`
             [Test]
             public async Task TargetPublishedPasses()
             {
@@ -246,7 +246,7 @@ public class LinkTargetsCheckTests
         [TestFixture]
         public class GivenScheduledInAnotherCulture
         {
-            // When Link targets runs for `en-US`
+            // When Broken links runs for `en-US`
             [Test]
             public async Task TargetPublishedWarns()
             {
@@ -279,7 +279,7 @@ public class LinkTargetsCheckTests
         [TestFixture]
         public class GivenCustomPickerIgnored
         {
-            // When Link targets runs
+            // When Broken links runs
             [Test]
             public async Task PropertyNotChecked()
             {

@@ -60,7 +60,7 @@ public class ContentCheckFieldReaderTests
             }
         }
 
-        // AC3. Given Placeholder text running on a cascaded `faqItem` element
+        // AC3. Given Leftover placeholder text running on a cascaded `faqItem` element
         [TestFixture]
         public class GivenCascadedElementOnly
         {
@@ -91,7 +91,7 @@ public class ContentCheckFieldReaderTests
         [TestFixture]
         public class GivenVariantValues
         {
-            // When Placeholder text runs for `en-US`
+            // When Leftover placeholder text runs for `en-US`
             [Test]
             public void Passes()
             {
@@ -111,7 +111,7 @@ public class ContentCheckFieldReaderTests
         [TestFixture]
         public class GivenInvariantValuesInEveryCulture
         {
-            // When Placeholder text runs for `da-DK`
+            // When Leftover placeholder text runs for `da-DK`
             [Test]
             public void Fails()
             {

@@ -4,7 +4,7 @@ using Umbraco.Community.ContentChecks.Core.Criteria;
 namespace Umbraco.Community.ContentChecks.Core.Topics.LinkTargets;
 
 /// <summary>
-/// Shared shape of the Link targets criteria: each judges the targets it can and flags those in the
+/// Shared shape of the Broken links criteria: each judges the targets it can and flags those in the
 /// state that is its problem. By default targets that don't exist are left to <c>target-exists</c>.
 /// </summary>
 internal abstract class LinkTargetCriterionBase : ContentCheckListCriterionBase<LinkTargetItem, object>

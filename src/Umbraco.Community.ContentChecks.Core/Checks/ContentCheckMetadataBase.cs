@@ -34,6 +34,7 @@ public abstract class ContentCheckMetadataBase<TConfig> : IContentCheck
 
         Alias = attribute.Alias;
         Name = attribute.Name;
+        Icon = attribute.Icon;
         Cost = attribute.Cost;
         Kind = attribute.Kind;
 
@@ -46,6 +47,9 @@ public abstract class ContentCheckMetadataBase<TConfig> : IContentCheck
 
     /// <inheritdoc />
     public string Name { get; }
+
+    /// <inheritdoc />
+    public string? Icon { get; }
 
     /// <inheritdoc />
     public abstract string Description { get; }
