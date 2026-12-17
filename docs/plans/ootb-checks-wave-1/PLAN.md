@@ -116,7 +116,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
 
 ## Shipping
 
-- [ ] **T24** - story: S14 (AC2, AC3). Measure on the demo Home page: each markup topic's time after the fetch, and a full run of all six topics. Record the figures in `BUILD-LOG.md`; if over target, profile the page model and attribution before anything else.
+- [x] **T24** - story: S14 (AC2, AC3). Measure on the demo Home page: each markup topic's time after the fetch, and a full run of all six topics. Record the figures in `BUILD-LOG.md`; if over target, profile the page model and attribution before anything else.
   Acceptance: under 50 ms per markup topic and under 2 s for all six, on a dev machine.
   depends-on: T19, T23
 
