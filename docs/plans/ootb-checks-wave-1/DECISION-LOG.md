@@ -86,3 +86,5 @@
 - **17-12-2026** Head targets (element, no property) become a place with empty propertyAlias and the row is IsWholePage; CheckSummaryPlace.Element and the API place element model added in T18, so T19 only regenerates the client (feature-build, task 18, agent)
 - **17-12-2026** Smoke setup: added six topic checks to the demo Home policy; temporarily set Mandatory checks to Recommended in 4 demo policies to get past short-circuit, then restored them (feature-build, task 18, agent)
 - **17-12-2026** Generated client keeps committed baseUrl placeholders (reverted per-worktree port change). (feature-build, task T19, agent)
+- **17-12-2026** Page vs cascaded is decided from the snapshot type (ContentCheckElementInstanceSnapshot) in a shared ContentCheckFieldReader overload, since ContentCheckContext carries no path (feature-build, fix after T19, agent)
+- **17-12-2026** A block's own field can be reported twice, once on the page (with block path) and once by a policy on the block's element type; kept as R12 reads, summary does not merge them. Human to confirm (feature-build, fix after T19, agent)
