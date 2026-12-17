@@ -100,7 +100,7 @@ PhraseLists/
   IContentCheckPhraseLists.cs           # Get(listName, culture)
   ContentCheckPhraseLists.cs            # embedded + site files, fallback chain
   ContentCheckPhraseListOptions.cs      # site folder path
-  Resources/en.json, Resources/da.json  # embedded
+Resources/en.json, Resources/da.json    # embedded phrase lists
 Configuration/ContentChecksBuilderExtensions.cs   # register criteria, phrase lists, options
 ```
 
@@ -119,7 +119,7 @@ document-checks/…details…               # Show details: criterion column (SP
 ```
 
 **Demo site**
-- Demo layout (`master.cshtml`): wrap the page body in `<main>`. Today it has none, so attribution would only use field matching. Also add the missing `faqRow` block view (Home returns 500 without one).
+- Demo layout: wrap the page body in `<main>`, so attribution has a content area. Done by a startup seed that edits Clean's `master` template once its migration has run (the file doesn't exist before first start). No `faqRow` view is needed: Clean 8.0.2 has no such block, and Home returns 200.
 
 - **Logging:** template results and "no content area found" go to `ILogger` at `Information`, one entry per item per run.
 - **Cache:** none new. Phrase lists are loaded once per app start.
