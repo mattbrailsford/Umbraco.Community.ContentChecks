@@ -39,3 +39,4 @@ Pending specs: parked, same paths, under `.umbraco-devkit/pending-specs/` (gitig
 ## Follow-ups
 
 - **Follow-ups A** 7fa7774: tests only, six items (parser duplicate key, GetName culture, Images log and Danish prefix, LinkTargets culture/schedule/trashed media/cascade, empty phrase list message, model-editor onChange test); Unit 547, PersistenceIntegration 6, Integration 54, npm test 218, format/lint clean; review PASS round 1
+- **Follow-ups B** 15c2f71: images link wrappers (picture/span) and case-insensitive repeated src, LinkTargets default culture when run has none, summary path gated to criterion results, markup fetch failure message falls back to the status code (only helps custom providers; built-in already said it), main-wrap seed keeps line endings and matches <main[\s>], demo text reworded; Unit 560, Integration 54, Persistence 6, format/lint clean; review PASS round 1; smoke = host-booting integration suite
