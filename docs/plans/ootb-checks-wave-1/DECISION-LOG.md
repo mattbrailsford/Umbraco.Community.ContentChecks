@@ -80,3 +80,8 @@
 - **16-12-2026** T16: docs/overview.md, ootb-check-suite.md and markup-checks-exploration.md still describe the deleted checks; left as design docs (feature-build, task T16, agent)
 - **16-12-2026** Moved S13 AC1 and AC2 from the parked spec file into the repo's Wave1CheckTypesIntegrationTests.cs and deleted the parked copy; S3 AC6 was already covered by T5's PhraseLists test, nothing to move (feature-build, task 17, agent)
 - **16-12-2026** Explicit Add<T>() for 6 checks and 31 criteria kept as a safety net: attribute discovery already finds the internal classes, and the CMS lazy collection builder de-duplicates (feature-build, task 17, agent)
+- **17-12-2026** De-duplication of identical targets lives in the summary builder (Merge, criterion rows only), not in LinkTargetCriterionBase (feature-build, task 18, agent)
+- **17-12-2026** Two criterion results with the same alias share the key <checkKey>:<alias> and merge into one row, identical places collapse, none lost (feature-build, task 18, agent)
+- **17-12-2026** A criterion row goes to Must fix or Suggestions by the criterion's own status and the check level, not the topic's status (feature-build, task 18, agent)
+- **17-12-2026** Head targets (element, no property) become a place with empty propertyAlias and the row is IsWholePage; CheckSummaryPlace.Element and the API place element model added in T18, so T19 only regenerates the client (feature-build, task 18, agent)
+- **17-12-2026** Smoke setup: added six topic checks to the demo Home policy; temporarily set Mandatory checks to Recommended in 4 demo policies to get past short-circuit, then restored them (feature-build, task 18, agent)

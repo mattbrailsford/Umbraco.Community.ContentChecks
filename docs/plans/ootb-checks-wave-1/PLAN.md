@@ -80,7 +80,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
 
 ## Server
 
-- [ ] **T18** - story: S12 (AC1, AC2, AC3, AC6). In the redesign's `Summary/ContentCheckSummaryBuilder.cs`: a result with `criteria` makes one row per criterion result that isn't `Pass` or `NotApplicable`, keyed `<checkKey>:<criterionAlias>`, its instruction from the criterion result, one place per target, carrying `path` and the element locator. Results without `criteria` keep the redesign's behaviour.
+- [x] **T18** - story: S12 (AC1, AC2, AC3, AC6). In the redesign's `Summary/ContentCheckSummaryBuilder.cs`: a result with `criteria` makes one row per criterion result that isn't `Pass` or `NotApplicable`, keyed `<checkKey>:<criterionAlias>`, its instruction from the criterion result, one place per target, carrying `path` and the element locator. Results without `criteria` keep the redesign's behaviour.
   Acceptance: S12 AC1, AC2, AC3 and AC6 specs green.
   depends-on: T1
 
