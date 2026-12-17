@@ -131,6 +131,16 @@ Copy-Item "$ScriptDir/templates/ContentChecksBlocksSeed.cs" "$demoSiteDir/Conten
 New-Item -ItemType Directory -Force -Path "$demoSiteDir/Views/Partials/blocklist/Components" | Out-Null
 Copy-Item "$ScriptDir/templates/Views/blocklist/Components/*.cshtml" "$demoSiteDir/Views/Partials/blocklist/Components/"
 
+# Wrap the Clean layout's page body in <main>. The layout has none, so markup checks could only
+# attribute findings by matching fields, not by the content area.
+$masterPath = "$demoSiteDir/Views/master.cshtml"
+$master = Get-Content -Raw -Path $masterPath
+if ($master -notmatch '<main') {
+    if ([regex]::Matches($master, [regex]::Escape('@RenderBody()')).Count -ne 1) { throw "Expected one @RenderBody() in $masterPath" }
+    $master = $master.Replace('@RenderBody()', "<main>`n        @RenderBody()`n    </main>")
+    [System.IO.File]::WriteAllText((Resolve-Path $masterPath), $master, (New-Object System.Text.UTF8Encoding($true)))
+}
+
 # A second Home page whose content passes every Mandatory check, so the AI rubric check runs on it.
 Copy-Item "$ScriptDir/templates/ContentChecksPricingPageSeed.cs" "$demoSiteDir/ContentChecksPricingPageSeed.cs"
 
