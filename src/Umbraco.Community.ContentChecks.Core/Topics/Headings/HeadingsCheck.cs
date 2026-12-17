@@ -11,7 +11,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.Headings;
 /// </summary>
 /// <remarks>
 /// Collects every heading on the page plus bold-only paragraphs. Each criterion picks the part it
-/// judges: <c>one-h1</c> the whole page, the others the content area.
+/// judges: <c>has-h1</c> and <c>single-h1</c> the whole page, the others the content area.
 /// </remarks>
 [ContentCheck("headings", "Headings", Cost = ContentCheckCost.Metered, Kind = ContentCheckKind.Deterministic)]
 internal sealed class HeadingsCheck : MarkupTopicContentCheckBase<HeadingItem, HeadingsCheckConfig>

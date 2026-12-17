@@ -74,6 +74,10 @@ export class CcModelEditorElement extends UmbLitElement {
     @state()
     private _propertyValues: UmbPropertyValueData[] = [];
 
+    /** The values as they stand now, so a field's `visibleWhen` follows edits live. Hidden fields keep theirs. */
+    @state()
+    private _currentModel: Record<string, unknown> = {};
+
     #isInitialized = false;
     #lastEmittedModel: Record<string, unknown> | null = null;
 
@@ -110,6 +114,7 @@ export class CcModelEditorElement extends UmbLitElement {
         }));
 
         const populatedModel = this.#toModel(this._propertyValues);
+        this._currentModel = populatedModel;
         if (!this.#isModelEqual(this.model, populatedModel)) {
             this.#lastEmittedModel = populatedModel;
             this.updateComplete.then(() => {
@@ -150,6 +155,10 @@ export class CcModelEditorElement extends UmbLitElement {
         const model = this.#toModel(dataset.value);
 
         this.#lastEmittedModel = model;
+        this._currentModel = model;
+        // Keep the dataset's seed in step with its live values: the re-render a visibility change
+        // causes hands the seed back to the dataset, which would otherwise reset every field.
+        this._propertyValues = dataset.value;
 
         this.dispatchEvent(
             new CustomEvent<ContentChecksModelEditorChangeEventDetail>("change", {
@@ -205,8 +214,18 @@ export class CcModelEditorElement extends UmbLitElement {
         return Array.from(groups.entries());
     }
 
+    /** A field with no condition always shows; otherwise only while the controlling field holds one of the listed values. */
+    #isVisible(field: CheckConfigFieldResponseModel): boolean {
+        const condition = field.visibleWhen;
+        if (!condition) return true;
+        const current = getByPath(this._currentModel, condition.key);
+        // A dropdown can hold its single choice as a one-item list.
+        const held = Array.isArray(current) ? current : [current];
+        return held.some((value) => condition.values.some((expected) => isDeepEqual(expected, value)));
+    }
+
     #renderField(field: CheckConfigFieldResponseModel) {
-        return html`
+        const property = html`
             <umb-property
                 label=${field.label}
                 description=${field.description ?? ""}
@@ -216,6 +235,7 @@ export class CcModelEditorElement extends UmbLitElement {
                 .validation=${{ mandatory: field.isRequired }}>
             </umb-property>
         `;
+        return field.visibleWhen ? html`<div class="linked-field">${property}</div>` : property;
     }
 
     override render() {
@@ -229,7 +249,7 @@ export class CcModelEditorElement extends UmbLitElement {
 
         return html`
             <umb-property-dataset .value=${this._propertyValues} @change=${this.#onChange}>
-                ${this.#groupFields(this.schema.fields).map(
+                ${this.#groupFields(this.schema.fields.filter((f) => this.#isVisible(f))).map(
                     ([groupKey, fields]) =>
                         html`<uui-box headline=${this.localize.string(groupKey)}
                             >${fields.map((f) => this.#renderField(f))}</uui-box
@@ -257,6 +277,9 @@ export class CcModelEditorElement extends UmbLitElement {
             }
             uui-box:first-child {
                 margin-top: 0;
+            }
+            .linked-field {
+                padding-inline-start: var(--uui-size-layout-1);
             }
         `,
     ];

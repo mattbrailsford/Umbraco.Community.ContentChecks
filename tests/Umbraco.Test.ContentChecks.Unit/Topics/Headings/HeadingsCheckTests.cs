@@ -26,11 +26,19 @@ public class HeadingsCheckTests
         {
             // When Headings runs
             [Test]
-            public async Task OneH1Fail()
+            public async Task HasH1Fail()
             {
                 var result = await Run("<h2>Intro</h2>");
 
-                Assert.That(Criterion(result, "one-h1").Status, Is.EqualTo(ContentCheckStatus.Fail));
+                Assert.That(Criterion(result, "has-h1").Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+
+            [Test]
+            public async Task SingleH1Passes()
+            {
+                var result = await Run("<h2>Intro</h2>");
+
+                Assert.That(Criterion(result, "single-h1").Status, Is.EqualTo(ContentCheckStatus.Pass));
             }
         }
 
@@ -40,27 +48,36 @@ public class HeadingsCheckTests
         {
             // When Headings runs
             [Test]
-            public async Task OneH1Warn()
+            public async Task SingleH1Warn()
             {
                 var result = await Run("<h1>One</h1><h1>Two</h1>");
 
-                var criterion = Criterion(result, "one-h1");
+                var criterion = Criterion(result, "single-h1");
                 Assert.That(criterion.Status, Is.EqualTo(ContentCheckStatus.Warn));
                 Assert.That(criterion.Targets, Has.Count.EqualTo(2));
             }
+
+            [Test]
+            public async Task HasH1Passes()
+            {
+                var result = await Run("<h1>One</h1><h1>Two</h1>");
+
+                Assert.That(Criterion(result, "has-h1").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
         }
 
-        // AC3. Given "Allow several" switched on and two `<h1>` elements
+        // AC3. Given a stored config from before the split, with a `one-h1` block
         [TestFixture]
-        public class GivenSeveralH1sAllowed
+        public class GivenOldOneH1Config
         {
             // When Headings runs
             [Test]
-            public async Task OneH1Passes()
+            public async Task BlockIsIgnoredAndCriteriaUseDefaults()
             {
-                var result = await Run("<h1>One</h1><h1>Two</h1>", """{"criteria":{"one-h1":{"allowSeveral":true}}}""");
+                var result = await Run("<h1>One</h1><h1>Two</h1>", """{"criteria":{"one-h1":{"enabled":false,"allowSeveral":true}}}""");
 
-                Assert.That(Criterion(result, "one-h1").Status, Is.EqualTo(ContentCheckStatus.Pass));
+                Assert.That(result.Criteria!.Select(c => c.Alias), Does.Not.Contain("one-h1"));
+                Assert.That(Criterion(result, "single-h1").Status, Is.EqualTo(ContentCheckStatus.Warn));
             }
         }
 
@@ -178,7 +195,8 @@ public class HeadingsCheckTests
 
         var collection = new ContentCheckCriterionCollection(() =>
         [
-            new OneH1Criterion(),
+            new HasH1Criterion(),
+            new SingleH1Criterion(),
             new NoSkippedLevelsCriterion(),
             new NotEmptyCriterion(),
             new NoFakeHeadingsCriterion(),

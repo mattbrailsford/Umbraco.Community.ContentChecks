@@ -18,7 +18,14 @@ internal sealed class AltPresentCriterion : ImageCriterionBase<object>
     /// <inheritdoc />
     protected override IReadOnlyList<ImageItem> FindProblems(
         IReadOnlyList<ImageItem> items, object config, ContentCheckCriterionContext context)
-        => items.Where(i => !i.HasAlt && !i.IsPresentational).ToList();
+        => items.Where(IsProblem).ToList();
+
+    /// <summary>
+    /// Gets a value indicating whether the image has no <c>alt</c> and is not marked presentational.
+    /// </summary>
+    /// <param name="image">The image.</param>
+    /// <returns><c>true</c> when this criterion reports the image.</returns>
+    internal static bool IsProblem(ImageItem image) => !image.HasAlt && !image.IsPresentational;
 
     /// <inheritdoc />
     protected override string Describe(object config) => "no alt attribute and not marked as presentational.";

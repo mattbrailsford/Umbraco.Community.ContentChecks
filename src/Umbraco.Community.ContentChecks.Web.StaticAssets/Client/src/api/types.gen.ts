@@ -27,6 +27,11 @@ export type ApplicablePolicyMatchResponseModel = {
     checks: Array<ApplicableCheckResponseModel>;
 };
 
+export type CheckConfigFieldConditionResponseModel = {
+    key: string;
+    values: Array<unknown>;
+};
+
 export type CheckConfigFieldResponseModel = {
     key: string;
     label: string;
@@ -37,6 +42,7 @@ export type CheckConfigFieldResponseModel = {
     sortOrder: number | string;
     group?: null | string;
     isRequired: boolean;
+    visibleWhen?: null | CheckConfigFieldConditionResponseModel;
 };
 
 export type CheckConfigSchemaResponseModel = {

@@ -91,6 +91,17 @@ public class TopicConfigSchemaTests
             }
 
             [Test]
+            public void EverySettingShowsOnlyWhileItsCriterionIsOn()
+            {
+                var fields = Build(Images()).Fields;
+
+                var min = fields.Single(f => f.Key == "criteria.alt-length.min");
+                Assert.That(min.VisibleWhen!.Key, Is.EqualTo("criteria.alt-length.enabled"));
+                Assert.That(min.VisibleWhen.Values, Is.EqualTo(new object[] { true }));
+                Assert.That(fields.Where(f => f.Key.EndsWith(".enabled") || !f.Key.StartsWith("criteria.")).Select(f => f.VisibleWhen), Has.All.Null);
+            }
+
+            [Test]
             public void EachCriterionToggleIsFollowedByItsOwnFields()
             {
                 var keys = Build(Images()).Fields.Where(f => f.Group == AltGroup).Select(f => f.Key).ToList();
@@ -227,7 +238,7 @@ public class TopicConfigSchemaTests
         {
             // When the check is saved and reopened
             [Test]
-            public void MinimumStillShows20()
+            public void MinimumIsHiddenWhileOffAndStillHolds20WhenSwitchedBackOn()
             {
                 var config = Parse("""{"criteria":{"alt-length":{"enabled":false,"min":20}}}""");
 
@@ -235,6 +246,9 @@ public class TopicConfigSchemaTests
 
                 Assert.That(enabled, Is.False);
                 Assert.That(((AltLengthCriterion.Settings)settings).Min, Is.EqualTo(20));
+                Assert.That(
+                    Build(Images()).Fields.Single(f => f.Key == "criteria.alt-length.min").VisibleWhen!.Key,
+                    Is.EqualTo("criteria.alt-length.enabled"));
             }
         }
 

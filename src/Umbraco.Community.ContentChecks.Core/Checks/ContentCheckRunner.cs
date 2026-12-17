@@ -214,6 +214,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
                         Document = markupDocument!,
                         PageModel = markupPageModel,
                         Attribution = markupAttribution,
+                        RunChecks = request.Checks,
                     },
                     check.Config,
                     cancellationToken),
@@ -266,7 +267,8 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
     /// Keys on <see cref="IContentCheckSnapshot.ContentStamp"/>, never
     /// <see cref="IContentCheckSnapshot.VersionId"/>: a draft save changes values in place without
     /// touching the version id, so a version-keyed entry returns the pre-edit verdict for post-edit
-    /// content.
+    /// content. A check that reads other checks in the run adds what it reads
+    /// (<see cref="IContentCheckRunDependency"/>).
     /// </para>
     /// </summary>
     private static string? BuildCacheKey(ResolvedContentCheck check, ContentCheckRunRequest request)
@@ -287,6 +289,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
             request.Segment ?? string.Empty,
             check.CheckType.Alias,
             assemblyVersion,
-            configJson);
+            configJson,
+            (check.CheckType as IContentCheckRunDependency)?.GetRunDependencyKey(request.Checks) ?? string.Empty);
     }
 }

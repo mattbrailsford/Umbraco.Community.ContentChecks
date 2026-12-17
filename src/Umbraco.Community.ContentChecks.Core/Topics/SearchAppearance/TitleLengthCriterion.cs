@@ -10,7 +10,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.SearchAppearance;
 [ContentCheckCriterion(
     "search-appearance",
     "title-length",
-    "Title length",
+    "Length",
     Description = "The title is short enough to show in full in search results.",
     Group = "title",
     Fixer = ContentCheckFixer.Editor,

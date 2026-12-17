@@ -55,4 +55,9 @@ public class CheckConfigFieldResponseModel
     /// Whether the field must have a value.
     /// </summary>
     public bool IsRequired { get; set; }
+
+    /// <summary>
+    /// When set, the field shows only while another field's current value is one of the listed values.
+    /// </summary>
+    public CheckConfigFieldConditionResponseModel? VisibleWhen { get; set; }
 }

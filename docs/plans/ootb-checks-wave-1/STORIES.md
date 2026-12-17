@@ -156,10 +156,11 @@ AC7 — No ungrouped criteria
   When the modal opens
   Then there is no "Criteria" box
 
-AC8 — Switched-off criterion keeps its values
+AC8 — Switched-off criterion hides its settings and keeps their values
   Given Length switched off with minimum 20
   When the check is saved and reopened
-  Then the minimum still shows 20
+  Then the minimum is hidden
+  And switching Length back on shows the minimum as 20
 
 ---
 
@@ -416,17 +417,17 @@ so that the page outline makes sense to screen readers and search engines.
 AC1 — No H1
   Given a page with no `<h1>`
   When Headings runs
-  Then `one-h1` is `Fail`
+  Then `has-h1` is `Fail`
 
 AC2 — Several H1s
   Given a page with two `<h1>` elements
   When Headings runs
-  Then `one-h1` is `Warn`
+  Then `single-h1` is `Warn`
 
-AC3 — Several H1s allowed
-  Given "Allow several" switched on and two `<h1>` elements
+AC3 — Old one-h1 config
+  Given a stored config from before the split, with a `one-h1` block (such as "Allow several")
   When Headings runs
-  Then `one-h1` passes
+  Then the block is ignored, and there is no `one-h1` result
 
 AC4 — Skipped level
   Given an `<h2>` followed by an `<h4>` in the content area
@@ -577,10 +578,10 @@ AC8 — Hidden from search
   When Search appearance runs
   Then `not-hidden` is `Fail`
 
-AC9 — Hidden on purpose
-  Given "Expect noindex" switched on and a `noindex` robots tag
+AC9 — Old Expect noindex config
+  Given a stored config from before "Expect noindex" was removed, and a `noindex` robots tag
   When Search appearance runs
-  Then `not-hidden` passes
+  Then the stored `expectNoindex` key is ignored and `not-hidden` is `Fail`
 
 AC10 — Canonical elsewhere
   Given `<link rel="canonical" href="https://example.com/other/">` on `/pricing/`

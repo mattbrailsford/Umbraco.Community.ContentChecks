@@ -113,7 +113,7 @@ Danish (`da.json`) adds: genericLinkText `klik her`, `læs mere`, `her`, `mere`,
 | Criterion | Finds | Fixer | Default |
 |---|---|---|---|
 | `alt-present` | `<img>` with no `alt` and no `role="presentation"`/`none` | Both | Fail |
-| `linked-image-alt` | Only child of a link, `alt=""` | Editor | Fail |
+| `linked-image-alt` | Image marked decorative (`alt=""`) that is the only content of a link; a missing `alt` is `alt-present`'s | Editor | Fail |
 | `alt-not-filename` | Alt equals the file name, or ends `.jpg`/`.jpeg`/`.png`/`.gif`/`.webp`/`.svg`/`.avif` | Editor | Fail |
 | `alt-not-placeholder` | Alt is in `altTextPlaceholder`, or looks like a camera name (`DSC_1234`, `IMG_0042`) | Editor | Warn |
 | `alt-no-prefix` | Alt starts with an `altTextPrefix` phrase | Editor | Warn |
@@ -126,7 +126,8 @@ Danish (`da.json`) adds: genericLinkText `klik her`, `læs mere`, `her`, `mere`,
 
 | Criterion | Finds | Fixer | Default |
 |---|---|---|---|
-| `one-h1` | No `<h1>` on the page (page-wide) → Fail; more than one → Warn, unless "Allow several" is on | Both | Fail / Warn |
+| `has-h1` "Has a main heading" | No `<h1>` on the page (page-wide) | Both | Fail |
+| `single-h1` "Only one main heading" | More than one `<h1>` on the page (page-wide); none is `has-h1`'s | Both | Warn |
 | `no-skipped-levels` | A heading more than one level below the previous one (H2 then H4), in the content area | Both | Warn |
 | `not-empty` | Heading with no text after trimming whitespace and `&nbsp;` | Editor | Fail |
 | `no-fake-headings` | A `<p>` whose only content is `<strong>`/`<b>` and under `max` (80) characters | Editor | Warn |
@@ -136,7 +137,7 @@ Danish (`da.json`) adds: genericLinkText `klik her`, `læs mere`, `her`, `mere`,
 
 | Criterion | Finds | Fixer | Default |
 |---|---|---|---|
-| `has-text` | `<a href>` with no text, no `aria-label`, no `title`, and no image with alt | Both | Fail |
+| `has-text` | `<a href>` with no text, no `aria-label`, no `title`, and no image (a link whose image the run's Images check reports through `alt-present` or `linked-image-alt` is left to it) | Both | Fail |
 | `not-generic` | Link text in `genericLinkText`, or a bare URL | Editor | Warn |
 | `not-too-long` | Link text over `maxWords` (15) | Editor | Warn |
 | `same-text-same-place` | Same text (ignoring case) linking to different URLs | Editor | Warn |
@@ -145,6 +146,7 @@ Danish (`da.json`) adds: genericLinkText `klik her`, `læs mere`, `her`, `mere`,
 | `crawlable` | `href="#"`, `href="javascript:…"`, or `<a>` with no `href` | Both | Warn |
 
 - **R17** `aria-label` counts as link text for every criterion.
+- **R17a** `has-text` skips a link only when the run's Images check will report one of its images: `alt-present` on and the image has no `alt`, or `linked-image-alt` on and the image is a lone `alt=""` image in the link. With no Images check in the run, or the matching criterion off, `has-text` reports the nameless link itself. If the Images check errors (NotEvaluated), `has-text` still skips: both are metered and run, or are skipped, together. A Links result is cached per run composition: it also keys on whether Images is in the run and its `alt-present` / `linked-image-alt` on/off state.
 
 **Search appearance** (markup, page-wide, alias `search-appearance`, cost Metered)
 
@@ -152,11 +154,11 @@ Danish (`da.json`) adds: genericLinkText `klik her`, `læs mere`, `her`, `mere`,
 |---|---|---|---|
 | `title-present` | No `<title>`, or empty | Both | Fail |
 | `title-not-boilerplate` | Title equals the site name only, or is in `boilerplateTitle` | Both | Warn |
-| `title-length` | Title over `max` (60) characters, counted on decoded text | Editor | Warn |
+| `title-length` | Title over `max` (60) characters, counted on decoded text; a missing title is `title-present`'s | Editor | Warn |
 | `title-not-repetitive` | A word appears more than `maxRepeats` (2) times | Editor | Warn |
 | `description-present` | No `<meta name="description">`, or empty | Both | Warn |
-| `description-length` | Under `min` (70) or over `max` (160) characters | Editor | Warn |
-| `not-hidden` | `noindex` or `none` in a robots meta tag, unless "Expect noindex" is on | Both | Fail |
+| `description-length` | Under `min` (70) or over `max` (160) characters; a missing description is `description-present`'s | Editor | Warn |
+| `not-hidden` | `noindex` or `none` in a robots meta tag (switch the criterion off for pages meant to be hidden) | Both | Fail |
 | `canonical-points-here` | `<link rel="canonical">` pointing to a different URL than the page's own | Both | Warn |
 
 - **R18** Messages for length criteria say the text "may be cut off in search results". Never "bad for ranking".
@@ -185,10 +187,14 @@ Opens from a policy's "Add check" or a check row's edit, as today.
 | When | The screen |
 |---|---|
 | A topic is added | General box as today, then a "Criteria" box for ungrouped criteria, then one box per named group |
-| A criterion is switched off | Its other settings stay visible and keep their values |
+| A criterion is switched off | Its other settings are hidden, and keep their values for when it is switched back on |
+| A criterion is switched on | Its other settings show, indented under its toggle |
 | A non-topic check (Required property, Rubric) | Unchanged |
 
-- Each criterion is a toggle row with its name and one-line description. The toggle shows no text of its own (the name is the row label). Its other fields follow it, in the same box.
+- Each criterion is a toggle row with its name and one-line description. The toggle shows no text of its own (the name is the row label). Its other fields follow it, in the same box, indented.
+- A field can carry `visibleWhen`: the key of another field plus a list of values. It shows only while that field's current value is one of the values (`true` for a toggle, option values for a dropdown, any value otherwise). It is re-checked live as the editor changes values, and a hidden field keeps its stored value. Every criterion setting is linked to `criteria.<alias>.enabled` = `[true]` automatically.
+- Criterion display names: the length criteria (`heading-length`, `alt-length`, `title-length`, `description-length`, `not-too-long`) are all "Length"; `target-not-trashed` is "Target not trashed". Aliases do not change.
+- Stored config from before the `one-h1` split (a `criteria.one-h1` block) and from before "Expect noindex" was removed is ignored.
 - A group's heading is translated from `#ccFieldGroups_<group>Label`. A missing translation shows the raw key, as for field groups today.
 - The General box only ever holds the standard settings (name, requirement level, if not evaluated).
 - The "Criteria" box comes from the key `#ccFieldGroups_criteriaLabel`. It is left out when every criterion has a named group.

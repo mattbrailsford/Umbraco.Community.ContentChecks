@@ -52,5 +52,8 @@ public class CheckTypesMapDefinition : IMapDefinition
         target.SortOrder = source.SortOrder;
         target.Group = source.Group;
         target.IsRequired = source.ValidationRules.Any(r => r is RequiredAttribute);
+        target.VisibleWhen = source.VisibleWhen is { } condition
+            ? new CheckConfigFieldConditionResponseModel { Key = condition.Key, Values = condition.Values }
+            : null;
     }
 }

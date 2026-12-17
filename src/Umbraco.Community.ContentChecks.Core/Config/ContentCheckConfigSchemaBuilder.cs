@@ -69,6 +69,9 @@ internal sealed class ContentCheckConfigSchemaBuilder : IContentCheckConfigSchem
             field.PropertyName = null;
             field.SortOrder = sortOrder++;
             field.Group = group;
+
+            // A criterion's settings only matter while the criterion is on.
+            field.VisibleWhen = new ContentCheckFieldCondition { Key = prefix + "enabled", Values = [true] };
             fields.Add(field);
         }
 

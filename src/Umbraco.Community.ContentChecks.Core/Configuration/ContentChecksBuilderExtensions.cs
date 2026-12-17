@@ -152,7 +152,8 @@ public static class ContentChecksBuilderExtensions
             .Add<NotEmptyCriterion>()
             .Add<HeadingLengthCriterion>()
             .Add<NoSkippedLevelsCriterion>()
-            .Add<OneH1Criterion>()
+            .Add<HasH1Criterion>()
+            .Add<SingleH1Criterion>()
             .Add<NoFakeHeadingsCriterion>()
 
             // Links

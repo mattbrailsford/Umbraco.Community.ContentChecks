@@ -4,13 +4,13 @@ using Umbraco.Community.ContentChecks.Core.Criteria;
 namespace Umbraco.Community.ContentChecks.Core.Topics.Images;
 
 /// <summary>
-/// Finds an image that is the only content of a link and has empty alt text, which leaves the link nameless.
+/// Finds an image marked decorative (empty alt text) that is the only content of a link, which leaves the link nameless. A missing alt attribute is <c>alt-present</c>'s to report.
 /// </summary>
 [ContentCheckCriterion(
     "images",
     "linked-image-alt",
     "Linked images described",
-    Description = "An image that is the only content of a link has alt text saying where the link goes.",
+    Description = "An image that is the only content of a link isn't marked decorative, so the link has a name.",
     Fixer = ContentCheckFixer.Editor,
     DefaultStatus = ContentCheckStatus.Fail)]
 internal sealed class LinkedImageAltCriterion : ImageCriterionBase<object>
@@ -18,7 +18,14 @@ internal sealed class LinkedImageAltCriterion : ImageCriterionBase<object>
     /// <inheritdoc />
     protected override IReadOnlyList<ImageItem> FindProblems(
         IReadOnlyList<ImageItem> items, object config, ContentCheckCriterionContext context)
-        => items.Where(i => i.IsOnlyChildOfLink && i.HasAlt && i.Alt.Length == 0).ToList();
+        => items.Where(IsProblem).ToList();
+
+    /// <summary>
+    /// Gets a value indicating whether the image is marked decorative and is the only content of a link.
+    /// </summary>
+    /// <param name="image">The image.</param>
+    /// <returns><c>true</c> when this criterion reports the image.</returns>
+    internal static bool IsProblem(ImageItem image) => image.IsOnlyChildOfLink && image.HasAlt && image.Alt.Length == 0;
 
     /// <inheritdoc />
     protected override string Describe(object config) => "the only content of a link, with empty alt text.";

@@ -9,7 +9,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.LinkTargets;
 [ContentCheckCriterion(
     "link-targets",
     "target-not-trashed",
-    "Target not in the recycle bin",
+    "Target not trashed",
     Description = "No picked or linked page or media item is in the recycle bin.",
     Fixer = ContentCheckFixer.Editor,
     DefaultStatus = ContentCheckStatus.Fail)]

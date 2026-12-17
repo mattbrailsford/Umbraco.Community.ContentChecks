@@ -10,7 +10,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.Images;
 [ContentCheckCriterion(
     "images",
     "alt-length",
-    "Sensible length",
+    "Length",
     Description = "Alt text is neither too short to be useful nor too long to read comfortably.",
     Group = "altTextQuality",
     Fixer = ContentCheckFixer.Editor,

@@ -12,7 +12,8 @@ internal sealed class LinkItem
     /// Initializes a new instance of the <see cref="LinkItem"/> class.
     /// </summary>
     /// <param name="element">The page element for the link.</param>
-    public LinkItem(ContentCheckPageElement element)
+    /// <param name="hasImageReportedByImagesCheck">Whether an image in the link is one the run's Images check reports.</param>
+    public LinkItem(ContentCheckPageElement element, bool hasImageReportedByImagesCheck)
     {
         Element = element;
 
@@ -23,6 +24,7 @@ internal sealed class LinkItem
         Title = Clean(node.GetAttributeValue("title", string.Empty));
         VisibleText = Clean(node.InnerText);
         ImageAlt = string.Join(' ', node.Descendants("img").Select(i => Clean(i.GetAttributeValue("alt", string.Empty))).Where(a => a.Length > 0));
+        HasImageReportedByImagesCheck = hasImageReportedByImagesCheck;
         IsNewWindow = node.GetAttributeValue("target", string.Empty).Trim().Equals("_blank", StringComparison.OrdinalIgnoreCase);
 
         // An aria-label replaces the visible text for assistive technology, so it is the link text.
@@ -63,6 +65,12 @@ internal sealed class LinkItem
     /// Gets the alt text of the images inside the link, joined; empty when there is none.
     /// </summary>
     public string ImageAlt { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether an image in the link is one the run's Images check reports
+    /// (<c>alt-present</c> or <c>linked-image-alt</c>, when on), so the link need not be reported twice.
+    /// </summary>
+    public bool HasImageReportedByImagesCheck { get; }
 
     /// <summary>
     /// Gets the link text: the <c>aria-label</c> if there is one, else the visible text, else the alt text of its images.

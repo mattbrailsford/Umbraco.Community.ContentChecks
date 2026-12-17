@@ -12,6 +12,7 @@ using Umbraco.Community.ContentChecks.Core.Criteria;
 using Umbraco.Community.ContentChecks.Core.Fields;
 using Umbraco.Community.ContentChecks.Core.Markup;
 using Umbraco.Community.ContentChecks.Core.PhraseLists;
+using Umbraco.Community.ContentChecks.Core.Topics.Images;
 using Umbraco.Community.ContentChecks.Core.Topics.Links;
 using Umbraco.Community.ContentChecks.Tests.Unit.Markup;
 
@@ -56,6 +57,84 @@ public class LinksCheckTests
                 var result = await Run("""<a href="/pricing/"><img src="/a.jpg" alt="Pricing"></a>""");
 
                 Assert.That(Criterion(result, "has-text").Status, Is.EqualTo(ContentCheckStatus.Pass));
+            }
+        }
+
+        // Given a link whose only content is an image with no alt (or an empty alt) and an Images check in the run
+        [TestFixture]
+        public class GivenImageOnlyLinkWithImagesInTheRun
+        {
+            // When Links runs, the Images check owns it (alt-present, linked-image-alt)
+            [TestCase("""<a href="/pricing/"><img src="/a.jpg"></a>""")]
+            [TestCase("""<a href="/pricing/"><img src="/a.jpg" alt=""></a>""")]
+            public async Task HasTextSkipsIt(string markup)
+            {
+                var result = await Run(markup, runChecks: [ImagesInRun()]);
+
+                Assert.That(Criterion(result, "has-text").Status, Is.Not.EqualTo(ContentCheckStatus.Fail));
+            }
+        }
+
+        // Given the same links but nothing in the run reports them
+        [TestFixture]
+        public class GivenImageOnlyLinkNobodyElseReports
+        {
+            // When there is no Images check in the run
+            [TestCase("""<a href="/pricing/"><img src="/a.jpg"></a>""")]
+            [TestCase("""<a href="/pricing/"><img src="/a.jpg" alt=""></a>""")]
+            public async Task LinksOnlyHasTextFails(string markup)
+            {
+                var result = await Run(markup);
+
+                Assert.That(Criterion(result, "has-text").Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+
+            // When the Images check has the matching criterion switched off
+            [Test]
+            public async Task MissingAltWithAltPresentOffHasTextFails()
+            {
+                var result = await Run(
+                    """<a href="/pricing/"><img src="/a.jpg"></a>""",
+                    runChecks: [ImagesInRun("""{"criteria":{"alt-present":{"enabled":false}}}""")]);
+
+                Assert.That(Criterion(result, "has-text").Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+
+            [Test]
+            public async Task EmptyAltWithLinkedImageAltOffHasTextFails()
+            {
+                var result = await Run(
+                    """<a href="/pricing/"><img src="/a.jpg" alt=""></a>""",
+                    runChecks: [ImagesInRun("""{"criteria":{"linked-image-alt":{"enabled":false}}}""")]);
+
+                Assert.That(Criterion(result, "has-text").Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+
+            // When only the other image criterion is off, the on one still covers its shape
+            [Test]
+            public async Task EmptyAltWithAltPresentOffButLinkedImageAltOnHasTextSkips()
+            {
+                var result = await Run(
+                    """<a href="/pricing/"><img src="/a.jpg" alt=""></a>""",
+                    runChecks: [ImagesInRun("""{"criteria":{"alt-present":{"enabled":false}}}""")]);
+
+                Assert.That(Criterion(result, "has-text").Status, Is.Not.EqualTo(ContentCheckStatus.Fail));
+            }
+        }
+
+        // Given a link whose image the Images check will not report
+        [TestFixture]
+        public class GivenImageOnlyLinkTheImagesCheckSkips
+        {
+            // When Links runs, has-text still reports the nameless link
+            [TestCase("""<a href="/pricing/"><img src="/a.jpg" alt=""><img src="/b.jpg" alt=""></a>""")]
+            [TestCase("""<a href="/pricing/"><div><img src="/a.jpg" alt=""></div></a>""")]
+            [TestCase("""<a href="/pricing/"><img src="/a.jpg" role="presentation"></a>""")]
+            public async Task HasTextFails(string markup)
+            {
+                var result = await Run(markup, runChecks: [ImagesInRun()]);
+
+                Assert.That(Criterion(result, "has-text").Status, Is.EqualTo(ContentCheckStatus.Fail));
             }
         }
 
@@ -286,11 +365,26 @@ public class LinksCheckTests
             new CrawlableCriterion(),
         ]).GetByTopic("links");
 
+    private static IContentCheckCriterion[] ImagesCriteria() => [new AltPresentCriterion(), new LinkedImageAltCriterion()];
+
+    // An Images check in the run, with the given stored config (null: every criterion on its default).
+    private static ResolvedContentCheck ImagesInRun(string? configJson = null)
+        => new()
+        {
+            CheckKey = Guid.NewGuid(),
+            CheckType = Mock.Of<IContentCheck>(c => c.Alias == "images"),
+            Config = new ContentCheckConfig
+            {
+                Config = configJson is null ? null : JsonDocument.Parse(configJson).RootElement.Clone(),
+            },
+        };
+
     private static async Task<ContentCheckResult> Run(
         string main,
         string? configJson = null,
         string? culture = null,
-        ILogger<LinksCheck>? logger = null)
+        ILogger<LinksCheck>? logger = null,
+        IReadOnlyList<ResolvedContentCheck>? runChecks = null)
     {
         var html = $"<html><body><main>{main}</main></body></html>";
         var model = ContentCheckPageModel.Build(Parse(html));
@@ -316,6 +410,7 @@ public class LinksCheckTests
             Document = MarkupTestHelpers.DocumentFor(html),
             PageModel = new Lazy<Task<ContentCheckPageModel>>(() => Task.FromResult(model)),
             Attribution = new Lazy<Task<ContentCheckPageAttribution>>(() => Task.FromResult(attribution)),
+            RunChecks = runChecks ?? [],
         };
         var config = new ContentCheckConfig
         {
@@ -324,7 +419,7 @@ public class LinksCheckTests
 
         var check = new LinksCheck(
             new FakeInfrastructure(),
-            new ContentCheckCriterionCollection(() => Criteria()),
+            new ContentCheckCriterionCollection(() => [.. Criteria(), .. ImagesCriteria()]),
             PhraseLists(),
             logger ?? NullLogger<LinksCheck>.Instance);
 

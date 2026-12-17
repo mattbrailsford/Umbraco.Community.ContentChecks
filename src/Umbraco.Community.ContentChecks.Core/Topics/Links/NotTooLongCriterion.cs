@@ -10,7 +10,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.Links;
 [ContentCheckCriterion(
     "links",
     "not-too-long",
-    "Not too long",
+    "Length",
     Description = "Link text is short enough to take in at a glance.",
     Group = "linkText",
     Fixer = ContentCheckFixer.Editor,

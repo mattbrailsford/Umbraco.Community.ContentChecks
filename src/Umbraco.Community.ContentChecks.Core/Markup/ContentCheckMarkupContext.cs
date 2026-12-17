@@ -53,6 +53,13 @@ public sealed class ContentCheckMarkupContext
     public Task<HtmlDocument> GetDocumentAsync() => Document.Value;
 
     /// <summary>
+    /// The checks in the run this context belongs to, so a check can tell whether another topic
+    /// (and with which settings) will report something it would otherwise report too. Empty when
+    /// a context is built by hand.
+    /// </summary>
+    internal IReadOnlyList<ResolvedContentCheck> RunChecks { get; init; } = [];
+
+    /// <summary>
     /// The page model, shared across every markup check in the run like <see cref="Document"/>.
     /// Left unset (as in tests that build a context by hand), <see cref="GetPageModelAsync"/>
     /// builds one on first access from <see cref="Document"/>.

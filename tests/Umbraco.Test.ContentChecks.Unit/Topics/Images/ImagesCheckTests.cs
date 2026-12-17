@@ -103,6 +103,16 @@ public class ImagesCheckTests
                 Assert.That(Criterion(result, "linked-image-alt").Status, Is.Not.EqualTo(ContentCheckStatus.Fail));
             }
 
+            // When the image has no alt attribute at all, alt-present owns it
+            [Test]
+            public async Task MissingAltIsAltPresentsNotLinkedImageAlts()
+            {
+                var result = await Run("""<a href="/pricing"><img src="/media/a.jpg"></a>""");
+
+                Assert.That(Criterion(result, "linked-image-alt").Status, Is.Not.EqualTo(ContentCheckStatus.Fail));
+                Assert.That(Criterion(result, "alt-present").Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+
             // When the link also has text
             [Test]
             public async Task LinkWithTextIsNotOnlyChildPasses()

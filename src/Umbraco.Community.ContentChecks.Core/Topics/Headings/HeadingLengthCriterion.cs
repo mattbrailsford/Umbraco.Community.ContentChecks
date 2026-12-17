@@ -10,7 +10,7 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.Headings;
 [ContentCheckCriterion(
     "headings",
     "heading-length",
-    "Sensible length",
+    "Length",
     Description = "Headings are short enough to scan.",
     Fixer = ContentCheckFixer.Editor,
     DefaultStatus = ContentCheckStatus.Warn)]

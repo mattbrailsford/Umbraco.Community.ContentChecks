@@ -171,19 +171,36 @@ public class SearchAppearanceCheckTests
             }
         }
 
-        // AC9. Given "Expect noindex" switched on and a `noindex` robots tag
+        // AC9. Given a stored config from before "Expect noindex" was removed, and a `noindex` robots tag
         [TestFixture]
-        public class GivenHiddenOnPurpose
+        public class GivenOldExpectNoindexConfig
         {
             // When Search appearance runs
             [Test]
-            public async Task NotHiddenPasses()
+            public async Task NotHiddenStillFails()
             {
                 var result = await Run(
                     "<meta name=\"robots\" content=\"noindex\">",
                     configJson: """{"criteria":{"not-hidden":{"expectNoindex":true}}}""");
 
-                Assert.That(Criterion(result, "not-hidden").Status, Is.EqualTo(ContentCheckStatus.Pass));
+                Assert.That(Criterion(result, "not-hidden").Status, Is.EqualTo(ContentCheckStatus.Fail));
+            }
+        }
+
+        // Given a page with no title or description
+        [TestFixture]
+        public class GivenNothingToMeasure
+        {
+            // When Search appearance runs, length is left to title-present and description-present
+            [Test]
+            public async Task LengthCriteriaDoNotFire()
+            {
+                var result = await Run(string.Empty);
+
+                Assert.That(Criterion(result, "title-length").Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+                Assert.That(Criterion(result, "description-length").Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+                Assert.That(Criterion(result, "title-present").Status, Is.Not.EqualTo(ContentCheckStatus.Pass));
+                Assert.That(Criterion(result, "description-present").Status, Is.Not.EqualTo(ContentCheckStatus.Pass));
             }
         }
 
