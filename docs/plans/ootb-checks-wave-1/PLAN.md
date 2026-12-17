@@ -110,7 +110,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
 
 ## Demo site
 
-- [ ] **T23** - story: S13 (AC3, AC4). `scripts/install-demo-site.sh` and `install-demo-site.ps1`: after the Clean starter kit installs, wrap the layout's page body in `<main>` and add the missing `faqRow` block view, from files in `scripts/templates/`.
+- [x] **T23** - story: S13 (AC3, AC4). `scripts/install-demo-site.sh` and `install-demo-site.ps1`: after the Clean starter kit installs, wrap the layout's page body in `<main>` and add the missing `faqRow` block view, from files in `scripts/templates/`.
   Acceptance: a fresh demo install renders Home with a `<main>` and a 200 response.
   depends-on: none. parallel-group: A
 

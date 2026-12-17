@@ -92,3 +92,4 @@
 - **17-12-2026** Models with literal flat dotted keys are not read; only nested models load (feature-build, task T21, agent)
 - **17-12-2026** NotApplicable criteria are neither shown nor counted as passed; a topic with no rows falls back to its single topic row (feature-build, task T22, agent)
 - **17-12-2026** Kept existing details column order (Result/Level/Check/Where) rather than the mockup's; rolled-up row Where is a dash (feature-build, task T22, agent)
+- **17-12-2026** T23: faqRow view not added: Clean 8.0.2 has no faqRow element type and Home already returns 200; the seeded faq type already has faq.cshtml. The <main> wrap is a patch of Clean's master.cshtml in the install scripts, not a template file, so it survives Clean updates. (feature-build, task 23, agent)
