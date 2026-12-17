@@ -120,6 +120,6 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: under 50 ms per markup topic and under 2 s for all six, on a dev machine.
   depends-on: T19, T23
 
-- [ ] **T25** - **wire: Wave 1 end to end on the demo site.** story: S4 (AC9, AC10, AC11), S12 (AC1, AC4). Add a policy with all six topics to the demo's Home document type, introduce one problem per topic in a draft, and run the checks from the Checks view.
+- [x] **T25** - **wire: Wave 1 end to end on the demo site.** story: S4 (AC9, AC10, AC11), S12 (AC1, AC4). Add a policy with all six topics to the demo's Home document type, introduce one problem per topic in a draft, and run the checks from the Checks view.
   Acceptance: each problem shows as its own row with the right field and block; the nav and footer links do not show; Show details matches the mockup.
   depends-on: T21, T22, T23
