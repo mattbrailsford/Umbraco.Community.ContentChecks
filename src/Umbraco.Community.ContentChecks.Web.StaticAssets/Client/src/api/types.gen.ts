@@ -62,12 +62,18 @@ export type CheckSummaryPathStepResponseModel = {
     fallbackLabel: string;
 };
 
+export type CheckSummaryPlaceElementResponseModel = {
+    locator: string;
+    snippet: string;
+};
+
 export type CheckSummaryPlaceResponseModel = {
     propertyAlias: string;
     culture?: null | string;
     tabAlias?: null | string;
     path: Array<CheckSummaryPathStepResponseModel>;
     advice?: null | string;
+    element?: null | CheckSummaryPlaceElementResponseModel;
 };
 
 export type CheckSummaryResponseModel = {
@@ -113,12 +119,24 @@ export type ContentCheckAggregateReportEntry = {
 
 export type ContentCheckCost = 'Free' | 'Metered';
 
+export type ContentCheckCriterionResult = {
+    alias: string;
+    name: string;
+    status: ContentCheckStatus;
+    message: string;
+    instruction?: null | string;
+    fixer?: null | ContentCheckFixer;
+    targets: Array<ContentCheckTarget>;
+};
+
 export type ContentCheckEffectiveCheckProvenance = 'Direct' | 'Composition' | 'Cascading';
 
 export type ContentCheckEvaluationProgress = {
     targetsTotal: number | string;
     targetsCompleted: number | string;
 };
+
+export type ContentCheckFixer = 'Editor' | 'Template' | 'Both';
 
 export type ContentCheckKind = 'Deterministic' | 'Nondeterministic';
 
@@ -150,6 +168,7 @@ export type ContentCheckResult = {
     threshold?: null | number | string;
     notEvaluatedReason?: null | ContentCheckNotEvaluatedReason;
     targets?: null | Array<ContentCheckTarget>;
+    criteria?: null | Array<ContentCheckCriterionResult>;
 };
 
 export type ContentCheckRunStatus = 'Running' | 'Completed';
@@ -160,6 +179,13 @@ export type ContentCheckTarget = {
     propertyAlias?: null | string;
     culture?: null | string;
     segment?: null | string;
+    path?: null | Array<ContentCheckLocationStep>;
+    element?: null | ContentCheckTargetElement;
+};
+
+export type ContentCheckTargetElement = {
+    locator: string;
+    snippet: string;
 };
 
 export type EvaluationItemResponseModel = {
@@ -445,6 +471,10 @@ export type GetEvaluationByRunIdErrors = {
      * The resource is protected and requires an authentication token
      */
     401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
     /**
      * Not Found
      */
