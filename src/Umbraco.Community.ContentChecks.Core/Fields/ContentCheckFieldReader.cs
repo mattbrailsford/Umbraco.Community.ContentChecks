@@ -1,4 +1,5 @@
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
@@ -13,13 +14,56 @@ namespace Umbraco.Community.ContentChecks.Core.Fields;
 internal sealed class ContentCheckFieldReader
 {
     private readonly ContentCheckElementSourceCollection _elementSources;
+    private readonly IContentTypeService _contentTypeService;
+    private readonly ILanguageService _languageService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckFieldReader"/> class.
     /// </summary>
     /// <param name="elementSources">Finds the blocks inside a property's value, per property editor.</param>
-    public ContentCheckFieldReader(ContentCheckElementSourceCollection elementSources)
-        => _elementSources = elementSources;
+    /// <param name="contentTypeService">Loads the element types of nested blocks.</param>
+    /// <param name="languageService">Finds the default language.</param>
+    public ContentCheckFieldReader(
+        ContentCheckElementSourceCollection elementSources,
+        IContentTypeService contentTypeService,
+        ILanguageService languageService)
+    {
+        _elementSources = elementSources;
+        _contentTypeService = contentTypeService;
+        _languageService = languageService;
+    }
+
+    /// <summary>
+    /// Reads the check context's fields, and those of its blocks, with the element types and the default
+    /// language looked up here. The default language is read only when the run has no culture, as it is
+    /// only used then.
+    /// </summary>
+    /// <param name="context">The content and run being checked.</param>
+    /// <returns>The field values.</returns>
+    public async Task<IReadOnlyList<ContentCheckFieldValue>> ReadAsync(ContentCheckContext context)
+        => Read(context, await DefaultCultureForAsync(context.Culture), ContentCheckElementTypeLookup.Create(_contentTypeService));
+
+    /// <summary>
+    /// Reads a snapshot's fields, and those of its blocks when asked, with the element types and the default
+    /// language looked up here.
+    /// </summary>
+    /// <param name="snapshot">The content to read.</param>
+    /// <param name="culture">The culture to read.</param>
+    /// <param name="segment">The segment to read.</param>
+    /// <param name="includeNestedBlocks">Whether to read the fields of nested blocks.</param>
+    /// <returns>The field values.</returns>
+    public async Task<IReadOnlyList<ContentCheckFieldValue>> ReadAsync(
+        IContentCheckSnapshot snapshot, string? culture, string? segment, bool includeNestedBlocks)
+        => Read(
+            snapshot,
+            culture,
+            segment,
+            includeNestedBlocks,
+            await DefaultCultureForAsync(culture),
+            ContentCheckElementTypeLookup.Create(_contentTypeService));
+
+    private async Task<string?> DefaultCultureForAsync(string? culture)
+        => culture is null ? await _languageService.GetDefaultIsoCodeAsync() : null;
 
     /// <summary>
     /// Reads the values a check run sees: the page reads its own properties and every nested block;

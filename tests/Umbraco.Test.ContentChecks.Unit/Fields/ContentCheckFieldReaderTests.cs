@@ -1,6 +1,7 @@
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Fields;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
@@ -26,7 +27,7 @@ public class ContentCheckFieldReaderTests
     }
 
     private static ContentCheckFieldReader CreateReader(params IContentCheckElementSource[] sources)
-        => new(new ContentCheckElementSourceCollection(() => sources));
+        => new(new ContentCheckElementSourceCollection(() => sources), Mock.Of<IContentTypeService>(), Mock.Of<ILanguageService>());
 
     public class HappyPath
     {
@@ -201,6 +202,44 @@ public class ContentCheckFieldReaderTests
             var values = reader.Read(page, null, null, includeNestedBlocks: true, "en-US", TypeWithProperty("answer", ContentVariation.Culture));
 
             Assert.That(values.Where(v => v.Alias == "answer").Select(v => v.Value), Is.EqualTo(new object[] { "english" }));
+        }
+
+        [TestCase(null, "english")]
+        [TestCase("da-DK", "dansk")]
+        public async Task ReadAsyncLooksUpTheDefaultLanguageAndTheElementTypeOnlyWhenTheRunHasNoCulture(string? runCulture, string expected)
+        {
+            var typeKey = Guid.NewGuid();
+            var block = new ContentCheckElementInstance
+            {
+                Key = Guid.NewGuid(),
+                ContentTypeKey = typeKey,
+                ContentTypeAlias = "faqItem",
+                Values =
+                [
+                    new ContentCheckElementPropertyValue { Alias = "answer", Culture = "en-US", Value = "english" },
+                    new ContentCheckElementPropertyValue { Alias = "answer", Culture = "da-DK", Value = "dansk" },
+                ],
+            };
+            var propertyType = new Mock<IPropertyType>();
+            propertyType.SetupGet(p => p.Alias).Returns("answer");
+            propertyType.SetupGet(p => p.Variations).Returns(ContentVariation.Culture);
+            var type = new Mock<IContentType>();
+            type.SetupGet(t => t.CompositionPropertyTypes).Returns([propertyType.Object]);
+            var types = new Mock<IContentTypeService>();
+            types.Setup(t => t.Get(typeKey)).Returns(type.Object);
+            var languages = new Mock<ILanguageService>();
+            languages.Setup(l => l.GetDefaultIsoCodeAsync()).Returns(Task.FromResult("en-US"));
+            var reader = new ContentCheckFieldReader(
+                new ContentCheckElementSourceCollection(() => [new FakeContentCheckElementSource(BlockListEditor, elementInstances: [block])]),
+                types.Object,
+                languages.Object);
+            var page = new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page")
+                .SetValue("rows", "raw")
+                .SetPropertyEditorAlias("rows", BlockListEditor);
+
+            var values = await reader.ReadAsync(new ContentCheckContext { Content = page, Culture = runCulture });
+
+            Assert.That(values.Where(v => v.Alias == "answer").Select(v => v.Value), Is.EqualTo(new object[] { expected }));
         }
     }
 }

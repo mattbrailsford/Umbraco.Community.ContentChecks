@@ -550,9 +550,7 @@ public class ContentCheckPageModelAttributionTests
                 urls.Setup(u => u.GetMediaUrl(_heroMedia, It.IsAny<UrlMode>(), It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<Uri?>()))
                     .Returns(() => contextEntered ? "/media/hero.jpg" : throw new InvalidOperationException("No Umbraco context."));
                 return new ContentCheckAttributionBuilder(
-                    new ContentCheckFieldReader(new ContentCheckElementSourceCollection(() => [])),
-                    Mock.Of<IContentTypeService>(),
-                    languages.Object,
+                    new ContentCheckFieldReader(new ContentCheckElementSourceCollection(() => []), Mock.Of<IContentTypeService>(), languages.Object),
                     urls.Object,
                     contextFactory.Object,
                     logger);

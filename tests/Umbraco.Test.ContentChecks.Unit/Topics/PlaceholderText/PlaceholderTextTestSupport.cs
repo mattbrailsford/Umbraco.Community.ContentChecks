@@ -40,9 +40,8 @@ internal static class PlaceholderTextTestSupport
                 Mock.Of<IHostEnvironment>(h => h.ContentRootPath == Path.GetTempPath()),
                 Mock.Of<ILanguageService>(),
                 NullLogger<ContentCheckPhraseLists>.Instance),
-            new ContentCheckFieldReader(new ContentCheckElementSourceCollection(() => sources)),
-            Mock.Of<IContentTypeService>(),
-            Mock.Of<ILanguageService>(),
+            new ContentCheckFieldReader(
+                new ContentCheckElementSourceCollection(() => sources), Mock.Of<IContentTypeService>(), Mock.Of<ILanguageService>()),
             NullLogger<PlaceholderTextCheck>.Instance);
 
         return await check.EvaluateAsync(

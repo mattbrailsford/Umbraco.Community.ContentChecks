@@ -20,7 +20,6 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.LinkTargets;
 internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTargetItem, LinkTargetsCheckConfig>
 {
     private readonly ContentCheckFieldReader _fieldReader;
-    private readonly IContentTypeService _contentTypeService;
     private readonly ILanguageService _languageService;
     private readonly IContentService _contentService;
     private readonly IMediaService _mediaService;
@@ -32,8 +31,7 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
     /// <param name="criteria">The criteria collection.</param>
     /// <param name="phraseLists">The phrase lists criteria match against.</param>
     /// <param name="fieldReader">Reads the item's field values, and those of its blocks.</param>
-    /// <param name="contentTypeService">Loads the element types of nested blocks.</param>
-    /// <param name="languageService">Finds the default language.</param>
+    /// <param name="languageService">Finds the default language a page is judged in when the run has no culture.</param>
     /// <param name="contentService">Looks up the pages that are linked to.</param>
     /// <param name="mediaService">Looks up the media that is linked to.</param>
     /// <param name="logger">The logger.</param>
@@ -42,7 +40,6 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
         ContentCheckCriterionCollection criteria,
         IContentCheckPhraseLists phraseLists,
         ContentCheckFieldReader fieldReader,
-        IContentTypeService contentTypeService,
         ILanguageService languageService,
         IContentService contentService,
         IMediaService mediaService,
@@ -50,7 +47,6 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
         : base(infrastructure, criteria, phraseLists, logger)
     {
         _fieldReader = fieldReader;
-        _contentTypeService = contentTypeService;
         _languageService = languageService;
         _contentService = contentService;
         _mediaService = mediaService;
@@ -65,10 +61,8 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
         LinkTargetsCheckConfig config,
         CancellationToken cancellationToken)
     {
-        var defaultCulture = context.Culture is null ? await _languageService.GetDefaultIsoCodeAsync() : null;
-
         var found = new List<(ContentCheckFieldValue Field, ContentCheckLinkReference Link)>();
-        foreach (var field in _fieldReader.Read(context, defaultCulture, ContentCheckElementTypeLookup.Create(_contentTypeService)))
+        foreach (var field in await _fieldReader.ReadAsync(context))
         {
             foreach (var link in ContentCheckLinkValueParser.Parse(field.PropertyEditorAlias, field.Value))
             {
@@ -89,7 +83,7 @@ internal sealed class LinkTargetsCheck : PropertyTopicContentCheckBase<LinkTarge
         var media = Lookup(found, ContentCheckLinkKind.Media, keys => _mediaService.GetByIds(keys), m => m.Key);
 
         // With no culture on the run, a page is judged in the default language.
-        var stateCulture = context.Culture ?? defaultCulture;
+        var stateCulture = context.Culture ?? await _languageService.GetDefaultIsoCodeAsync();
         var schedules = ScheduledToPublish(documents.Values.Where(d => d.Trashed is false && !IsPublished(d, stateCulture)), stateCulture);
 
         var items = new List<LinkTargetItem>();

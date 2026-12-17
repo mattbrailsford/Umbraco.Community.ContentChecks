@@ -5,13 +5,19 @@ import type { CheckResultRow } from "../document-checks-results.types.js";
 
 const STATUS_TAGS: Record<
     CheckResultRow["status"],
-    { color: "positive" | "warning" | "danger" | "default"; label: string; look?: "placeholder" }
+    { color: "positive" | "warning" | "danger" | "default"; labelKey: string; look?: "placeholder" }
 > = {
-    Pass: { color: "positive", label: "Pass" },
-    Warn: { color: "warning", label: "Warn" },
-    Fail: { color: "danger", label: "Fail" },
-    NotApplicable: { color: "default", label: "Not applicable" },
-    NotEvaluated: { color: "default", label: "Not checked", look: "placeholder" },
+    Pass: { color: "positive", labelKey: "contentChecksStatus_pass" },
+    Warn: { color: "warning", labelKey: "contentChecksStatus_warn" },
+    Fail: { color: "danger", labelKey: "contentChecksStatus_fail" },
+    NotApplicable: { color: "default", labelKey: "contentChecksStatus_notApplicable" },
+    NotEvaluated: { color: "default", labelKey: "contentChecksStatus_notChecked", look: "placeholder" },
+};
+
+const LEVEL_KEYS: Record<string, string> = {
+    Mandatory: "contentChecksLevels_mandatory",
+    Recommended: "contentChecksLevels_recommended",
+    Optional: "contentChecksLevels_optional",
 };
 
 /** Fail first, then Warn, then what couldn't be checked, then Pass. */
@@ -95,11 +101,11 @@ export class CcChecksDetailsElement extends UmbLitElement {
     }
 
     override render() {
-        if (this._failed)
-            return html`<p class="note">We couldn't load the details. Close and open them to try again.</p>`;
+        if (this._failed) return html`<p class="note">${this.localize.term("contentChecksDetails_loadFailed")}</p>`;
         if (!this._rows) return html`<uui-loader-bar></uui-loader-bar>`;
 
-        if (this._rows.length === 0) return html`<p class="note">No results to show.</p>`;
+        if (this._rows.length === 0)
+            return html`<p class="note">${this.localize.term("contentChecksDetails_noResults")}</p>`;
 
         const sorted = sortRows(this._rows);
         const passed = sorted.filter((row) => row.status === "Pass");
@@ -108,12 +114,22 @@ export class CcChecksDetailsElement extends UmbLitElement {
         return html`
             ${
                 shown.length > 0
-                    ? html`<uui-table class="cc-details" aria-label="Check results">
+                    ? html`<uui-table
+                          class="cc-details"
+                          aria-label=${this.localize.term("contentChecksLabels_checkResults")}>
                           <uui-table-head>
-                              <uui-table-head-cell>Result</uui-table-head-cell>
-                              <uui-table-head-cell class="level-cell">Level</uui-table-head-cell>
-                              <uui-table-head-cell>Check</uui-table-head-cell>
-                              <uui-table-head-cell>Where</uui-table-head-cell>
+                              <uui-table-head-cell
+                                  >${this.localize.term("contentChecksLabels_result")}</uui-table-head-cell
+                              >
+                              <uui-table-head-cell class="level-cell"
+                                  >${this.localize.term("contentChecksLabels_level")}</uui-table-head-cell
+                              >
+                              <uui-table-head-cell
+                                  >${this.localize.term("contentChecksLabels_check")}</uui-table-head-cell
+                              >
+                              <uui-table-head-cell
+                                  >${this.localize.term("contentChecksLabels_where")}</uui-table-head-cell
+                              >
                           </uui-table-head>
                           ${shown.map((row) => this.#renderRow(row))}
                       </uui-table>`
@@ -124,13 +140,16 @@ export class CcChecksDetailsElement extends UmbLitElement {
     }
 
     #renderToggle(count: number) {
-        const noun = count === 1 ? "passed check" : "passed checks";
         return html`<button
             type="button"
             class="toggle"
             aria-expanded=${this._showPassed ? "true" : "false"}
             @click=${() => (this._showPassed = !this._showPassed)}>
-            ${this._showPassed ? `Hide ${noun}` : `Show ${count} ${noun}`}
+            ${
+                this._showPassed
+                    ? this.localize.term("contentChecksDetails_hidePassed", count)
+                    : this.localize.term("contentChecksDetails_showPassed", count)
+            }
         </button>`;
     }
 
@@ -138,8 +157,14 @@ export class CcChecksDetailsElement extends UmbLitElement {
     #renderLevel(level: string) {
         const color = level === "Mandatory" ? "danger" : level === "Recommended" ? "warning" : "default";
         const blue = level === "Optional" ? "blue" : "";
-        return html`<uui-tag class="level ${blue}" color=${color} look="secondary" aria-label=${`Level: ${level}`}
-            >${level}</uui-tag
+        const levelKey = LEVEL_KEYS[level];
+        const levelText = levelKey ? this.localize.term(levelKey) : level;
+        return html`<uui-tag
+            class="level ${blue}"
+            color=${color}
+            look="secondary"
+            aria-label=${this.localize.term("contentChecksDetails_levelOf", levelText)}
+            >${levelText}</uui-tag
         >`;
     }
 
@@ -151,7 +176,9 @@ export class CcChecksDetailsElement extends UmbLitElement {
         return html`
             <uui-table-row>
                 <uui-table-cell
-                    ><uui-tag color=${tag.color} look=${tag.look ?? "primary"}>${tag.label}</uui-tag>
+                    ><uui-tag color=${tag.color} look=${tag.look ?? "primary"}
+                        >${this.localize.term(tag.labelKey)}</uui-tag
+                    >
                     <div class="meta">${row.message}</div>
                     ${(row.snippets ?? []).map((snippet) => html`<div class="meta snippet">${snippet}</div>`)}</uui-table-cell
                 >

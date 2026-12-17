@@ -16,8 +16,6 @@ namespace Umbraco.Community.ContentChecks.Core.Markup;
 internal sealed class ContentCheckAttributionBuilder : IContentCheckAttributionBuilder
 {
     private readonly ContentCheckFieldReader _fieldReader;
-    private readonly IContentTypeService _contentTypeService;
-    private readonly ILanguageService _languageService;
     private readonly IPublishedUrlProvider _urlProvider;
     private readonly IUmbracoContextFactory _umbracoContextFactory;
     private readonly ILogger<ContentCheckAttributionBuilder> _logger;
@@ -26,22 +24,16 @@ internal sealed class ContentCheckAttributionBuilder : IContentCheckAttributionB
     /// Initializes a new instance of the <see cref="ContentCheckAttributionBuilder"/> class.
     /// </summary>
     /// <param name="fieldReader">Reads the item's field values.</param>
-    /// <param name="contentTypeService">Loads the element types of nested blocks.</param>
-    /// <param name="languageService">Finds the default language.</param>
     /// <param name="urlProvider">Resolves media and content keys to URLs.</param>
     /// <param name="umbracoContextFactory">Supplies the Umbraco context URL resolution needs outside a web request.</param>
     /// <param name="logger">The logger.</param>
     public ContentCheckAttributionBuilder(
         ContentCheckFieldReader fieldReader,
-        IContentTypeService contentTypeService,
-        ILanguageService languageService,
         IPublishedUrlProvider urlProvider,
         IUmbracoContextFactory umbracoContextFactory,
         ILogger<ContentCheckAttributionBuilder> logger)
     {
         _fieldReader = fieldReader;
-        _contentTypeService = contentTypeService;
-        _languageService = languageService;
         _urlProvider = urlProvider;
         _umbracoContextFactory = umbracoContextFactory;
         _logger = logger;
@@ -65,9 +57,7 @@ internal sealed class ContentCheckAttributionBuilder : IContentCheckAttributionB
                 culture ?? "(invariant)");
         }
 
-        var defaultCulture = await _languageService.GetDefaultIsoCodeAsync();
-
-        var values = _fieldReader.Read(content, culture, segment, includeNestedBlocks: true, defaultCulture, ContentCheckElementTypeLookup.Create(_contentTypeService));
+        var values = await _fieldReader.ReadAsync(content, culture, segment, includeNestedBlocks: true);
 
         // Runs happen outside a web request (a hosted service), where URL resolution has no context.
         ContentCheckAttributionIndex index;

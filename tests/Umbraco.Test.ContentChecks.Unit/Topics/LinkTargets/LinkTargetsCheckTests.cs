@@ -370,8 +370,8 @@ public class LinkTargetsCheckTests
             new FakeInfrastructure(),
             criteria,
             PhraseLists(),
-            new ContentCheckFieldReader(new ContentCheckElementSourceCollection(() => scenario.Sources)),
-            Mock.Of<IContentTypeService>(),
+            new ContentCheckFieldReader(
+                new ContentCheckElementSourceCollection(() => scenario.Sources), Mock.Of<IContentTypeService>(), languages.Object),
             languages.Object,
             scenario.Contents.Object,
             scenario.Medias.Object,

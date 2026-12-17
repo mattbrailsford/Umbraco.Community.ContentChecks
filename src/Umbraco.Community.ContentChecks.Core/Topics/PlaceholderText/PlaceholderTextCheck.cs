@@ -21,8 +21,6 @@ namespace Umbraco.Community.ContentChecks.Core.Topics.PlaceholderText;
 internal sealed partial class PlaceholderTextCheck : PropertyTopicContentCheckBase<TextItem, PlaceholderTextCheckConfig>
 {
     private readonly ContentCheckFieldReader _fieldReader;
-    private readonly IContentTypeService _contentTypeService;
-    private readonly ILanguageService _languageService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PlaceholderTextCheck"/> class.
@@ -31,22 +29,16 @@ internal sealed partial class PlaceholderTextCheck : PropertyTopicContentCheckBa
     /// <param name="criteria">The criteria collection.</param>
     /// <param name="phraseLists">The phrase lists criteria match against.</param>
     /// <param name="fieldReader">Reads the item's field values, and those of its blocks.</param>
-    /// <param name="contentTypeService">Loads the element types of nested blocks.</param>
-    /// <param name="languageService">Finds the default language.</param>
     /// <param name="logger">The logger.</param>
     public PlaceholderTextCheck(
         IContentCheckInfrastructure infrastructure,
         ContentCheckCriterionCollection criteria,
         IContentCheckPhraseLists phraseLists,
         ContentCheckFieldReader fieldReader,
-        IContentTypeService contentTypeService,
-        ILanguageService languageService,
         ILogger<PlaceholderTextCheck> logger)
         : base(infrastructure, criteria, phraseLists, logger)
     {
         _fieldReader = fieldReader;
-        _contentTypeService = contentTypeService;
-        _languageService = languageService;
     }
 
     /// <inheritdoc />
@@ -58,11 +50,7 @@ internal sealed partial class PlaceholderTextCheck : PropertyTopicContentCheckBa
         PlaceholderTextCheckConfig config,
         CancellationToken cancellationToken)
     {
-        var defaultCulture = context.Culture is null ? await _languageService.GetDefaultIsoCodeAsync() : null;
-        var fields = _fieldReader.Read(
-            context,
-            defaultCulture,
-            ContentCheckElementTypeLookup.Create(_contentTypeService));
+        var fields = await _fieldReader.ReadAsync(context);
 
         var items = new List<TextItem>();
         foreach (var field in fields)

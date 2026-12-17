@@ -17,6 +17,7 @@ import type { CcChecksStatusCardElement } from "./components/checks-status-card.
 import { resolveBlockValues } from "./components/block-label-values.js";
 import { countPlaces } from "./summary-counts.js";
 import { expectNone } from "../test-utils/expect-none.js";
+import { loadTranslations } from "../test-utils/load-translations.js";
 
 const row = (overrides: Partial<CheckSummaryItem> = {}): CheckSummaryItem => ({
     key: "row",
@@ -512,6 +513,8 @@ describe("VIEW-2: merged rows expand to list their places", () => {
 });
 
 describe("VIEW-4: the details table", () => {
+    before(loadTranslations);
+
     const rows: CheckResultRow[] = [
         {
             checkType: "Required property",
@@ -680,6 +683,8 @@ describe("VIEW-4: the details table", () => {
 });
 
 describe("T16e: the details table puts the weight on failures", () => {
+    before(loadTranslations);
+
     const row = (
         status: CheckResultRow["status"],
         level: string,

@@ -1,5 +1,6 @@
 import { expect, fixture, html, waitUntil } from "@open-wc/testing";
 import "./checks-details.element.js";
+import { loadTranslations } from "../../test-utils/load-translations.js";
 import type { CcChecksDetailsElement } from "./checks-details.element.js";
 import { toResultRows } from "../document-checks-results.server.data-source.js";
 import type { ContentCheckAggregateReportEntry, ContentCheckCriterionResult } from "../../api/types.gen.js";
@@ -38,6 +39,8 @@ async function open(entries: ContentCheckAggregateReportEntry[]) {
 
 // S12: Criterion results in the Checks view
 describe("checks-details", () => {
+    before(loadTranslations);
+
     describe("happy path", () => {
         // AC4. Given an Images result with one `Warn` criterion
         describe("given a topic with one warning criterion", () => {

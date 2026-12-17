@@ -103,7 +103,5 @@ public class PlaceholderTextCheckIntegrationTests : UmbracoIntegrationTest
             new ContentCheckCriterionCollection(() => [new NoPlaceholderCriterion()]),
             GetRequiredService<IContentCheckPhraseLists>(),
             GetRequiredService<ContentCheckFieldReader>(),
-            GetRequiredService<IContentTypeService>(),
-            GetRequiredService<ILanguageService>(),
             NullLogger<PlaceholderTextCheck>.Instance);
 }

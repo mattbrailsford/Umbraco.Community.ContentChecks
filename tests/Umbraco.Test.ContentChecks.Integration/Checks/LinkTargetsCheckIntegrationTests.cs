@@ -119,7 +119,6 @@ public class LinkTargetsCheckIntegrationTests : UmbracoIntegrationTest
                 [new TargetExistsCriterion(), new TargetNotTrashedCriterion(), new TargetPublishedCriterion()]),
             GetRequiredService<IContentCheckPhraseLists>(),
             GetRequiredService<ContentCheckFieldReader>(),
-            GetRequiredService<IContentTypeService>(),
             GetRequiredService<ILanguageService>(),
             GetRequiredService<IContentService>(),
             GetRequiredService<IMediaService>(),

@@ -1,8 +1,11 @@
 import { expect, fixture, html, waitUntil } from "@open-wc/testing";
 import "./checks-details.element.js";
+import { loadTranslations } from "../../test-utils/load-translations.js";
 import type { CcChecksDetailsElement } from "./checks-details.element.js";
 
 describe("the details table reading results", () => {
+    before(loadTranslations);
+
     it("asks the source for the culture it was given, and again when the culture changes", async () => {
         const calls: Array<string | undefined> = [];
         const source = {
