@@ -90,3 +90,5 @@
 - **17-12-2026** A block's own field can be reported twice, once on the page (with block path) and once by a policy on the block's element type; kept as R12 reads, summary does not merge them. Human to confirm (feature-build, fix after T19, agent)
 - **17-12-2026** umb-property aliases use '__' for dots, mapped back via the schema; dataset dot support not tested (feature-build, task T21, agent)
 - **17-12-2026** Models with literal flat dotted keys are not read; only nested models load (feature-build, task T21, agent)
+- **17-12-2026** NotApplicable criteria are neither shown nor counted as passed; a topic with no rows falls back to its single topic row (feature-build, task T22, agent)
+- **17-12-2026** Kept existing details column order (Result/Level/Check/Where) rather than the mockup's; rolled-up row Where is a dash (feature-build, task T22, agent)

@@ -104,7 +104,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: smoke test on the demo site's "Configure Images" modal matches `mockups/check-settings.png`, and saving Length minimum 20 stores `criteria.alt-length.min` = 20 in the policy.
   depends-on: T17, T20
 
-- [ ] **T22** - story: S12 (AC4, AC5, AC7). In the redesign's `document-checks/components/checks-details.element.ts`: one row per non-passing criterion result ("Images › Not placeholder text", its place and message), and one rolled-up row per topic, "All N other criteria passed" (or "All N criteria passed"). Non-topic checks keep one row.
+- [x] **T22** - story: S12 (AC4, AC5, AC7). In the redesign's `document-checks/components/checks-details.element.ts`: one row per non-passing criterion result ("Images › Not placeholder text", its place and message), and one rolled-up row per topic, "All N other criteria passed" (or "All N criteria passed"). Non-topic checks keep one row.
   Acceptance: component tests for the three cases green; smoke test on demo Home matches `mockups/show-details.png`.
   depends-on: T19
 
