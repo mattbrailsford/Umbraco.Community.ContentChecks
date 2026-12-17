@@ -145,16 +145,19 @@ export class CcChecksDetailsElement extends UmbLitElement {
 
     #renderRow(row: CheckResultRow) {
         const tag = STATUS_TAGS[row.status];
+        const checkLabel = row.checkName || row.checkType;
+        const name = row.criterionName ? `${checkLabel} › ${row.criterionName}` : checkLabel;
         const typeLine = [row.checkName ? row.checkType : "", row.policyName].filter(Boolean).join(" · ");
         return html`
             <uui-table-row>
                 <uui-table-cell
                     ><uui-tag color=${tag.color} look=${tag.look ?? "primary"}>${tag.label}</uui-tag>
-                    <div class="meta">${row.message}</div></uui-table-cell
+                    <div class="meta">${row.message}</div>
+                    ${(row.snippets ?? []).map((snippet) => html`<div class="meta snippet">${snippet}</div>`)}</uui-table-cell
                 >
                 <uui-table-cell class="level-cell">${this.#renderLevel(row.level)}</uui-table-cell>
                 <uui-table-cell>
-                    <div class="name">${row.checkName || row.checkType}</div>
+                    <div class="name">${name}</div>
                     ${typeLine ? html`<div class="meta">${typeLine}</div>` : nothing}
                 </uui-table-cell>
                 <uui-table-cell>${row.where}</uui-table-cell>
@@ -173,6 +176,10 @@ export class CcChecksDetailsElement extends UmbLitElement {
         }
         .meta {
             margin-top: var(--uui-size-space-1);
+        }
+        .snippet {
+            font-family: monospace;
+            overflow-wrap: anywhere;
         }
         .level {
             font-size: var(--uui-type-small-size);
