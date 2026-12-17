@@ -90,7 +90,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
 
 ## Backoffice
 
-- [ ] **T20** - story: S2 (AC3, AC4). Add the package's `en` localization (manifest + file) if `checks-results-redesign` hasn't, with `ccFieldGroups_criteriaLabel` "Criteria", `ccFieldGroups_altTextQualityLabel` "Alt text quality", `ccFieldGroups_linkTextLabel` "Link text", `ccFieldGroups_titleLabel` "Page title" and `ccFieldGroups_descriptionLabel` "Meta description". There is no localization file today.
+- [x] **T20** - story: S2 (AC3, AC4). Add the package's `en` localization (manifest + file) if `checks-results-redesign` hasn't, with `ccFieldGroups_criteriaLabel` "Criteria", `ccFieldGroups_altTextQualityLabel` "Alt text quality", `ccFieldGroups_linkTextLabel` "Link text", `ccFieldGroups_titleLabel` "Page title" and `ccFieldGroups_descriptionLabel` "Meta description". There is no localization file today.
   Acceptance: the keys resolve in the backoffice (checked in T21).
   depends-on: none. parallel-group: A
 
