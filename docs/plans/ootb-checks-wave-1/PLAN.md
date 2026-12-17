@@ -94,7 +94,7 @@ Parallel groups: **A** (T1, T5, T7, T8, T20, T23) needs nothing. **B** (T10 to T
   Acceptance: the keys resolve in the backoffice (checked in T21).
   depends-on: none. parallel-group: A
 
-- [ ] **T21** - **wire: grouped criteria into the check settings modal.** story: S2 (AC1, AC3, AC4, AC5). Confirm `cc-model-editor` renders the T4 schema as the mockup: General, then "Criteria", then named groups; each criterion toggle with no text beside it. Changes to `core/components/model-editor/model-editor.element.ts`:
+- [x] **T21** - **wire: grouped criteria into the check settings modal.** story: S2 (AC1, AC3, AC4, AC5). Confirm `cc-model-editor` renders the T4 schema as the mockup: General, then "Criteria", then named groups; each criterion toggle with no text beside it. Changes to `core/components/model-editor/model-editor.element.ts`:
   1. Read each field's value by dotted path (`criteria.alt-length.min`) instead of `model[field.key]`; a key with no dots behaves as today.
   2. Build the emitted model as nested objects from the dotted keys, in both `#populatePropertyValues` and `#onChange`.
   3. Replace the shallow `#isModelEqual` with a deep compare, or nested models never match and the form re-initialises on every echo.
