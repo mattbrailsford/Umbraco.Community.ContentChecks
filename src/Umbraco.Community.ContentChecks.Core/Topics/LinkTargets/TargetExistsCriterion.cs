@@ -19,10 +19,10 @@ internal sealed class TargetExistsCriterion : LinkTargetCriterionBase
     protected override LinkTargetState ProblemState => LinkTargetState.Missing;
 
     /// <inheritdoc />
-    protected override string Problem => "no longer exist.";
+    protected override string Describe(object config) => "no longer exist.";
 
     /// <inheritdoc />
-    protected override bool Judges(LinkTargetItem item) => true;
+    protected override IReadOnlyList<LinkTargetItem> Judged(IReadOnlyList<LinkTargetItem> items) => items;
 
     /// <inheritdoc />
     protected override string Instruction(int count)

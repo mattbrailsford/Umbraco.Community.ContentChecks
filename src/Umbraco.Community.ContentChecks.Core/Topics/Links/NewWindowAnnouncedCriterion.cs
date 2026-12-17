@@ -26,7 +26,7 @@ internal sealed partial class NewWindowAnnouncedCriterion : LinkCriterionBase<ob
             && !Hint().IsMatch(i.Title)).ToList();
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "link opens in a new window without saying so.";
+    protected override string Describe(object config) => "link opens in a new window without saying so.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

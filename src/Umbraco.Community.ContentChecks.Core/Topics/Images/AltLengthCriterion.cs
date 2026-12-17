@@ -23,7 +23,7 @@ internal sealed class AltLengthCriterion : ImageCriterionBase<AltLengthCriterion
         => items.Where(i => i.Alt.Length > 0 && (i.Alt.Length < config.Min || i.Alt.Length > config.Max)).ToList();
 
     /// <inheritdoc />
-    protected override string Problem(Settings config)
+    protected override string Describe(Settings config)
         => $"alt text is shorter than {config.Min} or longer than {config.Max} characters.";
 
     /// <inheritdoc />

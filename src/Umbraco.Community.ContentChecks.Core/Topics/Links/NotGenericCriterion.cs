@@ -28,7 +28,7 @@ internal sealed partial class NotGenericCriterion : LinkCriterionBase<object>
     }
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "link text is generic or a bare web address.";
+    protected override string Describe(object config) => "link text is generic or a bare web address.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

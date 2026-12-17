@@ -75,5 +75,5 @@ internal sealed class LinkItem
     public bool IsNewWindow { get; }
 
     private static string Clean(string? value)
-        => ContentCheckAttributionIndex.NormalizeHeading(HtmlEntity.DeEntitize(value ?? string.Empty));
+        => ContentCheckAttributionIndex.NormalizeText(HtmlEntity.DeEntitize(value ?? string.Empty));
 }

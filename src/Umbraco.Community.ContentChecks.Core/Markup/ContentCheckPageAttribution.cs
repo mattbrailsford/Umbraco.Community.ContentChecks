@@ -54,7 +54,7 @@ internal sealed class ContentCheckPageAttribution
 
         Attribute(ContentCheckAttributionKind.Image, model.Images, e => ContentCheckAttributionIndex.NormalizeImage(e.Node.GetAttributeValue("src", string.Empty)));
         Attribute(ContentCheckAttributionKind.Link, model.Links.Concat(model.AnchorsWithoutHref).ToList(), e => ContentCheckAttributionIndex.NormalizeLink(e.Node.GetAttributeValue("href", string.Empty)));
-        Attribute(ContentCheckAttributionKind.Heading, model.Headings, e => ContentCheckAttributionIndex.NormalizeHeading(HtmlEntity.DeEntitize(e.Node.InnerText)));
+        Attribute(ContentCheckAttributionKind.Heading, model.Headings, e => ContentCheckAttributionIndex.NormalizeText(HtmlEntity.DeEntitize(e.Node.InnerText)));
 
         return new ContentCheckPageAttribution(model.ContentArea is not null, result, model.Images.Concat(model.Links).Concat(model.AnchorsWithoutHref).Concat(model.Headings));
 
@@ -172,38 +172,21 @@ internal sealed class ContentCheckPageAttribution
         var results = new List<ContentCheckCriterionResult>();
         if (template.Count > 0)
         {
-            results.Add(Copy(result, result.Status, result.Message, ContentCheckFixer.Template, template));
+            results.Add(result.With(result.Status, result.Message, ContentCheckFixer.Template, template));
         }
 
         if (otherPage is not null)
         {
-            results.Add(Copy(result, otherPage.CapStatus(result.Status), otherPage.AppendNote(result.Message), result.Fixer, otherPageTargets));
+            results.Add(result.With(otherPage.CapStatus(result.Status), otherPage.AppendNote(result.Message), result.Fixer, otherPageTargets));
         }
 
         if (editor.Count > 0 || results.Count == 0)
         {
-            results.Add(Copy(result, result.Status, result.Message, result.Fixer, editor));
+            results.Add(result.With(result.Status, result.Message, result.Fixer, editor));
         }
 
         return results;
     }
-
-    private static ContentCheckCriterionResult Copy(
-        ContentCheckCriterionResult result,
-        ContentCheckStatus status,
-        string message,
-        ContentCheckFixer? fixer,
-        IReadOnlyList<ContentCheckTarget> targets)
-        => new()
-        {
-            Alias = result.Alias,
-            Name = result.Name,
-            Status = status,
-            Message = message,
-            Instruction = result.Instruction,
-            Fixer = fixer,
-            Targets = targets,
-        };
 
     private static ContentCheckElementAttribution FromFields(
         ContentCheckPageElement element,

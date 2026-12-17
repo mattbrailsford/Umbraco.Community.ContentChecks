@@ -21,7 +21,7 @@ internal sealed class LinkedImageAltCriterion : ImageCriterionBase<object>
         => items.Where(i => i.IsOnlyChildOfLink && i.HasAlt && i.Alt.Length == 0).ToList();
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "the only content of a link, with empty alt text.";
+    protected override string Describe(object config) => "the only content of a link, with empty alt text.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

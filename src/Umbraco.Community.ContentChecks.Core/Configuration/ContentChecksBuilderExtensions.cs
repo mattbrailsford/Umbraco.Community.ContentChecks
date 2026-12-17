@@ -94,9 +94,9 @@ public static class ContentChecksBuilderExtensions
         builder.ContentCheckElementSources()
             .Add(() => builder.TypeLoader.GetTypesWithAttribute<IContentCheckElementSource, ContentCheckElementSourceAttribute>(cache: true));
 
-        // Criteria are discovered the same way. TypeLoader discovery of internal classes isn't
-        // proven, so every built-in criterion is also added explicitly with .Add<TCriterion>()
-        // below; the lazy collection builder de-duplicates a type found both ways.
+        // Criteria are discovered the same way. TypeLoader finds internal classes too; every
+        // built-in criterion is also added explicitly with .Add<TCriterion>() below as a safe extra,
+        // and the lazy collection builder de-duplicates a type found both ways.
         builder.ContentCheckCriteria()
             .Add(() => builder.TypeLoader.GetTypesWithAttribute<IContentCheckCriterion, ContentCheckCriterionAttribute>(cache: true));
         AddBuiltInCriteria(builder);

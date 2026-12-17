@@ -47,7 +47,7 @@ internal sealed class ContentCheckAttributionIndex
             AddHeadings(occurrences, field);
         }
 
-        Add(occurrences, ContentCheckAttributionKind.Heading, NormalizeHeading(nodeName), null);
+        Add(occurrences, ContentCheckAttributionKind.Heading, NormalizeText(nodeName), null);
         return new ContentCheckAttributionIndex(occurrences);
     }
 
@@ -72,12 +72,12 @@ internal sealed class ContentCheckAttributionIndex
         => string.IsNullOrWhiteSpace(href) ? string.Empty : HtmlEntity.DeEntitize(href).Trim();
 
     /// <summary>
-    /// Normalises heading text: whitespace and non-breaking spaces collapsed to single spaces, trimmed.
+    /// Normalises text: whitespace and non-breaking spaces collapsed to single spaces, trimmed.
     /// The caller decodes entities first when the text came from markup.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns>The key, or an empty string.</returns>
-    public static string NormalizeHeading(string? text)
+    public static string NormalizeText(string? text)
         => string.IsNullOrEmpty(text)
             ? string.Empty
             : string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -129,7 +129,7 @@ internal sealed class ContentCheckAttributionIndex
         if (field.PropertyEditorAlias == Constants.PropertyEditors.Aliases.TextBox)
         {
             // Not decoded: the page escapes it, so the rendered text decodes back to this.
-            Add(occurrences, ContentCheckAttributionKind.Heading, NormalizeHeading(field.Value as string), field);
+            Add(occurrences, ContentCheckAttributionKind.Heading, NormalizeText(field.Value as string), field);
         }
         else if (field.PropertyEditorAlias == Constants.PropertyEditors.Aliases.RichText
             && ContentCheckLinkValueParser.ReadMarkup(field.Value) is { Length: > 0 } markup)
@@ -138,7 +138,7 @@ internal sealed class ContentCheckAttributionIndex
             document.LoadHtml(markup);
             foreach (var node in document.DocumentNode.Descendants().Where(n => _headingTags.Contains(n.Name, StringComparer.OrdinalIgnoreCase)))
             {
-                Add(occurrences, ContentCheckAttributionKind.Heading, NormalizeHeading(HtmlEntity.DeEntitize(node.InnerText)), field);
+                Add(occurrences, ContentCheckAttributionKind.Heading, NormalizeText(HtmlEntity.DeEntitize(node.InnerText)), field);
             }
         }
     }

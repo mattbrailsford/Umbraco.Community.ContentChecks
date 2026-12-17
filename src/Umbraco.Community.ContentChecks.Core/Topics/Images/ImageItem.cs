@@ -76,11 +76,6 @@ internal sealed class ImageItem
             return false;
         }
 
-        return parent.ChildNodes.Count(n => n.NodeType switch
-        {
-            HtmlNodeType.Comment => false,
-            HtmlNodeType.Text => !string.IsNullOrWhiteSpace(HtmlEntity.DeEntitize(n.InnerText)),
-            _ => true,
-        }) == 1;
+        return parent.VisibleChildren().Count() == 1;
     }
 }

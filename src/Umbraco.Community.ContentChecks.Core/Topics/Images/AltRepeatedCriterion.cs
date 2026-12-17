@@ -32,7 +32,7 @@ internal sealed class AltRepeatedCriterion : ImageCriterionBase<object>
     }
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "alt text is shared with a different image.";
+    protected override string Describe(object config) => "alt text is shared with a different image.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

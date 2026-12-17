@@ -24,7 +24,7 @@ internal sealed class NoFakeHeadingsCriterion : HeadingCriterionBase<NoFakeHeadi
         => items.Where(i => i.IsFake && i.Element.InContentArea).ToList();
 
     /// <inheritdoc />
-    protected override IReadOnlyList<HeadingItem> FindProblems(IReadOnlyList<HeadingItem> judged, Settings config)
+    protected override IReadOnlyList<HeadingItem> FindProblems(IReadOnlyList<HeadingItem> judged, Settings config, ContentCheckCriterionContext context)
         => judged.Where(i => i.Text.Length > 0 && i.Text.Length <= config.Max).ToList();
 
     /// <inheritdoc />

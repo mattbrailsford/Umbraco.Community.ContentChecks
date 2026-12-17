@@ -27,7 +27,7 @@ internal sealed class AltNoPrefixCriterion : ImageCriterionBase<object>
     }
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "alt text starts with a phrase like \"image of\".";
+    protected override string Describe(object config) => "alt text starts with a phrase like \"image of\".";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

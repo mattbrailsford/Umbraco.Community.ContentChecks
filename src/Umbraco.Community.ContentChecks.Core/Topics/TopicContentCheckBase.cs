@@ -104,7 +104,7 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
                 }
                 else
                 {
-                    kept.Add(result.Fixer == fixer ? result : WithFixer(result, fixer));
+                    kept.Add(result.Fixer == fixer ? result : result.With(result.Status, result.Message, fixer, result.Targets));
                 }
             }
         }
@@ -124,20 +124,8 @@ internal abstract class TopicContentCheckBase<TItem, TConfig> : ContentCheckMeta
     }
 
     /// <inheritdoc />
-    protected override ContentCheckConfigSchema? BuildConfigSchema()
+    private protected override ContentCheckConfigSchema? BuildConfigSchema()
         => TopicConfigSchema.Build(SchemaBuilder, typeof(TConfig), Alias, _criteria.GetByTopic(Alias));
-
-    private static ContentCheckCriterionResult WithFixer(ContentCheckCriterionResult result, ContentCheckFixer fixer)
-        => new()
-        {
-            Alias = result.Alias,
-            Name = result.Name,
-            Status = result.Status,
-            Message = result.Message,
-            Instruction = result.Instruction,
-            Fixer = fixer,
-            Targets = result.Targets,
-        };
 
     private static IEnumerable<(string Criterion, string Locator)> DescribeDropped(ContentCheckCriterionResult result)
     {

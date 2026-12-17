@@ -19,7 +19,7 @@ internal sealed class TargetNotTrashedCriterion : LinkTargetCriterionBase
     protected override LinkTargetState ProblemState => LinkTargetState.Trashed;
 
     /// <inheritdoc />
-    protected override string Problem => "are in the recycle bin.";
+    protected override string Describe(object config) => "are in the recycle bin.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

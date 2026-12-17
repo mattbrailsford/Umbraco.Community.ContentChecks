@@ -140,14 +140,7 @@ internal sealed class ContentCheckPageModel
 
     private static bool IsBoldOnly(HtmlNode paragraph)
     {
-        var content = paragraph.ChildNodes
-            .Where(n => n.NodeType switch
-            {
-                HtmlNodeType.Comment => false,
-                HtmlNodeType.Text => !string.IsNullOrWhiteSpace(HtmlEntity.DeEntitize(n.InnerText)),
-                _ => true,
-            })
-            .ToList();
+        var content = paragraph.VisibleChildren().ToList();
 
         return content.Count == 1
             && content[0].NodeType == HtmlNodeType.Element

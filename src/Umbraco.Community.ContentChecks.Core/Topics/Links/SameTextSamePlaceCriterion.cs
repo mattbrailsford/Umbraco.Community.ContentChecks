@@ -31,7 +31,7 @@ internal sealed class SameTextSamePlaceCriterion : LinkCriterionBase<object>
     }
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "link text is shared with a link to a different place.";
+    protected override string Describe(object config) => "link text is shared with a link to a different place.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

@@ -20,7 +20,7 @@ internal sealed class NotEmptyCriterion : HeadingCriterionBase<object>
         => items.Where(i => !i.IsFake).ToList();
 
     /// <inheritdoc />
-    protected override IReadOnlyList<HeadingItem> FindProblems(IReadOnlyList<HeadingItem> judged, object config)
+    protected override IReadOnlyList<HeadingItem> FindProblems(IReadOnlyList<HeadingItem> judged, object config, ContentCheckCriterionContext context)
         => judged.Where(i => i.Text.Length == 0 && !i.HasImage).ToList();
 
     /// <inheritdoc />

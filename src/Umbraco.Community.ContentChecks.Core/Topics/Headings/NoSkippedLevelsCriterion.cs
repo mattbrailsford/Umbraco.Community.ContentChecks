@@ -23,7 +23,7 @@ internal sealed class NoSkippedLevelsCriterion : HeadingCriterionBase<object>
         => items.Where(i => !i.IsFake && i.Element.InContentArea).ToList();
 
     /// <inheritdoc />
-    protected override IReadOnlyList<HeadingItem> FindProblems(IReadOnlyList<HeadingItem> judged, object config)
+    protected override IReadOnlyList<HeadingItem> FindProblems(IReadOnlyList<HeadingItem> judged, object config, ContentCheckCriterionContext context)
     {
         var found = new List<HeadingItem>();
         for (var i = 1; i < judged.Count; i++)

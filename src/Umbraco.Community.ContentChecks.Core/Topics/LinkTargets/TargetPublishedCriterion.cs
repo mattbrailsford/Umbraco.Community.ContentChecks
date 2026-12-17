@@ -20,12 +20,14 @@ internal sealed class TargetPublishedCriterion : LinkTargetCriterionBase
     protected override LinkTargetState ProblemState => LinkTargetState.Unpublished;
 
     /// <inheritdoc />
-    protected override string Problem => "are pages that are not published.";
+    protected override string Describe(object config) => "are pages that are not published.";
 
     /// <inheritdoc />
     /// <remarks>Media has no published state, and a missing or trashed page is another criterion's finding.</remarks>
-    protected override bool Judges(LinkTargetItem item)
-        => item.Kind == ContentCheckLinkKind.Document && item.State is LinkTargetState.Fine or LinkTargetState.Unpublished;
+    protected override IReadOnlyList<LinkTargetItem> Judged(IReadOnlyList<LinkTargetItem> items)
+        => items
+            .Where(i => i.Kind == ContentCheckLinkKind.Document && i.State is LinkTargetState.Fine or LinkTargetState.Unpublished)
+            .ToList();
 
     /// <inheritdoc />
     protected override string Instruction(int count)

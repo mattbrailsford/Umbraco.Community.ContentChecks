@@ -22,7 +22,7 @@ internal sealed class HasTextCriterion : LinkCriterionBase<object>
         => judged.Where(i => i.Text.Length == 0 && i.Title.Length == 0).ToList();
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "no text, label, title or image alt text.";
+    protected override string Describe(object config) => "no text, label, title or image alt text.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

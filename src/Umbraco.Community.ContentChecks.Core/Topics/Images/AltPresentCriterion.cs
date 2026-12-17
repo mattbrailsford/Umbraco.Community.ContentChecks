@@ -21,7 +21,7 @@ internal sealed class AltPresentCriterion : ImageCriterionBase<object>
         => items.Where(i => !i.HasAlt && !i.IsPresentational).ToList();
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "no alt attribute and not marked as presentational.";
+    protected override string Describe(object config) => "no alt attribute and not marked as presentational.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

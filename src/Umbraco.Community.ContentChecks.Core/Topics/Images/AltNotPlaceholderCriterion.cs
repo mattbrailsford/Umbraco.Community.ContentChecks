@@ -28,7 +28,7 @@ internal sealed partial class AltNotPlaceholderCriterion : ImageCriterionBase<ob
     }
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "alt text is a placeholder or a camera name.";
+    protected override string Describe(object config) => "alt text is a placeholder or a camera name.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

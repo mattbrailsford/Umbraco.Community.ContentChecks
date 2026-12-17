@@ -23,7 +23,7 @@ internal sealed class NotTooLongCriterion : LinkCriterionBase<NotTooLongCriterio
         => judged.Where(i => i.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > config.MaxWords).ToList();
 
     /// <inheritdoc />
-    protected override string Problem(Settings config) => $"link text is longer than {config.MaxWords} words.";
+    protected override string Describe(Settings config) => $"link text is longer than {config.MaxWords} words.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

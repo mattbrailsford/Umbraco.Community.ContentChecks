@@ -31,7 +31,7 @@ internal sealed class DocumentTypeNamedCriterion : LinkCriterionBase<object>
             && !names.Any(n => i.Text.Contains(n, StringComparison.OrdinalIgnoreCase))).ToList();
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "link to a document whose text doesn't name the file type.";
+    protected override string Describe(object config) => "link to a document whose text doesn't name the file type.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

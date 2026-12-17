@@ -27,7 +27,7 @@ internal sealed class CrawlableCriterion : LinkCriterionBase<object>
             || i.Href.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase)).ToList();
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "link has no real address to follow.";
+    protected override string Describe(object config) => "link has no real address to follow.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

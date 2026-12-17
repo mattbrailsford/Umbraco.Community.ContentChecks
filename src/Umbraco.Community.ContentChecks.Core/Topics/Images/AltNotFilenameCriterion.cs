@@ -24,7 +24,7 @@ internal sealed partial class AltNotFilenameCriterion : ImageCriterionBase<objec
             && (string.Equals(i.Alt, i.FileName, StringComparison.OrdinalIgnoreCase) || ImageExtension().IsMatch(i.Alt))).ToList();
 
     /// <inheritdoc />
-    protected override string Problem(object config) => "alt text is a file name.";
+    protected override string Describe(object config) => "alt text is a file name.";
 
     /// <inheritdoc />
     protected override string Instruction(int count)

@@ -40,4 +40,28 @@ public sealed class ContentCheckCriterionResult
     /// Where the problems are. Empty when the criterion passed or applies to the whole item.
     /// </summary>
     public IReadOnlyList<ContentCheckTarget> Targets { get; init; } = [];
+
+    /// <summary>
+    /// Copies the result with a different status, message, fixer and targets.
+    /// </summary>
+    /// <param name="status">The new status.</param>
+    /// <param name="message">The new technical message.</param>
+    /// <param name="fixer">The new fixer.</param>
+    /// <param name="targets">The new targets.</param>
+    /// <returns>The copy; alias, name and instruction carry over.</returns>
+    internal ContentCheckCriterionResult With(
+        ContentCheckStatus status,
+        string message,
+        ContentCheckFixer? fixer,
+        IReadOnlyList<ContentCheckTarget> targets)
+        => new()
+        {
+            Alias = Alias,
+            Name = Name,
+            Status = status,
+            Message = message,
+            Instruction = Instruction,
+            Fixer = fixer,
+            Targets = targets,
+        };
 }

@@ -69,7 +69,7 @@ public abstract class ContentCheckMetadataBase<TConfig> : IContentCheck
     /// type doesn't declare.
     /// </summary>
     /// <returns>The schema.</returns>
-    protected virtual ContentCheckConfigSchema? BuildConfigSchema()
+    private protected virtual ContentCheckConfigSchema? BuildConfigSchema()
         => ConfigType is not null ? SchemaBuilder.BuildForType(ConfigType, Alias) : null;
 
     /// <inheritdoc />
