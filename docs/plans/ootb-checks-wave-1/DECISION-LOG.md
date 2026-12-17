@@ -101,3 +101,4 @@
 - **17-12-2026** A duplicate key in link JSON yields no links at all (parser returns empty); the spec now pins that instead of "does not throw" (follow-ups A, agent)
 - **17-12-2026** Follow-ups B: advice is not added to the summary place identity; no doc mentions it, so the intent is unclear (follow-ups B, agent)
 - **17-12-2026** Follow-ups B: image src normalisation keeps case; only alt-repeated compares case-insensitively (attribution keys stay ordinal) (follow-ups B, agent)
+- **17-12-2026** Follow-ups C: LinkTargetsCheck keeps its own ILanguageService for its default-culture state check rather than getting a tuple from the reader (follow-ups C, agent)
