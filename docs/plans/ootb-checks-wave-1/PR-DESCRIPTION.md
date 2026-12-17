@@ -175,7 +175,7 @@ Umbraco.Community.ContentChecks.Core/
   Criteria/        + criterion contract, attribute, base classes, discovery collection
   Topics/          + TopicContentCheckBase, Property and Markup bases, config schema
     Images/ Headings/ Links/ LinkTargets/ PlaceholderText/ SearchAppearance/
-                   + 6 topic checks, 31 criteria
+                   + 6 topic checks, 32 criteria
   Markup/          + page model, attribution (field vs other page vs template)
   Fields/          + field reader, link value parser, element type lookup
   PhraseLists/     + embedded en/da lists, optional site file
