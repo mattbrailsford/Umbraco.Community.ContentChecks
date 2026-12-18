@@ -7,6 +7,8 @@ using Umbraco.AI.Core.Models;
 using Umbraco.AI.Core.Profiles;
 using Umbraco.Cms.Core;
 using Umbraco.Community.ContentChecks.AI.Suggestions;
+using Umbraco.Community.ContentChecks.Core.Checks;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Suggestions;
 
@@ -14,12 +16,11 @@ namespace Umbraco.Community.ContentChecks.Tests.Unit.Suggestions;
 /// <c>AIContentCheckSuggestionWriter</c> and <c>SuggestionPromptBuilder</c>, built with their real
 /// collaborators and Moq for Umbraco.AI's <c>IAIChatService</c>, <c>IAIProfileService</c> and
 /// <c>IAIPropertyValueDispatcher</c>. T8 specs (AC1, AC2, AC9, AC10) run against <c>SuggestionProfileResolver</c>, which the writer uses for
-/// <c>IsAvailableAsync</c> and the chat call's profile; the rest are pending until T9 to T11.
+/// <c>IsAvailableAsync</c> and the chat call's profile; the prompt specs (AC6 and the prompt rules) run against <c>SuggestionPromptBuilder</c>; the rest are pending until T10 and T11.
 /// </summary>
 /// <remarks>
 /// The writer is the entry point here: the integration test project doesn't reference the AI
-/// project, and T12 checks the DI wiring on the demo site. The writer, the prompt builder and
-/// <c>SuggestionReply</c> don't exist yet, so each of their specs keeps its act and assert as a
+/// project, and T12 checks the DI wiring on the demo site. The writer doesn't exist yet, so each of their specs keeps its act and assert as a
 /// comment and fails as pending.
 /// </remarks>
 public class WritingAValueWithAITests
@@ -177,20 +178,157 @@ public class WritingAValueWithAITests
     [TestFixture]
     public class GivenOtherTextFieldsHolding20000Characters
     {
+        private SuggestionPrompt _prompt = null!;
+
         [SetUp]
         public void SetUp()
         {
-            // T9: a ContentCheckSuggestionWriteRequest whose page context holds 20,000 characters of
-            // other text fields.
+            var others = Enumerable.Range(0, 20)
+                .Select(i => new KeyValuePair<string, string>($"Field {i}", new string('x', 1000)))
+                .ToList();
+            _prompt = new SuggestionPromptBuilder().Build(SuggestionPrompts.Request(otherFields: others));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ThePageTextInThePromptIsAtMost4000Characters()
+            => Assert.That(SuggestionPrompts.PageTextOf(_prompt.UserMessage).Length, Is.LessThanOrEqualTo(4000));
+
+        [Test]
+        public void ThePageTextIsNotEmpty()
+            => Assert.That(SuggestionPrompts.PageTextOf(_prompt.UserMessage).Length, Is.GreaterThan(3000));
+    }
+
+    // Rich Text siblings arrive as JSON
+    [TestFixture]
+    public class GivenARichTextSiblingField
+    {
+        private SuggestionPrompt _prompt = null!;
+
+        [SetUp]
+        public void SetUp()
         {
-            // var prompt = new SuggestionPromptBuilder().Build(request);
-            // Assert.That(PageTextOf(prompt.UserMessage).Length, Is.LessThanOrEqualTo(4000));
-            Assert.Fail("Pending: the prompt carries at most 4,000 characters of page text");
+            var others = new List<KeyValuePair<string, string>>
+            {
+                new("Intro", "{\"markup\":\"<p>Hello <strong>world</strong></p>\",\"blocks\":{}}"),
+            };
+            _prompt = new SuggestionPromptBuilder().Build(SuggestionPrompts.Request(otherFields: others));
+        }
+
+        [Test]
+        public void ThePromptHoldsItsTextWithoutMarkupOrJson()
+            => Assert.That(SuggestionPrompts.PageTextOf(_prompt.UserMessage), Is.EqualTo("- Intro: Hello world"));
+    }
+
+    // SF4 prompt: problems
+    [TestFixture]
+    public class GivenTwoProblems
+    {
+        private SuggestionPrompt _prompt = null!;
+
+        [SetUp]
+        public void SetUp()
+            => _prompt = new SuggestionPromptBuilder().Build(SuggestionPrompts.Request());
+
+        [Test]
+        public void TheUserMessageListsThemInOrder()
+            => Assert.That(
+                _prompt.UserMessage.IndexOf("Too long", StringComparison.Ordinal),
+                Is.LessThan(_prompt.UserMessage.IndexOf("No call to action", StringComparison.Ordinal)).And.GreaterThanOrEqualTo(0));
+
+        [Test]
+        public void TheSystemMessageAsksToFixThemInOrder()
+            => Assert.That(_prompt.SystemMessage, Does.Contain("in the order they are listed"));
+
+        [Test]
+        public void TheUserMessageCarriesThePageName()
+            => Assert.That(_prompt.UserMessage, Does.Contain("Page: Home"));
+
+        [Test]
+        public void TheUserMessageCarriesTheFieldName()
+            => Assert.That(_prompt.UserMessage, Does.Contain("Field: Meta description"));
+
+        [Test]
+        public void TheUserMessageCarriesTheCurrentValue()
+            => Assert.That(_prompt.UserMessage, Does.Contain("Old value"));
+
+        [Test]
+        public void TheUserMessageCarriesTheCharacterLimit()
+            => Assert.That(_prompt.UserMessage, Does.Contain("At most 160 characters"));
+
+        [Test]
+        public void TheSystemMessageScopesTheReplyToTheValueField()
+            => Assert.That(_prompt.SystemMessage, Does.Not.Contain("Reply with the new value only"));
+    }
+
+    // A plain text sibling keeps its angle brackets
+    [TestFixture]
+    public class GivenAPlainTextSiblingFieldWithAngleBrackets
+    {
+        [Test]
+        public void ThePromptKeepsTheBrackets()
+        {
+            var others = new List<KeyValuePair<string, string>> { new("Note", "Use <brand> here") };
+            var prompt = new SuggestionPromptBuilder().Build(SuggestionPrompts.Request(otherFields: others));
+            Assert.That(SuggestionPrompts.PageTextOf(prompt.UserMessage), Is.EqualTo("- Note: Use <brand> here"));
+        }
+    }
+
+    // SF4 prompt: earlier values
+    [TestFixture]
+    public class GivenAnEarlierSuggestion
+    {
+        private SuggestionPrompt _prompt = null!;
+
+        [SetUp]
+        public void SetUp()
+            => _prompt = new SuggestionPromptBuilder().Build(SuggestionPrompts.Request(earlier: ["The earlier try"]));
+
+        [Test]
+        public void TheUserMessageHoldsItAsOneNotToRepeat()
+            => Assert.That(_prompt.UserMessage, Does.Contain("Do not repeat them:").And.Contain("- The earlier try"));
+
+        [Test]
+        public void TheSystemMessageSaysNotToRepeatEarlierValues()
+            => Assert.That(_prompt.SystemMessage, Does.Contain("Do not repeat any of the earlier values"));
+    }
+
+    // SF4 prompt: no earlier values
+    [TestFixture]
+    public class GivenNoEarlierSuggestion
+    {
+        [Test]
+        public void TheUserMessageHasNoEarlierValuesSection()
+            => Assert.That(new SuggestionPromptBuilder().Build(SuggestionPrompts.Request()).UserMessage, Does.Not.Contain("Earlier values"));
+    }
+
+    // SF4 prompt: the no-invent rule and rich text
+    [TestFixture]
+    public class GivenAnyPrompt
+    {
+        private SuggestionPrompt _prompt = null!;
+
+        [SetUp]
+        public void SetUp()
+            => _prompt = new SuggestionPromptBuilder().Build(SuggestionPrompts.Request());
+
+        [Test]
+        public void TheSystemMessageForbidsInventingNamesNumbersDatesPricesAndQuotes()
+            => Assert.That(_prompt.SystemMessage, Does.Contain("Never invent names, numbers, dates, prices or quotes").And.Contain("\"declined\" to true").And.Contain("what is missing"));
+
+        [Test]
+        public void TheSystemMessageAsksToKeepLinksImagesAndBlocksInRichText()
+            => Assert.That(_prompt.SystemMessage, Does.Contain("Keep the existing links, images and blocks"));
+    }
+
+    // SF4 prompt: rich text current value
+    [TestFixture]
+    public class GivenARichTextField
+    {
+        [Test]
+        public void TheCurrentValueIsItsMarkup()
+        {
+            var request = SuggestionPrompts.Request(editorAlias: "Umbraco.RichText", value: "{\"markup\":\"<p>Hi <a href=\\\"/x\\\">there</a></p>\",\"blocks\":{}}");
+            Assert.That(new SuggestionPromptBuilder().Build(request).UserMessage, Does.Contain("<p>Hi <a href=\"/x\">there</a></p>"));
         }
     }
 
