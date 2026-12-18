@@ -16,7 +16,7 @@ public class ContentCheckPolicyServiceTests
         repository.Setup(r => r.PolicyExistsInFolderAsync(folderKey, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         repository.Setup(r => r.FolderExistsInFolderAsync(folderKey, It.IsAny<CancellationToken>())).ReturnsAsync(false);
 
-        var service = new ContentCheckPolicyService(repository.Object, Mock.Of<IEventAggregator>());
+        var service = new ContentCheckPolicyService(repository.Object, Mock.Of<IEventAggregator>(), PolicyValidatorFactory.Empty());
 
         Assert.That(async () => await service.DeleteFolderAsync(folderKey), Throws.InvalidOperationException);
         repository.Verify(r => r.DeleteFolderAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -30,7 +30,7 @@ public class ContentCheckPolicyServiceTests
         repository.Setup(r => r.PolicyExistsInFolderAsync(folderKey, It.IsAny<CancellationToken>())).ReturnsAsync(false);
         repository.Setup(r => r.FolderExistsInFolderAsync(folderKey, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        var service = new ContentCheckPolicyService(repository.Object, Mock.Of<IEventAggregator>());
+        var service = new ContentCheckPolicyService(repository.Object, Mock.Of<IEventAggregator>(), PolicyValidatorFactory.Empty());
 
         Assert.That(async () => await service.DeleteFolderAsync(folderKey), Throws.InvalidOperationException);
         repository.Verify(r => r.DeleteFolderAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -45,7 +45,7 @@ public class ContentCheckPolicyServiceTests
         repository.Setup(r => r.FolderExistsInFolderAsync(folderKey, It.IsAny<CancellationToken>())).ReturnsAsync(false);
         repository.Setup(r => r.DeleteFolderAsync(folderKey, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        var service = new ContentCheckPolicyService(repository.Object, Mock.Of<IEventAggregator>());
+        var service = new ContentCheckPolicyService(repository.Object, Mock.Of<IEventAggregator>(), PolicyValidatorFactory.Empty());
 
         var deleted = await service.DeleteFolderAsync(folderKey);
 

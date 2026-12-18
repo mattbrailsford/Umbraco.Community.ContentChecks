@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Umbraco.Community.ContentChecks.Core.Config;
 
@@ -39,17 +40,21 @@ internal sealed class ContentCheckConfigResolver : IContentCheckConfigResolver
         return deserialized;
     }
 
-    private static void ValidateModel(object model, ContentCheckConfigSchema? schema)
+    /// <summary>
+    /// Runs each field's validation rules against the matching property of <paramref name="model"/>.
+    /// Fields without a <see cref="ContentCheckField.PropertyName"/> are skipped. Shared by the
+    /// run-time check (<see cref="ResolveModel(Type, object?, ContentCheckConfigSchema?)"/>) and
+    /// the save-time check, so the rules live in one place.
+    /// </summary>
+    /// <param name="model">The deserialized config.</param>
+    /// <param name="fields">The fields whose rules to run.</param>
+    /// <returns>One entry per failed rule; empty when the model is valid.</returns>
+    internal static IReadOnlyList<ContentCheckFieldError> CollectErrors(object model, IEnumerable<ContentCheckField> fields)
     {
-        if (schema is null)
-        {
-            return;
-        }
-
         var modelType = model.GetType();
-        var validationErrors = new List<string>();
+        var errors = new List<ContentCheckFieldError>();
 
-        foreach (var field in schema.Fields)
+        foreach (var field in fields)
         {
             if (string.IsNullOrEmpty(field.PropertyName))
             {
@@ -63,27 +68,59 @@ internal sealed class ContentCheckConfigResolver : IContentCheckConfigResolver
             }
 
             var value = property.GetValue(model);
+            var label = DisplayLabel(field);
 
             foreach (var validationRule in field.ValidationRules)
             {
                 var validationContext = new ValidationContext(model)
                 {
                     MemberName = field.PropertyName,
-                    DisplayName = field.Label,
+                    DisplayName = label,
                 };
 
                 var validationResult = validationRule.GetValidationResult(value, validationContext);
                 if (validationResult != ValidationResult.Success)
                 {
-                    validationErrors.Add(validationResult?.ErrorMessage ?? $"Validation failed for {field.Label}");
+                    errors.Add(new ContentCheckFieldError(
+                        field.Key,
+                        label,
+                        validationResult?.ErrorMessage ?? $"Validation failed for {label}"));
                 }
             }
         }
 
-        if (validationErrors.Count > 0)
+        return errors;
+    }
+
+    /// <summary>
+    /// The label to show in a server-side message. A field with no explicit label carries a
+    /// localization key (<c>#...</c>) only the backoffice can resolve, so its property name is
+    /// split into words instead.
+    /// </summary>
+    private static string DisplayLabel(ContentCheckField field)
+    {
+        if (!field.Label.StartsWith('#'))
+        {
+            return field.Label;
+        }
+
+        var name = string.IsNullOrEmpty(field.PropertyName) ? field.Key : field.PropertyName;
+        var spaced = Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", " ");
+        return spaced.Length == 0 ? spaced : char.ToUpperInvariant(spaced[0]) + spaced[1..].ToLowerInvariant();
+    }
+
+    private static void ValidateModel(object model, ContentCheckConfigSchema? schema)
+    {
+        if (schema is null)
+        {
+            return;
+        }
+
+        var errors = CollectErrors(model, schema.Fields);
+        if (errors.Count > 0)
         {
             throw new InvalidOperationException(
-                $"Validation failed for config '{schema.Type.Name}':\n{string.Join('\n', validationErrors)}");
+                $"Validation failed for config '{schema.Type.Name}':\n{string.Join('\n', errors.Select(e => e.Message))}");
         }
     }
 }

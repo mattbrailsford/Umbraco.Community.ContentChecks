@@ -43,12 +43,12 @@ internal sealed class ContentCheckConfigSchemaBuilder : IContentCheckConfigSchem
     /// <returns>The criterion's fields, in display order.</returns>
     internal static IReadOnlyList<ContentCheckField> BuildCriterionFields(IContentCheckCriterion criterion, string group, ref int sortOrder)
     {
-        var prefix = $"criteria.{criterion.Alias}.";
+        var prefix = ContentCheckCriterionBlock.KeyPrefix(criterion.Alias);
         var fields = new List<ContentCheckField>
         {
             new()
             {
-                Key = prefix + "enabled",
+                Key = prefix + ContentCheckCriterionBlock.EnabledKey,
                 Label = criterion.Name,
                 Description = criterion.Description,
                 PropertyType = typeof(bool),
@@ -71,7 +71,7 @@ internal sealed class ContentCheckConfigSchemaBuilder : IContentCheckConfigSchem
             field.Group = group;
 
             // A criterion's settings only matter while the criterion is on.
-            field.VisibleWhen = new ContentCheckFieldCondition { Key = prefix + "enabled", Values = [true] };
+            field.VisibleWhen = new ContentCheckFieldCondition { Key = prefix + ContentCheckCriterionBlock.EnabledKey, Values = [true] };
             fields.Add(field);
         }
 

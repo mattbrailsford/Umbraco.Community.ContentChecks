@@ -102,6 +102,7 @@ public static class ContentChecksBuilderExtensions
         AddBuiltInCriteria(builder);
 
         builder.Services.AddSingleton<IContentCheckPolicyRepository, InMemoryContentCheckPolicyRepository>();
+        builder.Services.AddSingleton<ContentCheckPolicyValidator>();
         builder.Services.AddSingleton<IContentCheckPolicyService, ContentCheckPolicyService>();
 
         builder.Services.AddSingleton<IGuardRepository, InMemoryGuardRepository>();

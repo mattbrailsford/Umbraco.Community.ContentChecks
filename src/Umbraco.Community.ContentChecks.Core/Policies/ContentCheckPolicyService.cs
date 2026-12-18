@@ -11,16 +11,19 @@ internal sealed class ContentCheckPolicyService : IContentCheckPolicyService
 {
     private readonly IContentCheckPolicyRepository _repository;
     private readonly IEventAggregator _eventAggregator;
+    private readonly ContentCheckPolicyValidator _validator;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckPolicyService"/> class.
     /// </summary>
     /// <param name="repository">The policy/folder repository.</param>
     /// <param name="eventAggregator">Publishes the CRUD notifications.</param>
-    public ContentCheckPolicyService(IContentCheckPolicyRepository repository, IEventAggregator eventAggregator)
+    /// <param name="validator">Checks the policy's check configs before a save.</param>
+    public ContentCheckPolicyService(IContentCheckPolicyRepository repository, IEventAggregator eventAggregator, ContentCheckPolicyValidator validator)
     {
         _repository = repository;
         _eventAggregator = eventAggregator;
+        _validator = validator;
     }
 
     /// <inheritdoc />
@@ -42,6 +45,12 @@ internal sealed class ContentCheckPolicyService : IContentCheckPolicyService
     /// <inheritdoc />
     public async Task<ContentCheckPolicy> SavePolicyAsync(ContentCheckPolicy policy, CancellationToken cancellationToken = default)
     {
+        var validationErrors = _validator.Validate(policy);
+        if (validationErrors.Count > 0)
+        {
+            throw new ContentCheckPolicyValidationException(validationErrors);
+        }
+
         var existingByAlias = await _repository.GetByAliasAsync(policy.Alias, cancellationToken);
         if (existingByAlias is not null && existingByAlias.Key != policy.Key)
         {

@@ -46,6 +46,7 @@ public interface IContentCheckPolicyService
     /// <param name="policy">The policy to save.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The saved policy.</returns>
+    /// <exception cref="ContentCheckPolicyValidationException">A check's config or an enabled criterion's settings break a field rule; nothing is stored.</exception>
     /// <exception cref="InvalidOperationException">Another policy already uses this alias.</exception>
     Task<ContentCheckPolicy> SavePolicyAsync(ContentCheckPolicy policy, CancellationToken cancellationToken = default);
 

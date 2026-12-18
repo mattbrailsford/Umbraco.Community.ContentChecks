@@ -25,4 +25,11 @@ public abstract class PoliciesControllerBase : ContentChecksManagementController
     /// <param name="detail">The detail message describing the conflict.</param>
     /// <returns>A 400 Bad Request result.</returns>
     protected IActionResult AliasInUse(string detail) => BadRequest(CreateProblemDetails("Alias already in use", detail));
+
+    /// <summary>
+    /// Returns a 400 Bad Request response for check settings that break a field rule.
+    /// </summary>
+    /// <param name="detail">One line per problem, each naming the check and field.</param>
+    /// <returns>A 400 Bad Request result.</returns>
+    protected IActionResult InvalidCheckSettings(string detail) => BadRequest(CreateProblemDetails("Invalid check settings", detail));
 }

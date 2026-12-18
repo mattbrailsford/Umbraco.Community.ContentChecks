@@ -8,9 +8,6 @@ namespace Umbraco.Community.ContentChecks.Core.Config;
 /// </summary>
 internal static class ContentCheckConfigResolverCriteriaExtensions
 {
-    private const string CriteriaKey = "criteria";
-    private const string EnabledKey = "enabled";
-
     /// <summary>
     /// Binds the <c>criteria.&lt;alias&gt;</c> block to the criterion's typed settings. A missing block,
     /// a missing field, or no config at all takes the criterion's defaults.
@@ -24,17 +21,8 @@ internal static class ContentCheckConfigResolverCriteriaExtensions
         IContentCheckCriterion criterion,
         JsonElement? config)
     {
-        if (config is { ValueKind: JsonValueKind.Object } root
-            && root.TryGetProperty(CriteriaKey, out var criteria)
-            && criteria.ValueKind == JsonValueKind.Object
-            && criteria.TryGetProperty(criterion.Alias, out var block)
-            && block.ValueKind == JsonValueKind.Object)
+        if (ContentCheckCriterionBlock.TryGet(config, criterion, out var block, out var enabled))
         {
-            var enabled = block.TryGetProperty(EnabledKey, out var flag)
-                && flag.ValueKind is JsonValueKind.True or JsonValueKind.False
-                    ? flag.GetBoolean()
-                    : criterion.DefaultOn;
-
             var settings = resolver.ResolveModel(criterion.ConfigType, block)
                 ?? Activator.CreateInstance(criterion.ConfigType)!;
             return (enabled, settings);
