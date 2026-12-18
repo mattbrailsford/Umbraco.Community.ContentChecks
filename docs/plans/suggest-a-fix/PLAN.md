@@ -36,7 +36,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   green.
   depends-on: none. parallel-group: A
 
-- [ ] **T4** - story: SF3. Add the internal seam and models in `Core/Suggestions/`:
+- [x] **T4** - story: SF3. Add the internal seam and models in `Core/Suggestions/`:
   `IContentCheckSuggestionWriter` (`IsAvailableAsync`, `WriteAsync`, `PlaceAsync`),
   `ContentCheckSuggestionWriteRequest` (field, value now, problems in order, limits, page
   context, earlier suggestions), `ContentCheckSuggestionWriteResult` (value, or declined with a

@@ -41,3 +41,5 @@
 - **18-12-2026** Locator takes culture/segment and narrows by property variance; path steps reuse ContentCheckLocationStep (Index ignored) (feature-build, task 3, agent)
 - **18-12-2026** Blocks embedded inside Rich Text are not walked (no element source exists), so a field there gives NotFound (feature-build, task 3, agent)
 - **18-12-2026** Top-level data type key read via IContentTypeService because page.Properties type had empty DataTypeKey in tests (feature-build, task 3, agent)
+- **18-12-2026** Writer failure category rides on ContentCheckSuggestionOutcome.FailureCategory of a failed Attempt, instead of a separate result type (feature-build, task 4, agent)
+- **18-12-2026** Write result factory is Decline(reason) because Declined is the property the pending spec reads (feature-build, task 4, agent)
