@@ -1,83 +1,105 @@
 // SF6 — Know which places can be suggested
+using Moq;
 using NUnit.Framework;
+using Umbraco.Community.ContentChecks.Core.Checks;
+using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
+using Umbraco.Community.ContentChecks.Tests.Unit.Checks;
+using Umbraco.Community.ContentChecks.Web.Summary;
+using static Umbraco.Community.ContentChecks.Tests.Unit.Summary.SummaryTestData;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Summary;
 
 /// <summary>
 /// <c>CanSuggest</c> and <c>Segment</c> on each <c>CheckSummaryPlace</c>, set by the real
-/// <c>ContentCheckSummaryBuilder</c> through <see cref="SummaryScenario"/>. Pending until T15.
+/// <c>ContentCheckSummaryBuilder</c> through <see cref="SummaryScenario"/>.
 /// </summary>
-/// <remarks>
-/// <c>CanSuggest</c>, <c>Segment</c> and <c>IContentCheckSuggestionWriter</c> don't exist yet, so
-/// each spec keeps its act and assert as a comment and fails as pending. T15 gives
-/// <see cref="SummaryScenario"/> an optional <c>Mock&lt;IContentCheckSuggestionWriter&gt;</c>
-/// (<c>IsAvailableAsync</c> true when "a chat profile" is found) and a way to set a document
-/// property's editor alias.
-/// </remarks>
 public class CheckSummaryCanSuggestTests
 {
+    /// <summary>
+    /// A document with one property of the given editor, failing the given checks (a normal one by
+    /// default) on it.
+    /// </summary>
+    public abstract class FieldScenario : SummaryScenario
+    {
+        protected void ArrangeField(string alias, string editorAlias, params IContentCheck?[] checkTypes)
+        {
+            RootType(NamedContentType("Page", [NamedPropertyType(alias, alias, editorAlias)]));
+            var checks = (checkTypes.Length == 0 ? [null] : checkTypes)
+                .Select(t => Check(RequirementLevel.Mandatory, check: t))
+                .ToArray();
+            Arrange(
+                [Target(Root, [], checks)],
+                [.. checks.Select(c => StoredFor(c, ContentCheckStatus.Fail, propertyAlias: alias))]);
+        }
+
+        protected static IContentCheck MarkupCheck()
+            => new FakeMarkupContentCheck(
+                "page-html-check",
+                ContentCheckCost.Free,
+                ContentCheckKind.Deterministic,
+                _ => throw new InvalidOperationException("The summary never runs a check."));
+    }
+
     // ---------------------------------------------------------------- Happy path
 
     // AC1
     [TestFixture]
-    public class GivenAWriterAChatProfileAndAFailingTextboxPlace : SummaryScenario
+    public class GivenAWriterAChatProfileAndAFailingTextboxPlace : FieldScenario
     {
         [SetUp]
         public void SetUp()
         {
             NewDocument();
-
-            // T15: an available writer; a Mandatory check failing on "title", a Umbraco.TextBox property.
+            WriterIsAvailable();
+            ArrangeField("title", "Umbraco.TextBox");
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ThatPlaceCanBeSuggested()
         {
-            // Assert.That(Summary.MustFix.Single().Places.Single().CanSuggest, Is.True);
-            Assert.Fail("Pending: a failing Textbox place has canSuggest true");
+            Assert.That(Summary.MustFix.Single().Places.Single().CanSuggest, Is.True);
         }
     }
 
     // AC2
     [TestFixture]
-    public class GivenAWriterAChatProfileAndAFailingRichTextPlace : SummaryScenario
+    public class GivenAWriterAChatProfileAndAFailingRichTextPlace : FieldScenario
     {
         [SetUp]
         public void SetUp()
         {
             NewDocument();
-
-            // T15: an available writer; a Mandatory check failing on "bodyText", a Umbraco.RichText property.
+            WriterIsAvailable();
+            ArrangeField("bodyText", "Umbraco.RichText");
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ThatPlaceCanBeSuggested()
         {
-            // Assert.That(Summary.MustFix.Single().Places.Single().CanSuggest, Is.True);
-            Assert.Fail("Pending: a failing Rich Text place has canSuggest true");
+            Assert.That(Summary.MustFix.Single().Places.Single().CanSuggest, Is.True);
         }
     }
 
     // AC3
     [TestFixture]
-    public class GivenAPlaceOnSegmentVip : SummaryScenario
+    public class GivenAPlaceOnSegmentVip : FieldScenario
     {
         [SetUp]
         public void SetUp()
         {
             NewDocument();
-
-            // T15: a stored failing result whose target names segment "vip".
+            WriterIsAvailable();
+            var check = Check(RequirementLevel.Mandatory);
+            Arrange(
+                [Target(Root, [], check)],
+                StoredFor(check, ContentCheckStatus.Fail, targets: [new ContentCheckTarget { PropertyAlias = "title", Segment = "vip" }]));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ThatPlaceHasSegmentVip()
         {
-            // Assert.That(Summary.MustFix.Single().Places.Single().Segment, Is.EqualTo("vip"));
-            Assert.Fail("Pending: a place carries its segment");
+            Assert.That(Summary.MustFix.Single().Places.Single().Segment, Is.EqualTo("vip"));
         }
     }
 
@@ -85,64 +107,149 @@ public class CheckSummaryCanSuggestTests
 
     // AC4
     [TestFixture]
-    public class GivenNoWriterIsRegistered : SummaryScenario
+    public class GivenNoWriterIsRegistered : FieldScenario
     {
         [SetUp]
         public void SetUp()
         {
             NewDocument();
-
-            // T15: no writer (the AI project isn't installed); failing Textbox and Rich Text places.
+            ArrangeField("title", "Umbraco.TextBox");
         }
 
         [Test]
-        [Ignore("Pending")]
         public void NoPlaceCanBeSuggested()
         {
-            // Assert.That(Summary.MustFix.SelectMany(r => r.Places), Has.None.Matches<CheckSummaryPlace>(p => p.CanSuggest));
-            Assert.Fail("Pending: without a writer every place has canSuggest false");
+            Assert.That(Summary.MustFix.SelectMany(r => r.Places).ToList(), Is.Not.Empty.And.None.Matches<CheckSummaryPlace>(p => p.CanSuggest));
+        }
+    }
+
+    // AC4, no chat profile found
+    [TestFixture]
+    public class GivenAWriterWithNoChatProfile : FieldScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            WriterIsAvailable(profileFound: false);
+            ArrangeField("title", "Umbraco.TextBox");
+        }
+
+        [Test]
+        public void NoPlaceCanBeSuggested()
+        {
+            Assert.That(Summary.MustFix.SelectMany(r => r.Places).ToList(), Is.Not.Empty.And.None.Matches<CheckSummaryPlace>(p => p.CanSuggest));
         }
     }
 
     // AC5
     [TestFixture]
-    public class GivenAFailingPlaceOnAContentPicker : SummaryScenario
+    public class GivenAFailingPlaceOnAContentPicker : FieldScenario
     {
         [SetUp]
         public void SetUp()
         {
             NewDocument();
-
-            // T15: an available writer; a check failing on a Umbraco.MultiNodeTreePicker property.
+            WriterIsAvailable();
+            ArrangeField("related", "Umbraco.MultiNodeTreePicker");
         }
 
         [Test]
-        [Ignore("Pending")]
         public void ThatPlaceCannotBeSuggested()
         {
-            // Assert.That(Summary.MustFix.Single().Places.Single().CanSuggest, Is.False);
-            Assert.Fail("Pending: a place on an unsupported editor has canSuggest false");
+            Assert.That(Summary.MustFix.Single().Places.Single().CanSuggest, Is.False);
         }
     }
 
     // AC6
     [TestFixture]
-    public class GivenAWholePageResult : SummaryScenario
+    public class GivenAWholePageResult : FieldScenario
     {
         [SetUp]
         public void SetUp()
         {
             NewDocument();
-
-            // T15: an available writer; a failing result with no property target (a whole-page result).
+            WriterIsAvailable();
+            var check = Check(RequirementLevel.Mandatory);
+            Arrange([Target(Root, [], check)], StoredFor(check, ContentCheckStatus.Fail, propertyAlias: null));
         }
 
         [Test]
-        [Ignore("Pending")]
         public void NoPlaceCanBeSuggested()
         {
-            // Assert.That(Summary.MustFix.SelectMany(r => r.Places), Has.None.Matches<CheckSummaryPlace>(p => p.CanSuggest));
-            Assert.Fail("Pending: a whole-page result has no place with canSuggest true");
+            Assert.That(Summary.MustFix, Is.Not.Empty);
+            Assert.That(Summary.MustFix.SelectMany(r => r.Places), Has.None.Matches<CheckSummaryPlace>(p => p.CanSuggest));
+        }
+    }
+
+    // R4b: a field whose only open problems read the saved page's HTML gets no Suggest.
+    [TestFixture]
+    public class GivenAFieldWhoseOnlyProblemIsAPageHtmlOne : FieldScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            WriterIsAvailable();
+            ArrangeField("bodyText", "Umbraco.RichText", MarkupCheck());
+        }
+
+        [Test]
+        public void ThatPlaceCannotBeSuggested()
+        {
+            Assert.That(Summary.MustFix.Single().Places.Single().CanSuggest, Is.False);
+        }
+    }
+
+    // R4b: a mix still gets Suggest.
+    [TestFixture]
+    public class GivenAFieldWithAPageHtmlProblemAndAnotherProblem : FieldScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            WriterIsAvailable();
+            ArrangeField("bodyText", "Umbraco.RichText", MarkupCheck(), null);
+        }
+
+        [Test]
+        public void ThatPlaceCanBeSuggested()
+        {
+            Assert.That(Summary.MustFix.SelectMany(r => r.Places), Has.Some.Matches<CheckSummaryPlace>(p => p.CanSuggest));
+        }
+
+        [Test]
+        public void EveryRowOnThatFieldSaysSo()
+        {
+            Assert.That(Summary.MustFix.SelectMany(r => r.Places), Has.All.Matches<CheckSummaryPlace>(p => p.CanSuggest));
+        }
+    }
+
+    // R4b: the service names an invariant field whatever culture the problem ran for.
+    [TestFixture]
+    public class GivenAnInvariantFieldWithAPageHtmlProblemOnACultureAndAnotherProblemOnNone : FieldScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            WriterIsAvailable();
+            RootType(NamedContentType("Page", [NamedPropertyType("bodyText", "bodyText", "Umbraco.RichText")]));
+            var markup = Check(RequirementLevel.Mandatory, check: MarkupCheck());
+            var other = Check(RequirementLevel.Mandatory);
+            Arrange(
+                [Target(Root, [], markup, other)],
+                [
+                    StoredFor(markup, ContentCheckStatus.Fail, targets: [new ContentCheckTarget { PropertyAlias = "BodyText", Culture = "en-US" }]),
+                    StoredFor(other, ContentCheckStatus.Fail, propertyAlias: "bodyText"),
+                ]);
+        }
+
+        [Test]
+        public void EveryPlaceOnThatFieldCanBeSuggested()
+        {
+            Assert.That(Summary.MustFix.SelectMany(r => r.Places), Has.Exactly(2).Matches<CheckSummaryPlace>(p => p.CanSuggest));
         }
     }
 }

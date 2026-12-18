@@ -4,6 +4,7 @@ using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Checks.Examples;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
 
 namespace Umbraco.Community.ContentChecks.Web.Summary;
 
@@ -16,6 +17,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private readonly IContentTypeService _contentTypeService;
     private readonly IDataTypeService _dataTypeService;
     private readonly ContentCheckElementSourceCollection _elementSources;
+    private readonly IContentCheckSuggestionWriter? _suggestionWriter;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckSummaryBuilder"/> class.
@@ -26,13 +28,15 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     /// <param name="contentTypeService">Looks up tab, property and element type names.</param>
     /// <param name="dataTypeService">Reads block label templates from block configuration.</param>
     /// <param name="elementSources">Reads blocks out of a block property's value.</param>
+    /// <param name="suggestionWriter">Writes suggestions; null when the AI project isn't installed, so no place can be suggested.</param>
     public ContentCheckSummaryBuilder(
         IContentCheckResultService resultService,
         IContentCheckResolutionService resolutionService,
         IGuardResolutionService guardResolutionService,
         IContentTypeService contentTypeService,
         IDataTypeService dataTypeService,
-        ContentCheckElementSourceCollection elementSources)
+        ContentCheckElementSourceCollection elementSources,
+        IContentCheckSuggestionWriter? suggestionWriter = null)
     {
         _resultService = resultService;
         _resolutionService = resolutionService;
@@ -40,6 +44,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         _contentTypeService = contentTypeService;
         _dataTypeService = dataTypeService;
         _elementSources = elementSources;
+        _suggestionWriter = suggestionWriter;
     }
 
     /// <inheritdoc />
@@ -89,8 +94,12 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             .ToList();
 
         var names = await ContentCheckLocationNames.CreateAsync(_contentTypeService, _dataTypeService, _elementSources, content);
-        var mustFix = await RowsForAsync(names, rows, ContentCheckLocations.IsMustFix);
-        var suggestions = await RowsForAsync(names, rows, ContentCheckLocations.IsSuggestion);
+        var openTargets = ReCheckableTargets(rows.Select(x => (x.Result, x.Check)));
+        var suggest = new SuggestContext(
+            openTargets.Count > 0 && _suggestionWriter is not null && await _suggestionWriter.IsAvailableAsync(cancellationToken),
+            openTargets);
+        var mustFix = await RowsForAsync(names, rows, ContentCheckLocations.IsMustFix, suggest);
+        var suggestions = await RowsForAsync(names, rows, ContentCheckLocations.IsSuggestion, suggest);
 
         var (blocksSkipped, blocksNotEvaluated) = await BlocksPublishAsync(content, targets, storedResults, currentStamp, currentUserKey, cancellationToken);
         return new CheckSummary
@@ -118,7 +127,8 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private static async Task<List<CheckSummaryRow>> RowsForAsync(
         ContentCheckLocationNames names,
         IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check, RequirementLevel Level)> rows,
-        Func<ContentCheckStatus, RequirementLevel, bool> belongsInList)
+        Func<ContentCheckStatus, RequirementLevel, bool> belongsInList,
+        SuggestContext suggest)
     {
         var drafts = new List<RowDraft>();
         foreach (var (stored, check, level) in rows)
@@ -127,7 +137,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             // its criteria only warns, and that criterion's row belongs in Suggestions.
             foreach (var finding in FindingsOf(stored, check).Where(f => belongsInList(f.Status, level)))
             {
-                drafts.Add(await DraftForAsync(names, stored, finding, ContentCheckLocations.LevelRank(level)));
+                drafts.Add(await DraftForAsync(names, stored, finding, ContentCheckLocations.LevelRank(level), suggest));
             }
         }
 
@@ -192,7 +202,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         => finding.IsCriterion ? target.Quote ?? target.Element?.Quote : null;
 
     private static async Task<RowDraft> DraftForAsync(
-        ContentCheckLocationNames names, ContentCheckStoredResult stored, Finding finding, int levelRank)
+        ContentCheckLocationNames names, ContentCheckStoredResult stored, Finding finding, int levelRank, SuggestContext suggest)
     {
         // A target with no property says nothing about where; a result with none is about the page.
         var places = new List<PlaceDraft>();
@@ -205,7 +215,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             {
                 // A page-head element names no field: only the locator says where.
                 places.Add(new PlaceDraft(
-                    new CheckSummaryPlace { PropertyAlias = string.Empty, Culture = target.Culture, Element = element, Advice = finding.Advice, Quote = QuoteOf(finding, target) },
+                    new CheckSummaryPlace { PropertyAlias = string.Empty, Culture = target.Culture, Segment = target.Segment, Element = element, Advice = finding.Advice, Quote = QuoteOf(finding, target) },
                     [],
                     [int.MaxValue],
                     null));
@@ -213,11 +223,22 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             }
 
             // A criterion target names its own block path; a result's path is where its check resolved.
-            var described = await names.DescribeAsync(finding.IsCriterion ? target.Path ?? stored.Path : stored.Path, target);
+            var fieldPath = finding.IsCriterion ? target.Path ?? stored.Path : stored.Path;
+            var described = await names.DescribeAsync(fieldPath, target);
             var place = new CheckSummaryPlace
             {
                 PropertyAlias = target.PropertyAlias,
                 Culture = target.Culture,
+                Segment = target.Segment,
+                CanSuggest = suggest.WriterAvailable
+                    && ContentCheckFieldLocator.IsSupportedEditor(described.EditorAlias)
+                    && suggest.OpenTargets.Any(open => ContentCheckLocations.NamesField(
+                        target.PropertyAlias,
+                        described.VariesByCulture ? target.Culture : null,
+                        described.VariesBySegment ? target.Segment : null,
+                        fieldPath,
+                        open.Path,
+                        open.Target)),
                 Element = element,
                 TabAlias = described.TabAlias,
                 Path = described.Steps
@@ -245,6 +266,33 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             places,
             finding.HasOwnInstruction,
             finding.IsCriterion);
+    }
+
+    /// <summary>
+    /// What a place needs to know to say whether a suggestion is possible: whether a writer can be used
+    /// now (asked once per summary), and the open problems a suggestion can re-check.
+    /// </summary>
+    private sealed record SuggestContext(bool WriterAvailable, IReadOnlyList<OpenTarget> OpenTargets);
+
+    private sealed record OpenTarget(IReadOnlyList<ContentCheckLocationStep> Path, ContentCheckTarget Target);
+
+    // A field whose only open problems come from checks that read the saved page's HTML can't be
+    // re-checked on a suggested value, so nothing is suggested for it. One other open problem is enough.
+    // Whether a target names a field is the same rule the suggestion service uses.
+    private static IReadOnlyList<OpenTarget> ReCheckableTargets(IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check)> rows)
+    {
+        var open = new List<OpenTarget>();
+        foreach (var (stored, check) in rows.Where(x => x.Check.CheckType is not IMarkupContentCheck))
+        {
+            foreach (var finding in FindingsOf(stored, check).Where(f => ContentCheckLocations.IsOpen(f.Status)))
+            {
+                open.AddRange(finding.Targets
+                    .Where(t => !string.IsNullOrEmpty(t.PropertyAlias))
+                    .Select(t => new OpenTarget(finding.IsCriterion ? t.Path ?? stored.Path : stored.Path, t)));
+            }
+        }
+
+        return open;
     }
 
     private static (CheckSummaryRow Row, int LevelRank, IReadOnlyList<int>? Order) Merge(IGrouping<string, RowDraft> group)

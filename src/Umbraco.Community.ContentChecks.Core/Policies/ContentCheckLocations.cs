@@ -11,6 +11,36 @@ namespace Umbraco.Community.ContentChecks.Core.Policies;
 internal static class ContentCheckLocations
 {
     /// <summary>
+    /// Whether a status is an open problem: a warning or a failure.
+    /// </summary>
+    /// <param name="status">The status.</param>
+    /// <returns>True for Warn or Fail.</returns>
+    public static bool IsOpen(ContentCheckStatus status) => status is ContentCheckStatus.Warn or ContentCheckStatus.Fail;
+
+    /// <summary>
+    /// Whether a target names a field. An invariant field (null culture or segment) is named whatever
+    /// culture or segment the check ran for; a variant one only by its own. Aliases and cultures ignore case.
+    /// </summary>
+    /// <param name="propertyAlias">The field's property alias.</param>
+    /// <param name="fieldCulture">The field's culture, or null when it is invariant.</param>
+    /// <param name="fieldSegment">The field's segment, or null when it has none.</param>
+    /// <param name="fieldPath">The blocks leading to the field, outermost first.</param>
+    /// <param name="targetPath">The blocks the target sits in.</param>
+    /// <param name="target">The target.</param>
+    /// <returns>True when the target names the field.</returns>
+    public static bool NamesField(
+        string propertyAlias,
+        string? fieldCulture,
+        string? fieldSegment,
+        IReadOnlyList<ContentCheckLocationStep> fieldPath,
+        IReadOnlyList<ContentCheckLocationStep> targetPath,
+        ContentCheckTarget target)
+        => string.Equals(target.PropertyAlias, propertyAlias, StringComparison.OrdinalIgnoreCase)
+           && (fieldCulture is null || string.Equals(target.Culture, fieldCulture, StringComparison.OrdinalIgnoreCase))
+           && (fieldSegment is null || string.Equals(target.Segment, fieldSegment, StringComparison.OrdinalIgnoreCase))
+           && PathKey(targetPath) == PathKey(fieldPath);
+
+    /// <summary>
     /// A stable, order-sensitive key for a location path — <see cref="ContentCheckLocationStep"/>
     /// is a plain class with no structural equality of its own.
     /// </summary>

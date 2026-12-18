@@ -53,6 +53,14 @@ internal sealed class ContentCheckFieldLocator
     }
 
     /// <summary>
+    /// Says whether a suggestion can be written for a field on this property editor.
+    /// </summary>
+    /// <param name="editorAlias">The property editor's alias.</param>
+    /// <returns>True for a Textbox, Textarea or Rich Text editor.</returns>
+    public static bool IsSupportedEditor(string? editorAlias)
+        => editorAlias is not null && _supportedEditors.Contains(editorAlias);
+
+    /// <summary>
     /// Finds a field.
     /// </summary>
     /// <param name="page">The saved page.</param>

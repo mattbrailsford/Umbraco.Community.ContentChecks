@@ -60,6 +60,8 @@ public class CheckSummaryMapDefinition : IMapDefinition
     {
         target.PropertyAlias = source.PropertyAlias;
         target.Culture = source.Culture;
+        target.Segment = source.Segment;
+        target.CanSuggest = source.CanSuggest;
         target.TabAlias = source.TabAlias;
         target.Path = context.MapEnumerable<CheckSummaryPathStep, CheckSummaryPathStepResponseModel>(source.Path);
         target.Advice = source.Advice;

@@ -211,9 +211,9 @@ internal sealed class ContentCheckOpenProblemFinder
     {
         if (result.Criteria is { } criteria)
         {
-            foreach (var criterion in criteria.Where(c => IsOpen(c.Status)))
+            foreach (var criterion in criteria.Where(c => ContentCheckLocations.IsOpen(c.Status)))
             {
-                if (criterion.Targets.Any(t => NamesField(field, fieldPath, t.Path ?? resultPath, t)))
+                if (criterion.Targets.Any(t => ContentCheckLocations.NamesField(field.PropertyAlias, field.Culture, field.Segment, fieldPath, t.Path ?? resultPath, t)))
                 {
                     var instruction = FirstNonBlank(criterion.Instruction, criterion.Name, criterion.Alias)!;
                     yield return new ContentCheckOpenProblem(
@@ -224,7 +224,7 @@ internal sealed class ContentCheckOpenProblemFinder
             yield break;
         }
 
-        if (IsOpen(result.Status) && (result.Targets ?? []).Any(t => NamesField(field, fieldPath, resultPath, t)))
+        if (ContentCheckLocations.IsOpen(result.Status) && (result.Targets ?? []).Any(t => ContentCheckLocations.NamesField(field.PropertyAlias, field.Culture, field.Segment, fieldPath, resultPath, t)))
         {
             var instruction = FirstNonBlank(result.Instruction, checkName, checkTypeName, checkTypeAlias)!;
             yield return new ContentCheckOpenProblem(
@@ -234,19 +234,6 @@ internal sealed class ContentCheckOpenProblemFinder
 
     private static bool IsPrefixOf(IReadOnlyList<ContentCheckLocationStep> prefix, IReadOnlyList<ContentCheckLocationStep> path)
         => prefix.Count <= path.Count && prefix.Select((step, i) => step.ElementKey == path[i].ElementKey).All(same => same);
-
-    private static bool IsOpen(ContentCheckStatus status) => status is ContentCheckStatus.Warn or ContentCheckStatus.Fail;
-
-    // An invariant field is named whatever culture or segment the check ran for; a variant one only by its own.
-    private static bool NamesField(
-        ContentCheckLocatedField field,
-        IReadOnlyList<ContentCheckLocationStep> fieldPath,
-        IReadOnlyList<ContentCheckLocationStep> targetPath,
-        ContentCheckTarget target)
-        => string.Equals(target.PropertyAlias, field.PropertyAlias, StringComparison.OrdinalIgnoreCase)
-           && (field.Culture is null || string.Equals(target.Culture, field.Culture, StringComparison.OrdinalIgnoreCase))
-           && (field.Segment is null || string.Equals(target.Segment, field.Segment, StringComparison.OrdinalIgnoreCase))
-           && ContentCheckLocations.PathKey(targetPath) == ContentCheckLocations.PathKey(fieldPath);
 
     private static string? FirstNonBlank(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 }
