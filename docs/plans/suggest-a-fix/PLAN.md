@@ -175,7 +175,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   and `mockups/checks-suggest-states.png`.
   depends-on: T17, T18
 
-- [ ] **T20** - story: SF9 (AC1 to AC10). Add `apply-suggestion.ts`: read the top-level value
+- [x] **T20** - story: SF9 (AC1 to AC10). Add `apply-suggestion.ts`: read the top-level value
   fresh, compare the field with `basedOn` and confirm with `umbConfirmModal` when it changed,
   place the value through `PropertyValueOperationsService`, stage it with
   `UaiDocumentAdapter.applyValueChange`, and show the adapter's refusal in the modal. Keep

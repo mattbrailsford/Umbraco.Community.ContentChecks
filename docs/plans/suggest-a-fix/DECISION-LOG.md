@@ -73,3 +73,7 @@
 - **18-12-2026** To fix shows only the row's instruction with a level dot from mustFix/suggestions; inner block field name is the alias in words, block names use server fallbackLabel (feature-build, task 19, agent)
 - **18-12-2026** Server 429 problem details now also carry retryAfterSeconds because the CMS interceptor drops Retry-After; client reads body then header (feature-build, task 19, agent)
 - **18-12-2026** Apply in the modal only submits {suggestion} and closes; placing, basedOn check and refusal are T20 (feature-build, task 19, agent)
+- **18-12-2026** The suggest modal does the placing (applySuggestion) and returns previousValue to the opener, because the pending spec needs the refusal shown in the modal (feature-build, task T20, agent)
+- **18-12-2026** basedOn compare: empty equals empty, else deep equality of values, also of JSON.parse'd strings, because the generated type is unknown (feature-build, task T20, agent)
+- **18-12-2026** Undo writes previousValue ?? null; null goes through ClearValue; applied state keyed by placeKey and kept across tabs on the workspace context (feature-build, task T20, agent)
+- **18-12-2026** Confirm body is plain text (no bold field name) and Undo uses own key contentChecksActions_undo, because the test harness loads only package translations (feature-build, task T20, agent)
