@@ -44,17 +44,20 @@ internal sealed class ContentCheckPageAttribution
     /// <param name="index">What the page's fields say it shows.</param>
     /// <param name="culture">The run's culture, for the targets.</param>
     /// <param name="segment">The run's segment, for the targets.</param>
+    /// <param name="ownHosts">Makes an absolute address on one of the site's own hosts relative, or <c>null</c> for none.</param>
     /// <returns>The attribution.</returns>
     public static ContentCheckPageAttribution Build(
         ContentCheckPageModel model,
         ContentCheckAttributionIndex index,
         string? culture,
-        string? segment)
+        string? segment,
+        ContentCheckOwnHostNormalizer? ownHosts = null)
     {
+        ownHosts ??= ContentCheckOwnHostNormalizer.None;
         var result = new Dictionary<int, ContentCheckElementAttribution>();
 
-        Attribute(ContentCheckAttributionKind.Image, model.Images, e => ContentCheckAttributionIndex.NormalizeImage(e.Node.GetAttributeValue("src", string.Empty)));
-        Attribute(ContentCheckAttributionKind.Link, model.Links.Concat(model.AnchorsWithoutHref).ToList(), e => ContentCheckAttributionIndex.NormalizeLink(e.Node.GetAttributeValue("href", string.Empty)));
+        Attribute(ContentCheckAttributionKind.Image, model.Images, e => ContentCheckAttributionIndex.NormalizeImage(e.Node.GetAttributeValue("src", string.Empty), ownHosts));
+        Attribute(ContentCheckAttributionKind.Link, model.Links.Concat(model.AnchorsWithoutHref).ToList(), e => ContentCheckAttributionIndex.NormalizeLink(e.Node.GetAttributeValue("href", string.Empty), ownHosts));
         Attribute(ContentCheckAttributionKind.Heading, model.Headings, e => ContentCheckAttributionIndex.NormalizeText(HtmlEntity.DeEntitize(e.Node.InnerText)));
 
         return new ContentCheckPageAttribution(model.ContentArea is not null, result, model.Images.Concat(model.Links).Concat(model.AnchorsWithoutHref).Concat(model.Headings));

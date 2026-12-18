@@ -50,8 +50,8 @@ public class LinksRunCacheTests
                 .ToList();
             var attributionBuilder = new Mock<IContentCheckAttributionBuilder>();
             attributionBuilder
-                .Setup(b => b.BuildAsync(It.IsAny<IContentCheckSnapshot>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<ContentCheckPageModel>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync((IContentCheckSnapshot _, string? culture, string? segment, ContentCheckPageModel model, CancellationToken _) =>
+                .Setup(b => b.BuildAsync(It.IsAny<IContentCheckSnapshot>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<ContentCheckPageModel>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((IContentCheckSnapshot _, string? culture, string? segment, ContentCheckPageModel model, string? _, CancellationToken _) =>
                     ContentCheckPageAttribution.Build(
                         model, ContentCheckAttributionIndex.Build(values, null, _ => null, _ => null), culture, segment));
 

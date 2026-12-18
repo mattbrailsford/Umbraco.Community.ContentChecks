@@ -32,18 +32,20 @@ internal sealed class ContentCheckAttributionIndex
     /// <param name="nodeName">The content item's name for the run's culture, or <c>null</c>.</param>
     /// <param name="mediaUrl">Resolves a media key to its URL, or <c>null</c>.</param>
     /// <param name="documentUrl">Resolves a content key to its URL for the run's culture, or <c>null</c>.</param>
+    /// <param name="ownHosts">Makes an absolute address on one of the site's own hosts relative, or <c>null</c> for none.</param>
     /// <returns>The index.</returns>
     public static ContentCheckAttributionIndex Build(
         IReadOnlyList<ContentCheckFieldValue> values,
         string? nodeName,
         Func<Guid, string?> mediaUrl,
-        Func<Guid, string?> documentUrl)
+        Func<Guid, string?> documentUrl,
+        ContentCheckOwnHostNormalizer? ownHosts = null)
     {
         var occurrences = new List<ContentCheckOccurrence>();
 
         foreach (var field in values)
         {
-            AddLinksAndImages(occurrences, field, mediaUrl, documentUrl);
+            AddLinksAndImages(occurrences, field, mediaUrl, documentUrl, ownHosts ?? ContentCheckOwnHostNormalizer.None);
             AddHeadings(occurrences, field);
         }
 
@@ -57,8 +59,18 @@ internal sealed class ContentCheckAttributionIndex
     /// <param name="src">The raw value.</param>
     /// <returns>The key, or an empty string.</returns>
     public static string NormalizeImage(string? src)
+        => NormalizeImage(src, ContentCheckOwnHostNormalizer.None);
+
+    /// <summary>
+    /// Normalises an image <c>src</c> like <see cref="NormalizeImage(string?)"/>, first making an
+    /// absolute address on an own host relative.
+    /// </summary>
+    /// <param name="src">The raw value.</param>
+    /// <param name="ownHosts">The site's own hosts.</param>
+    /// <returns>The key, or an empty string.</returns>
+    public static string NormalizeImage(string? src, ContentCheckOwnHostNormalizer ownHosts)
     {
-        var url = NormalizeLink(src);
+        var url = NormalizeLink(src, ownHosts);
         var cut = url.IndexOfAny(['?', '#']);
         return cut >= 0 ? url[..cut] : url;
     }
@@ -69,7 +81,17 @@ internal sealed class ContentCheckAttributionIndex
     /// <param name="href">The raw value.</param>
     /// <returns>The key, or an empty string.</returns>
     public static string NormalizeLink(string? href)
-        => string.IsNullOrWhiteSpace(href) ? string.Empty : HtmlEntity.DeEntitize(href).Trim();
+        => NormalizeLink(href, ContentCheckOwnHostNormalizer.None);
+
+    /// <summary>
+    /// Normalises a link <c>href</c> like <see cref="NormalizeLink(string?)"/>, first making an
+    /// absolute address on an own host relative.
+    /// </summary>
+    /// <param name="href">The raw value.</param>
+    /// <param name="ownHosts">The site's own hosts.</param>
+    /// <returns>The key, or an empty string.</returns>
+    public static string NormalizeLink(string? href, ContentCheckOwnHostNormalizer ownHosts)
+        => string.IsNullOrWhiteSpace(href) ? string.Empty : ownHosts.Normalize(HtmlEntity.DeEntitize(href).Trim());
 
     /// <summary>
     /// Normalises text: whitespace and non-breaking spaces collapsed to single spaces, trimmed.
@@ -86,7 +108,8 @@ internal sealed class ContentCheckAttributionIndex
         List<ContentCheckOccurrence> occurrences,
         ContentCheckFieldValue field,
         Func<Guid, string?> mediaUrl,
-        Func<Guid, string?> documentUrl)
+        Func<Guid, string?> documentUrl,
+        ContentCheckOwnHostNormalizer ownHosts)
     {
         var isMediaPicker = field.PropertyEditorAlias == Constants.PropertyEditors.Aliases.MediaPicker3;
         var isRichText = field.PropertyEditorAlias == Constants.PropertyEditors.Aliases.RichText;
@@ -99,21 +122,21 @@ internal sealed class ContentCheckAttributionIndex
                     var media = mediaUrl(mediaKey);
                     if (isMediaPicker || isRichText)
                     {
-                        Add(occurrences, ContentCheckAttributionKind.Image, NormalizeImage(media), field);
+                        Add(occurrences, ContentCheckAttributionKind.Image, NormalizeImage(media, ownHosts), field);
                     }
 
                     // The parser can't tell a Rich Text image from a link to a media file.
                     if (!isMediaPicker)
                     {
-                        Add(occurrences, ContentCheckAttributionKind.Link, NormalizeLink(media), field);
+                        Add(occurrences, ContentCheckAttributionKind.Link, NormalizeLink(media, ownHosts), field);
                     }
 
                     break;
                 case ContentCheckLinkKind.Document when reference.Key is { } documentKey:
-                    Add(occurrences, ContentCheckAttributionKind.Link, NormalizeLink(documentUrl(documentKey)), field);
+                    Add(occurrences, ContentCheckAttributionKind.Link, NormalizeLink(documentUrl(documentKey), ownHosts), field);
                     break;
                 case ContentCheckLinkKind.External:
-                    Add(occurrences, ContentCheckAttributionKind.Link, NormalizeLink(reference.Url), field);
+                    Add(occurrences, ContentCheckAttributionKind.Link, NormalizeLink(reference.Url, ownHosts), field);
                     break;
             }
         }

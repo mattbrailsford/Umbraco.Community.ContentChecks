@@ -97,7 +97,8 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         var markupAttribution = markupPageModel is null
             ? null
             : new Lazy<Task<ContentCheckPageAttribution>>(async () =>
-                await _attributionBuilder.BuildAsync(request.Content, request.Culture, request.Segment, await markupPageModel.Value, cancellationToken));
+                await _attributionBuilder.BuildAsync(
+                    request.Content, request.Culture, request.Segment, await markupPageModel.Value, (await markupFetch!.Value).Url, cancellationToken));
 
         var entries = new List<ContentCheckReportEntry>(request.Checks.Count);
 

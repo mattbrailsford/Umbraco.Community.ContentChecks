@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Services;
@@ -498,7 +499,7 @@ public class ContentCheckPageModelAttributionTests
                 var builder = CreateBuilder(logger);
                 var content = new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page");
 
-                await builder.BuildAsync(content, "en-US", null, Build("<div><img src=\"/a.jpg\"></div>"), CancellationToken.None);
+                await builder.BuildAsync(content, "en-US", null, Build("<div><img src=\"/a.jpg\"></div>"), null, CancellationToken.None);
 
                 Assert.Multiple(() =>
                 {
@@ -517,7 +518,7 @@ public class ContentCheckPageModelAttributionTests
                 var logger = new CapturingLogger();
                 var builder = CreateBuilder(logger);
 
-                await builder.BuildAsync(new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page"), null, null, Build("<main><img src=\"/a.jpg\"></main>"), CancellationToken.None);
+                await builder.BuildAsync(new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page"), null, null, Build("<main><img src=\"/a.jpg\"></main>"), null, CancellationToken.None);
 
                 Assert.That(logger.Entries, Is.Empty);
             }
@@ -532,7 +533,7 @@ public class ContentCheckPageModelAttributionTests
                     .SetPropertyEditorAlias("hero", "Umbraco.MediaPicker3");
                 var model = Build("<main><img src=\"/media/hero.jpg?w=1\"></main>");
 
-                var attribution = await builder.BuildAsync(content, null, null, model, CancellationToken.None);
+                var attribution = await builder.BuildAsync(content, null, null, model, null, CancellationToken.None);
 
                 Assert.That(attribution.Get(model.Images[0]).Targets.Select(t => t.PropertyAlias), Is.EqualTo(new[] { "hero" }));
             }
@@ -553,6 +554,8 @@ public class ContentCheckPageModelAttributionTests
                     new ContentCheckFieldReader(new ContentCheckElementSourceCollection(() => []), Mock.Of<IContentTypeService>(), languages.Object),
                     urls.Object,
                     contextFactory.Object,
+                    Mock.Of<IDomainService>(d => d.GetAssignedDomainsAsync(It.IsAny<Guid>(), It.IsAny<bool>()) == Task.FromResult(Enumerable.Empty<IDomain>())),
+                    Mock.Of<Umbraco.Cms.Core.Services.Navigation.IDocumentNavigationQueryService>(),
                     logger);
             }
         }
