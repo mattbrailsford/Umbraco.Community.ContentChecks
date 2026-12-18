@@ -69,8 +69,7 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
     private protected virtual IContentCheckSuggestionWriter? RegisteredWriter => null;
 
     /// <summary>
-    /// The suggestion service with the given writer (or none), built from the booted site's services
-    /// until the composer registers it.
+    /// The suggestion service with the given writer (or none), built from the booted site's services.
     /// </summary>
     private protected ContentCheckSuggestionService CreateSuggestionService(IContentCheckSuggestionWriter? writer)
         => new(
