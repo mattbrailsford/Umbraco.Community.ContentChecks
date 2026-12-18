@@ -384,6 +384,36 @@ public class SuggestFixApiTests
         }
     }
 
+    [TestFixture]
+    public class GivenTheRateLimitIsReached : SuggestFixTestServer
+    {
+        private readonly ScriptedSuggestionWriter _writer = ScriptedSuggestionWriter.Writing("A real title");
+
+        protected override void RegisterSuggestionServices(IServiceCollection services)
+            => services.AddSingleton<IContentCheckSuggestionWriter>(_writer);
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            EmptyTheTitle();
+            await AuthenticateUpdaterAsync();
+            for (var i = 0; i < 10; i++)
+            {
+                await PostSuggestionAsync();
+            }
+        }
+
+        [Test]
+        public async Task TheSecondsAlsoComeInTheBody()
+        {
+            var response = await PostSuggestionAsync();
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var seconds = json.RootElement.TryGetProperty("retryAfterSeconds", out var value) ? value.GetInt32() : 0;
+            Assert.That((response.StatusCode, seconds > 0), Is.EqualTo(((HttpStatusCode)429, true)));
+        }
+    }
+
     // AC7
     [TestFixture]
     public class GivenTheWriterFailsWithCategoryTransient : SuggestFixTestServer

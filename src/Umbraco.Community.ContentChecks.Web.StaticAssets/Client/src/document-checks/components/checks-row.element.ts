@@ -131,7 +131,7 @@ export class CcChecksRowElement extends UmbLitElement {
 
     #renderSuggestButton(item: CheckSummaryItem, place?: CheckSummaryPlace) {
         if (!place?.canSuggest) return nothing;
-        const label = this.localize.term("contentChecks_suggestAFix");
+        const label = this.localize.term("contentChecksActions_suggestAFix");
         return html`<uui-button
             look="secondary"
             compact

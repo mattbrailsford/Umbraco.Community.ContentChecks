@@ -1,12 +1,17 @@
 // SF8: Read a suggestion in a modal
-import { expect, fixture, html } from "@open-wc/testing";
+import { expect, fixture, html, waitUntil } from "@open-wc/testing";
+import { umbLocalizationManager } from "@umbraco-cms/backoffice/localization-api";
+import { umbExtensionsRegistry } from "@umbraco-cms/backoffice/extension-registry";
 import { UmbModalManagerContext } from "@umbraco-cms/backoffice/modal";
 import "../components/checks-row.element.js";
 import type { CcChecksRowElement } from "../components/checks-row.element.js";
 import type { CheckSummaryItem, CheckSummaryPlace } from "../document-checks-summary.types.js";
 // Type-only: erased at build, so this file loads before the modal exists. The modal itself is
-// imported in each scenario's beforeEach, which Mocha doesn't run for a pending spec.
+// imported in each scenario's beforeEach.
 import type { CcSuggestFixModalElement } from "./suggest-fix-modal.element.js";
+import { documentChecksManifests } from "../manifests.js";
+import type { CcSuggestFixRequest } from "../components/checks-row.element.js";
+import { openSuggestFixModal } from "./open-suggest-fix-modal.js";
 import { expectNone } from "../../test-utils/expect-none.js";
 import { findButton } from "../../test-utils/find-button.js";
 import { loadTranslations } from "../../test-utils/load-translations.js";
@@ -22,13 +27,11 @@ import {
     type SuggestTestHostElement,
 } from "../../test-utils/suggest-fix-fakes.js";
 
-type SuggestablePlace = CheckSummaryPlace & { culture: string | null; segment: string | null; canSuggest: boolean };
+type SuggestablePlace = CheckSummaryPlace;
 
 const searchDescription: SuggestablePlace = {
     propertyAlias: "metaDescription",
     path: [],
-    culture: null,
-    segment: null,
     canSuggest: true,
 };
 
@@ -39,8 +42,6 @@ const faqAnswer: SuggestablePlace = {
         { propertyAlias: "contentRows", elementKey: "faq-block", fallbackLabel: "FAQ: Pricing questions" },
         { propertyAlias: "items", elementKey: "faq-cancel", fallbackLabel: "Can I cancel any time?" },
     ],
-    culture: null,
-    segment: null,
     canSuggest: true,
 };
 
@@ -71,12 +72,13 @@ async function openModal(
         place?: SuggestablePlace;
         where?: string[];
         fieldName?: string;
+        unique?: string;
         values?: Array<[alias: string, open: unknown, saved?: unknown]>;
     } = {},
 ): Promise<Opened> {
     await import("./suggest-fix-modal.element.js");
     const host = await fixture<SuggestTestHostElement>(html`<cc-test-suggest-host></cc-test-suggest-host>`);
-    const page = new FakeDocumentWorkspace(host);
+    const page = new FakeDocumentWorkspace(host, options.unique);
     for (const [alias, open, saved] of options.values ?? [["metaDescription", "An old description"]]) {
         page.setValues(alias, open, saved ?? open);
     }
@@ -106,10 +108,17 @@ async function answer(opened: Opened, result: FakeSuggestionResult) {
 }
 
 const text = (opened: Opened) => opened.modal.shadowRoot!.textContent ?? "";
+/** The Close button is the first of the modal's actions, whatever strings are loaded. */
+const closeButton = (opened: Opened) =>
+    opened.modal.shadowRoot!.querySelector<HTMLElement>('uui-button[slot="actions"]')!;
 const button = (opened: Opened, name: string) => findButton(opened.modal.shadowRoot!, name);
 
 describe("Feature: read a suggestion in a modal", () => {
-    before(loadTranslations);
+    before(async () => {
+        await loadTranslations();
+        // The strings reach the localization manager a moment after loadLanguage resolves.
+        await waitUntil(() => umbLocalizationManager.localizations.get("en")?.["contentChecksActions_suggestAFix"]);
+    });
 
     describe("Scenario: opening sends the request", () => {
         describe("from a row's Suggest a fix button", () => {
@@ -118,6 +127,15 @@ describe("Feature: read a suggestion in a modal", () => {
             beforeEach(async () => {
                 const host = await fixture<SuggestTestHostElement>(html`<cc-test-suggest-host></cc-test-suggest-host>`);
                 manager = new UmbModalManagerContext(host);
+                umbExtensionsRegistry.registerMany(
+                    documentChecksManifests.filter(
+                        (m) => m.type === "modal" && !umbExtensionsRegistry.isRegistered(m.alias),
+                    ),
+                );
+                // The Checks tab does this for the row's event.
+                host.addEventListener("cc-suggest-fix", (event) =>
+                    openSuggestFixModal(host, (event as CustomEvent<CcSuggestFixRequest>).detail),
+                );
                 const item: CheckSummaryItem = {
                     key: "row",
                     instruction: "Shorten the search description to 160 characters",
@@ -134,7 +152,7 @@ describe("Feature: read a suggestion in a modal", () => {
                 await new Promise((resolve) => setTimeout(resolve));
             });
 
-            it.skip("pending: clicking it opens the Suggest a fix modal for that place", () => {
+            it("clicking it opens the Suggest a fix modal for that place", () => {
                 expect((openModals(manager)[0]?.data as { place?: unknown } | undefined)?.place).to.equal(
                     searchDescription,
                 );
@@ -148,7 +166,7 @@ describe("Feature: read a suggestion in a modal", () => {
                 opened = await openModal({ values: [["metaDescription", "Edited, not saved", "An old description"]] });
             });
 
-            it.skip("pending: the request carries the open page's value of the field", () => {
+            it("the request carries the open page's value of the field", () => {
                 expect(opened.repository.requests[0]?.rootValue).to.equal("Edited, not saved");
             });
         });
@@ -163,7 +181,7 @@ describe("Feature: read a suggestion in a modal", () => {
                 });
             });
 
-            it.skip("pending: the request carries the open page's whole Content Rows value", () => {
+            it("the request carries the open page's whole Content Rows value", () => {
                 expect(opened.repository.requests[0]?.rootValue).to.deep.equal(contentRows("Yes, any time."));
             });
         });
@@ -176,7 +194,7 @@ describe("Feature: read a suggestion in a modal", () => {
             opened = await openModal();
         });
 
-        it.skip('pending: Suggested reads "Writing a suggestion"', () => {
+        it('Suggested reads "Writing a suggestion"', () => {
             expect(text(opened)).to.contain("Writing a suggestion");
         });
     });
@@ -188,7 +206,7 @@ describe("Feature: read a suggestion in a modal", () => {
             opened = await openModal();
         });
 
-        it.skip("pending: Apply is disabled", () => {
+        it("Apply is disabled", () => {
             expect(button(opened, "Apply")?.hasAttribute("disabled")).to.equal(true);
         });
     });
@@ -201,15 +219,15 @@ describe("Feature: read a suggestion in a modal", () => {
             await answer(opened, { data: suggested() });
         });
 
-        it.skip("pending: Current holds the field's value", () => {
+        it("Current holds the field's value", () => {
             expect(text(opened)).to.contain("An old description");
         });
 
-        it.skip("pending: Suggested holds the response's display value", () => {
+        it("Suggested holds the response's display value", () => {
             expect(text(opened)).to.contain("A new description");
         });
 
-        it.skip("pending: Checked lists what the value fixes", () => {
+        it("Checked lists what the value fixes", () => {
             expect(text(opened)).to.contain("Shorten the search description to 160 characters");
         });
     });
@@ -222,7 +240,7 @@ describe("Feature: read a suggestion in a modal", () => {
             await answer(opened, { data: suggested() });
         });
 
-        it.skip("pending: Apply is enabled", () => {
+        it("Apply is enabled", () => {
             expect(button(opened, "Apply")?.hasAttribute("disabled")).to.equal(false);
         });
     });
@@ -239,7 +257,7 @@ describe("Feature: read a suggestion in a modal", () => {
             });
         });
 
-        it.skip('pending: the box heading reads "Content › Content Rows › FAQ: Pricing questions › Can I cancel any time? › Answer"', () => {
+        it('the box heading reads "Content › Content Rows › FAQ: Pricing questions › Can I cancel any time? › Answer"', () => {
             expect(opened.modal.shadowRoot!.querySelector("uui-box")?.getAttribute("headline")).to.equal(
                 "Content › Content Rows › FAQ: Pricing questions › Can I cancel any time? › Answer",
             );
@@ -253,8 +271,64 @@ describe("Feature: read a suggestion in a modal", () => {
             opened = await openModal({ values: [["metaDescription", "Edited, not saved", "An old description"]] });
         });
 
-        it.skip('pending: the label reads "Current (not saved yet)"', () => {
+        it('the label reads "Current (not saved yet)"', () => {
             expect(text(opened)).to.contain("Current (not saved yet)");
+        });
+    });
+
+    describe("Scenario: another field of the same block list was edited, not this one", () => {
+        let opened: Opened;
+
+        beforeEach(async () => {
+            const saved = contentRows("Yes, any time.");
+            const open = blockList({
+                key: "faq-block",
+                values: [
+                    {
+                        alias: "items",
+                        value: blockList(
+                            { key: "faq-cancel", values: [{ alias: "answer", value: "Yes, any time." }] },
+                            { key: "faq-other", values: [{ alias: "answer", value: "Edited elsewhere" }] },
+                        ),
+                    },
+                ],
+            });
+            opened = await openModal({ place: faqAnswer, values: [["contentRows", open, saved]] });
+        });
+
+        it("the label reads Current, not Current (not saved yet)", () => {
+            expect(text(opened)).to.not.contain("not saved yet");
+        });
+    });
+
+    describe("Scenario: the block field itself was edited and its keys are in another order", () => {
+        let opened: Opened;
+
+        beforeEach(async () => {
+            opened = await openModal({
+                place: faqAnswer,
+                values: [["contentRows", contentRows("Edited, not saved"), contentRows("Yes, any time.")]],
+            });
+        });
+
+        it('the label reads "Current (not saved yet)"', () => {
+            expect(text(opened)).to.contain("Current (not saved yet)");
+        });
+    });
+
+    describe("Scenario: the page has no key to ask about", () => {
+        let opened: Opened;
+
+        beforeEach(async () => {
+            opened = await openModal({ unique: "" });
+        });
+
+        it("no request is sent", () => {
+            expect(opened.repository.requests).to.have.length(0);
+        });
+
+        it("Suggested says suggestions aren't available", () => {
+            expect(text(opened)).to.contain("Suggestions aren't available for this field.");
         });
     });
 
@@ -268,7 +342,7 @@ describe("Feature: read a suggestion in a modal", () => {
             await opened.modal.updateComplete;
         });
 
-        it.skip("pending: a new request is sent with the shown suggestion in earlierSuggestions", () => {
+        it("a new request is sent with the shown suggestion in earlierSuggestions", () => {
             expect(opened.repository.requests[1]?.earlierSuggestions).to.deep.equal(["A new description"]);
         });
     });
@@ -279,11 +353,14 @@ describe("Feature: read a suggestion in a modal", () => {
         beforeEach(async () => {
             opened = await openModal();
             await answer(opened, {
-                data: suggested({ displayValue: "<p>A new description</p><script>window.hacked = true</script>" }),
+                data: suggested({
+                    value: { markup: "<p>A new description</p>", blocks: null },
+                    displayValue: "<p>A new description</p><script>window.hacked = true</script>",
+                }),
             });
         });
 
-        it.skip("pending: the script is not in the page", () => {
+        it("the script is not in the page", () => {
             expectNone(opened.modal.shadowRoot!.querySelector("script"));
         });
     });
@@ -296,7 +373,7 @@ describe("Feature: read a suggestion in a modal", () => {
             await answer(opened, { data: suggested() });
         });
 
-        it.skip("pending: the uai-disclosure-notice is shown", () => {
+        it("the uai-disclosure-notice is shown", () => {
             expect(opened.modal.shadowRoot!.querySelector("uai-disclosure-notice")).to.not.equal(null);
         });
     });
@@ -318,7 +395,7 @@ describe("Feature: read a suggestion in a modal", () => {
                 });
             });
 
-            it.skip('pending: Suggested reads "No suggestion. This needs facts only you know: who said the quote."', () => {
+            it('Suggested reads "No suggestion. This needs facts only you know: who said the quote."', () => {
                 expect(text(opened)).to.contain("No suggestion. This needs facts only you know: who said the quote.");
             });
         });
@@ -331,8 +408,33 @@ describe("Feature: read a suggestion in a modal", () => {
                 await answer(opened, { error: { status: 502, category: "Transient" } });
             });
 
-            it.skip('pending: Suggested reads "Couldn\'t write a suggestion"', () => {
+            it('Suggested reads "Couldn\'t write a suggestion"', () => {
                 expect(text(opened)).to.contain("Couldn't write a suggestion");
+            });
+        });
+
+        describe("Scenario: the field's only problems are checked after saving (NotReCheckable)", () => {
+            let opened: Opened;
+
+            beforeEach(async () => {
+                opened = await openModal();
+                await answer(opened, {
+                    data: suggested({
+                        status: "NotReCheckable",
+                        value: null,
+                        displayValue: null,
+                        fixed: [],
+                        notReChecked: ["Add alt text to the image"],
+                    }),
+                });
+            });
+
+            it("the line shows once", () => {
+                expect(text(opened).split("Checked after you save: Add alt text to the image")).to.have.length(2);
+            });
+
+            it("only Close shows", () => {
+                expect(opened.modal.shadowRoot!.querySelectorAll('uui-button[slot="actions"]')).to.have.length(1);
             });
         });
 
@@ -344,7 +446,7 @@ describe("Feature: read a suggestion in a modal", () => {
                 await answer(opened, { error: { status: 502, category: "Transient" } });
             });
 
-            it.skip("pending: a Try again button shows", () => {
+            it("a Try again button shows", () => {
                 expect(button(opened, "Try again")).to.not.equal(null);
             });
         });
@@ -357,7 +459,7 @@ describe("Feature: read a suggestion in a modal", () => {
                 await answer(opened, { error: { status: 429, retryAfterSeconds: 40 } });
             });
 
-            it.skip("pending: Suggested says to try again in 40 seconds", () => {
+            it("Suggested says to try again in 40 seconds", () => {
                 expect(text(opened)).to.contain(
                     "You've asked for 10 suggestions in the last minute. Try again in 40 seconds.",
                 );
@@ -369,11 +471,11 @@ describe("Feature: read a suggestion in a modal", () => {
 
             beforeEach(async () => {
                 opened = await openModal();
-                (button(opened, "Close") as HTMLElement).click();
+                closeButton(opened).click();
                 await opened.modal.updateComplete;
             });
 
-            it.skip("pending: the request is cancelled", () => {
+            it("the request is cancelled", () => {
                 expect(opened.repository.signals[0]?.aborted).to.equal(true);
             });
         });

@@ -11,6 +11,8 @@ import { cardStateOf, showsLastResults } from "./document-checks-card-state.js";
 import type { RunProgress } from "./document-checks-run.js";
 import type { CheckSummary } from "./document-checks-summary.types.js";
 import { countPlaces } from "./summary-counts.js";
+import type { CcSuggestFixRequest } from "./components/checks-row.element.js";
+import { openSuggestFixModal } from "./suggestions/open-suggest-fix-modal.js";
 import "./components/checks-details.element.js";
 import "./components/checks-foot.element.js";
 import "./components/checks-ghost.element.js";
@@ -164,6 +166,16 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         void this.#checksContext?.refresh();
     }
 
+    #onSuggestFix(event: CustomEvent<CcSuggestFixRequest>) {
+        const { item } = event.detail;
+        const level = this._summary?.mustFix.includes(item)
+            ? "danger"
+            : this._summary?.suggestions.includes(item)
+              ? "warning"
+              : undefined;
+        void openSuggestFixModal(this, event.detail, level);
+    }
+
     #onToggleDetails() {
         this._detailsOpen = !this._detailsOpen;
     }
@@ -191,7 +203,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         const foot = lastResults ?? passedOnly;
 
         return html`
-            <div class="checked">
+            <div class="checked" @cc-suggest-fix=${this.#onSuggestFix}>
                 <cc-checks-status-card
                     .state=${cardState}
                     .mustFixCount=${summary ? countPlaces(summary.mustFix) : 0}

@@ -93,9 +93,12 @@ public class SuggestFixController : ContentChecksApiControllerBase
         if (!_serviceProvider.GetRequiredService<ContentCheckSuggestionRateLimiter>().TryAcquire(userKey.ToString(), out var retryAfterSeconds))
         {
             Response.Headers.RetryAfter = retryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            return StatusCode(
-                StatusCodes.Status429TooManyRequests,
-                CreateProblemDetails("Too many requests", "Too many suggestions were asked for in a minute. Try again shortly."));
+
+            // The backoffice's response handling drops headers it doesn't know, so the seconds also
+            // ride in the body for the client to read.
+            var tooMany = CreateProblemDetails("Too many requests", "Too many suggestions were asked for in a minute. Try again shortly.");
+            tooMany.Extensions["retryAfterSeconds"] = retryAfterSeconds;
+            return StatusCode(StatusCodes.Status429TooManyRequests, tooMany);
         }
 
         var path = requestModel.Path

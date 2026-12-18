@@ -30,7 +30,7 @@ describe("Feature: a Suggest button on a failing field", () => {
     before(async () => {
         await loadTranslations();
         // The strings reach the localization manager a moment after loadLanguage resolves.
-        await waitUntil(() => umbLocalizationManager.localizations.get("en")?.["contentChecks_suggestAFix"]);
+        await waitUntil(() => umbLocalizationManager.localizations.get("en")?.["contentChecksActions_suggestAFix"]);
     });
 
     describe("Scenario: a one-place row whose place can be suggested", () => {
