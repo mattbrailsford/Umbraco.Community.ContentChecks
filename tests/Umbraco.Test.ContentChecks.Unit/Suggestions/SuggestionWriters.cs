@@ -1,11 +1,13 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using Umbraco.AI.Core.Chat;
 using Umbraco.AI.Core.InlineChat;
 using Umbraco.AI.Core.Models;
 using Umbraco.AI.Core.Profiles;
+using Umbraco.AI.Core.PropertyValueOperations;
 using Umbraco.AI.Core.PropertyValueOperations.Transformers;
 using Umbraco.Community.ContentChecks.AI.Suggestions;
 
@@ -19,7 +21,7 @@ internal sealed class SuggestionWriters
 {
     private readonly Mock<IAIChatService> _chat = new();
 
-    private SuggestionWriters(string? profileAlias, bool hasDefaultProfile)
+    private SuggestionWriters(string? profileAlias, bool hasDefaultProfile, IAIPropertyValueDispatcher? dispatcher = null)
     {
         var profiles = profileAlias is null
             ? SuggestionProfiles.With()
@@ -28,7 +30,12 @@ internal sealed class SuggestionWriters
             .ReturnsAsync(hasDefaultProfile);
         var resolver = SuggestionProfiles.Resolver(profiles, profileAlias, new Mock<ILogger<SuggestionProfileResolver>>());
         Writer = new AIContentCheckSuggestionWriter(
-            _chat.Object, resolver, new SuggestionPromptBuilder(), new RichTextSimplifiedPropertyValueTransformer());
+            _chat.Object,
+            resolver,
+            new SuggestionPromptBuilder(),
+            new RichTextSimplifiedPropertyValueTransformer(),
+            dispatcher ?? new Mock<IAIPropertyValueDispatcher>().Object,
+            NullLogger<AIContentCheckSuggestionWriter>.Instance);
     }
 
     public AIContentCheckSuggestionWriter Writer { get; }
@@ -49,6 +56,9 @@ internal sealed class SuggestionWriters
 
     /// <summary>Creates a set-up with the default chat profile (no profile setting).</summary>
     public static SuggestionWriters WithDefaultProfile() => new(null, true);
+
+    /// <summary>Creates a set-up with the default chat profile that places values with this dispatcher.</summary>
+    public static SuggestionWriters WithDispatcher(IAIPropertyValueDispatcher dispatcher) => new(null, true, dispatcher);
 
     /// <summary>Creates a set-up with a named chat profile.</summary>
     public static SuggestionWriters WithProfile(string alias) => new(alias, false);

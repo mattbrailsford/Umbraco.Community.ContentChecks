@@ -84,6 +84,8 @@ public class FindingAFieldsOpenProblemsTests
             IReadOnlyList<ContentCheckLocationStep> path,
             string fieldAlias,
             string value,
+            string? culture,
+            string? segment,
             CancellationToken cancellationToken)
         {
             Calls++;

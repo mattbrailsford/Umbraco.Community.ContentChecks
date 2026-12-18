@@ -1,4 +1,5 @@
 // SF4 — Write a value with AI
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -8,24 +9,25 @@ using Umbraco.AI.Core.Guardrails;
 using Umbraco.AI.Core.Guardrails.Evaluators;
 using Umbraco.AI.Core.Models;
 using Umbraco.AI.Core.Profiles;
+using Umbraco.AI.Core.PropertyValueOperations;
 using Umbraco.AI.Core.Providers.Errors;
 using Umbraco.Cms.Core;
 using Umbraco.Community.ContentChecks.AI.Suggestions;
 using Umbraco.Community.ContentChecks.Core.Checks;
+using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Suggestions;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Suggestions;
 
 /// <summary>
 /// <c>AIContentCheckSuggestionWriter</c> and <c>SuggestionPromptBuilder</c>, built with their real
-/// collaborators and Moq for Umbraco.AI's <c>IAIChatService</c>, <c>IAIProfileService</c> and
-/// <c>IAIPropertyValueDispatcher</c>. T8 specs (AC1, AC2, AC9, AC10) run against <c>SuggestionProfileResolver</c>, which the writer uses for
-/// <c>IsAvailableAsync</c> and the chat call's profile; the prompt specs (AC6 and the prompt rules) run against <c>SuggestionPromptBuilder</c>; the rest are pending until T10 and T11.
+/// collaborators (AC8 uses Umbraco.AI's real property value dispatcher) and Moq for
+/// <c>IAIChatService</c> and <c>IAIProfileService</c>. T8 specs (AC1, AC2, AC9, AC10) run against <c>SuggestionProfileResolver</c>, which the writer uses for
+/// <c>IsAvailableAsync</c> and the chat call's profile; the prompt specs (AC6 and the prompt rules) run against <c>SuggestionPromptBuilder</c>; the rest are pending.
 /// </summary>
 /// <remarks>
 /// The writer is the entry point here: the integration test project doesn't reference the AI
-/// project, and T12 checks the DI wiring on the demo site. The writer doesn't exist yet, so each of their specs keeps its act and assert as a
-/// comment and fails as pending.
+/// project, and T12 checks the DI wiring on the demo site. Specs that still await their task keep their act and assert as a comment and fail as pending.
 /// </remarks>
 public class WritingAValueWithAITests
 {
@@ -402,22 +404,78 @@ public class WritingAValueWithAITests
     [TestFixture]
     public class GivenATopLevelContentRowsValueAndAPathToAnFaqAnswer
     {
+        private readonly NestedBlockList _blocks = new();
+        private string? _placed;
+
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T11: a two-level Block List value (Content Rows > FAQ > FAQ item) and a path
-            // [("contentRows", faqKey), ("items", itemKey)] to "answer"; IAIPropertyValueDispatcher
-            // places the value (real dispatcher if it can be built here, else a fake that applies
-            // SetValue at the path).
+            var writer = SuggestionWriters.WithDispatcher(_blocks.Dispatcher).Writer;
+            _placed = await writer.PlaceAsync(
+                _blocks.Page, _blocks.RootValue, _blocks.Path, "answer", "Yes, any time.", null, null, CancellationToken.None);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheReturnedTopLevelValueHoldsTheNewAnswerInThatBlock()
+            => Assert.That(_blocks.AnswerIn(_placed), Is.EqualTo("Yes, any time."));
+
+        [Test]
+        public void TheOtherItemKeepsItsAnswer()
+            => Assert.That(_blocks.OtherAnswerIn(_placed), Is.EqualTo("Ask us."));
+    }
+
+    // AC8 (T11): a path the dispatcher can't follow
+    [TestFixture]
+    public class GivenAPathToABlockThatIsNotInTheValue
+    {
+        [Test]
+        public async Task NoValueIsReturned()
         {
-            // var placed = await writer.PlaceAsync(page, rootValue, path, "answer", "Yes, any time.", CancellationToken.None);
-            // Assert.That(AnswerIn(placed, itemKey), Is.EqualTo("Yes, any time."));
-            Assert.Fail("Pending: PlaceAsync puts the value in the nested block of the top-level value");
+            var blocks = new NestedBlockList();
+            var path = new[] { blocks.Path[0], new ContentCheckLocationStep { PropertyAlias = "items", ElementKey = Guid.NewGuid() } };
+            var writer = SuggestionWriters.WithDispatcher(blocks.Dispatcher).Writer;
+
+            var placed = await writer.PlaceAsync(blocks.Page, blocks.RootValue, path, "answer", "Yes.", null, null, CancellationToken.None);
+
+            Assert.That(placed, Is.Null);
+        }
+    }
+
+    // AC8 (T11): culture and segment reach the dispatch
+    [TestFixture]
+    public class GivenACultureAndASegment
+    {
+        [Test]
+        public async Task TheDispatchRequestCarriesThemAsItsVariant()
+        {
+            var blocks = new NestedBlockList();
+            AIPropertyValueDispatchRequest? sent = null;
+            var dispatcher = new Mock<IAIPropertyValueDispatcher>();
+            dispatcher.Setup(d => d.DispatchAsync(It.IsAny<AIPropertyValueDispatchRequest>(), It.IsAny<CancellationToken>()))
+                .Callback<AIPropertyValueDispatchRequest, CancellationToken>((r, _) => sent = r)
+                .ReturnsAsync(AIPropertyValueDispatchResult.Ok(new JsonObject()));
+            var writer = SuggestionWriters.WithDispatcher(dispatcher.Object).Writer;
+
+            await writer.PlaceAsync(blocks.Page, blocks.RootValue, blocks.Path, "answer", "Yes.", "da-DK", "mobile", CancellationToken.None);
+
+            Assert.That(sent?.Variant, Is.EqualTo(new AIVariantId("da-DK", "mobile")));
+        }
+    }
+
+    // AC8 (T11): a Rich Text stored value
+    [TestFixture]
+    public class GivenARichTextStoredValueAndAPathToABlock
+    {
+        [Test]
+        public async Task ItIsPlacedAsAnObjectNotAString()
+        {
+            var blocks = new NestedBlockList();
+            var stored = "{\"markup\":\"<p>Yes.</p>\",\"blocks\":{}}";
+            var writer = SuggestionWriters.WithDispatcher(blocks.Dispatcher).Writer;
+
+            var placed = await writer.PlaceAsync(blocks.Page, blocks.RootValue, blocks.Path, "answer", stored, null, null, CancellationToken.None);
+
+            Assert.That(blocks.AnswerNodeIn(placed)?["markup"]?.GetValue<string>(), Is.EqualTo("<p>Yes.</p>"));
         }
     }
 

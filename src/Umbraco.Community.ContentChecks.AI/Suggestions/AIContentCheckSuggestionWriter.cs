@@ -1,13 +1,16 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
 using Umbraco.AI.Core.Chat;
 using Umbraco.AI.Core.Guardrails;
+using Umbraco.AI.Core.PropertyValueOperations;
 using Umbraco.AI.Core.PropertyValueOperations.Transformers;
 using Umbraco.AI.Core.Providers.Errors;
 using Umbraco.AI.Extensions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Suggestions;
+using Umbraco.Extensions;
 using Constants = Umbraco.Cms.Core.Constants;
 
 namespace Umbraco.Community.ContentChecks.AI.Suggestions;
@@ -27,6 +30,8 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
     private readonly SuggestionProfileResolver _profileResolver;
     private readonly SuggestionPromptBuilder _promptBuilder;
     private readonly RichTextSimplifiedPropertyValueTransformer _richTextTransformer;
+    private readonly IAIPropertyValueDispatcher _dispatcher;
+    private readonly ILogger<AIContentCheckSuggestionWriter> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIContentCheckSuggestionWriter"/> class.
@@ -35,16 +40,22 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
     /// <param name="profileResolver">Finds the chat profile to write with.</param>
     /// <param name="promptBuilder">Builds the messages sent to the model.</param>
     /// <param name="richTextTransformer">Wraps a Rich Text reply's markup into the stored value.</param>
+    /// <param name="dispatcher">Umbraco.AI's property value dispatcher, which puts a value inside nested blocks.</param>
+    /// <param name="logger">The logger.</param>
     public AIContentCheckSuggestionWriter(
         IAIChatService chatService,
         SuggestionProfileResolver profileResolver,
         SuggestionPromptBuilder promptBuilder,
-        RichTextSimplifiedPropertyValueTransformer richTextTransformer)
+        RichTextSimplifiedPropertyValueTransformer richTextTransformer,
+        IAIPropertyValueDispatcher dispatcher,
+        ILogger<AIContentCheckSuggestionWriter> logger)
     {
         _chatService = chatService;
         _profileResolver = profileResolver;
         _promptBuilder = promptBuilder;
         _richTextTransformer = richTextTransformer;
+        _dispatcher = dispatcher;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -129,14 +140,62 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
     }
 
     /// <inheritdoc />
-    public Task<string?> PlaceAsync(
+    public async Task<string?> PlaceAsync(
         IContent page,
         string? rootValue,
         IReadOnlyList<ContentCheckLocationStep> path,
         string fieldAlias,
         string value,
+        string? culture,
+        string? segment,
         CancellationToken cancellationToken)
-        => throw new NotImplementedException("T11");
+    {
+        // A field on the page itself has nothing to descend through.
+        if (path.Count == 0)
+        {
+            return value;
+        }
+
+        var segments = new List<AIPropertyPathSegment>();
+        foreach (var step in path)
+        {
+            segments.Add(AIPropertyPathSegment.ForProperty(step.PropertyAlias));
+            segments.Add(AIPropertyPathSegment.ForBlock(step.ElementKey));
+        }
+
+        segments.Add(AIPropertyPathSegment.ForProperty(fieldAlias));
+
+        var variant = new AIVariantId(culture, segment);
+        var variations = page.ContentType.Variations;
+        var request = new AIPropertyValueDispatchRequest(
+            segments,
+            AIPropertyOperation.SetValue,
+            new JsonObject { ["value"] = StoredValueToNode(value) },
+            rootValue is null ? null : ParseOrNull(rootValue),
+            new AIDocumentMetadata(page.ContentType.Key, [variant], variations.VariesByCulture(), variations.VariesBySegment(), page.Name))
+        {
+            Variant = variant,
+        };
+
+        var result = await _dispatcher.DispatchAsync(request, cancellationToken);
+        if (!result.Success)
+        {
+            // Null leaves the field unfound on re-check, so the service counts the value as failing.
+            _logger.LogWarning(
+                "Could not place a suggested value for '{Alias}': {Code} {Message}",
+                fieldAlias,
+                result.Error!.Code,
+                result.Error.Message);
+            return null;
+        }
+
+        return result.NewRootValue?.ToJsonString();
+    }
+
+    // A Rich Text stored value is JSON text with a "markup" property and goes in as that object;
+    // anything else (plain text, which may itself look like JSON) goes in as a string.
+    private static JsonNode? StoredValueToNode(string value)
+        => ParseOrNull(value) is JsonObject obj && obj.ContainsKey("markup") ? obj : JsonValue.Create(value);
 
     private static JsonNode? ParseOrNull(string stored)
     {

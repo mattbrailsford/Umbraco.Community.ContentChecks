@@ -49,6 +49,8 @@ internal sealed class ScriptedSuggestionWriter : IContentCheckSuggestionWriter
         IReadOnlyList<ContentCheckLocationStep> path,
         string fieldAlias,
         string value,
+        string? culture,
+        string? segment,
         CancellationToken cancellationToken)
         => PlacedAs is not null
             ? Task.FromResult<string?>(PlacedAs)

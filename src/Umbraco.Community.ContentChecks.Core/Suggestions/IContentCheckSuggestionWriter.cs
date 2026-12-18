@@ -32,13 +32,17 @@ internal interface IContentCheckSuggestionWriter
     /// <param name="path">The blocks leading to the field, outermost first. Empty when the field is on the page.</param>
     /// <param name="fieldAlias">The field's property alias.</param>
     /// <param name="value">The value to put there, in the field's stored form.</param>
+    /// <param name="culture">The culture being edited, or null when invariant.</param>
+    /// <param name="segment">The segment being edited, or null.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>The new value of the page's top-level property.</returns>
+    /// <returns>The new value of the page's top-level property, or null when the value could not be placed.</returns>
     Task<string?> PlaceAsync(
         IContent page,
         string? rootValue,
         IReadOnlyList<ContentCheckLocationStep> path,
         string fieldAlias,
         string value,
+        string? culture,
+        string? segment,
         CancellationToken cancellationToken);
 }

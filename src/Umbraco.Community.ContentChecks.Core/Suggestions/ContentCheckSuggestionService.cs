@@ -187,7 +187,7 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
             }
 
             var value = written.Value!;
-            var newTopLevel = await writer.PlaceAsync(page, topLevelValue, path, field.PropertyAlias, value, cancellationToken);
+            var newTopLevel = await writer.PlaceAsync(page, topLevelValue, path, field.PropertyAlias, value, culture, segment, cancellationToken);
             var review = await ReCheckAsync(
                 page, field, path, newTopLevel, culture, segment, reCheckable, cancellationToken);
 
