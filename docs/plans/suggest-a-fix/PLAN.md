@@ -63,7 +63,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF2 AC4, AC5, AC9 and SF3 AC1 to AC9 specs green.
   depends-on: T5
 
-- [ ] **T7** - **wire: suggestion service into the Core composer.** story: SF3 (AC1).
+- [x] **T7** - **wire: suggestion service into the Core composer.** story: SF3 (AC1).
   Register `IContentCheckSuggestionService`, `ContentCheckFieldLocator` and the resolution
   overload's dependencies in `Configuration/ContentChecksBuilderExtensions.cs`. No writer is
   registered by Core.
