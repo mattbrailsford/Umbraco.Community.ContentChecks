@@ -187,6 +187,10 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private static string? AdviceFor(string? message, string instruction)
         => string.IsNullOrWhiteSpace(message) || message == instruction ? null : message;
 
+    // Only a criterion names an item; a check's own target has nothing to quote.
+    private static string? QuoteOf(Finding finding, ContentCheckTarget target)
+        => finding.IsCriterion ? target.Quote ?? target.Element?.Quote : null;
+
     private static async Task<RowDraft> DraftForAsync(
         ContentCheckLocationNames names, ContentCheckStoredResult stored, Finding finding, int levelRank)
     {
@@ -201,7 +205,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             {
                 // A page-head element names no field: only the locator says where.
                 places.Add(new PlaceDraft(
-                    new CheckSummaryPlace { PropertyAlias = string.Empty, Culture = target.Culture, Element = element, Advice = finding.Advice },
+                    new CheckSummaryPlace { PropertyAlias = string.Empty, Culture = target.Culture, Element = element, Advice = finding.Advice, Quote = QuoteOf(finding, target) },
                     [],
                     [int.MaxValue],
                     null));
@@ -226,6 +230,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
                     })
                     .ToList(),
                 Advice = finding.Advice,
+                Quote = QuoteOf(finding, target),
             };
             places.Add(new PlaceDraft(place, described.Where, described.Order, described.BlockTypeName));
         }

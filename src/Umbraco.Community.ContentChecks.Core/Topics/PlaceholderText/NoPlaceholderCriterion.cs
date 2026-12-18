@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Criteria;
+using Umbraco.Community.ContentChecks.Core.Markup;
 
 namespace Umbraco.Community.ContentChecks.Core.Topics.PlaceholderText;
 
@@ -52,7 +53,7 @@ internal sealed class NoPlaceholderCriterion : ContentCheckCriterionBase<TextIte
                 DefaultStatus,
                 $"{found.Count} of {judged.Count} text field(s) hold placeholder text.",
                 instruction,
-                found.Select(i => i.ToTarget()).ToList()),
+                found.Select(i => i.ToTarget(ContentCheckQuote.ForMatch(i.Text, matcher.Match(i.Text).Index))).ToList()),
         ];
     }
 

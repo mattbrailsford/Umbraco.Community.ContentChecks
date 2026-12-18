@@ -36,4 +36,10 @@ public sealed class ContentCheckTarget
     /// The markup element this result concerns, or <c>null</c> when it is not about one element.
     /// </summary>
     public ContentCheckTargetElement? Element { get; init; }
+
+    /// <summary>
+    /// A short plain-text line that names what was found, for a result with no <see cref="Element"/>
+    /// (for example the placeholder words in a field), or <c>null</c>.
+    /// </summary>
+    public string? Quote { get; init; }
 }

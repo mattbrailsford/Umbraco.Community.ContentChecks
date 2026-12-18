@@ -36,6 +36,12 @@ public class CheckSummaryPlaceResponseModel
     public string? Advice { get; set; }
 
     /// <summary>
+    /// A short plain-text line naming the item the place is about, such as a heading's text.
+    /// Never markup.
+    /// </summary>
+    public string? Quote { get; set; }
+
+    /// <summary>
     /// The element of the rendered page the problem is on, if the criterion named one.
     /// </summary>
     public CheckSummaryPlaceElementResponseModel? Element { get; set; }

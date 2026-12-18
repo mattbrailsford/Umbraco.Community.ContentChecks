@@ -79,6 +79,7 @@ export type CheckSummaryPlaceResponseModel = {
     tabAlias?: null | string;
     path: Array<CheckSummaryPathStepResponseModel>;
     advice?: null | string;
+    quote?: null | string;
     element?: null | CheckSummaryPlaceElementResponseModel;
 };
 
@@ -188,11 +189,13 @@ export type ContentCheckTarget = {
     segment?: null | string;
     path?: null | Array<ContentCheckLocationStep>;
     element?: null | ContentCheckTargetElement;
+    quote?: null | string;
 };
 
 export type ContentCheckTargetElement = {
     locator: string;
     snippet: string;
+    quote?: null | string;
 };
 
 export type EvaluationItemResponseModel = {

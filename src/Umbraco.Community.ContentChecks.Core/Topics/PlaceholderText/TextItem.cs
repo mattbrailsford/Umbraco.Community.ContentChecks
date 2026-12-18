@@ -54,9 +54,11 @@ internal sealed class TextItem
     /// <summary>
     /// Builds the target a finding points at: the property, and the block it is in.
     /// </summary>
+    /// <param name="quote">A short plain-text line naming the text found, if any.</param>
     /// <returns>The target.</returns>
-    public ContentCheckTarget ToTarget() => new()
+    public ContentCheckTarget ToTarget(string? quote = null) => new()
     {
+        Quote = quote,
         PropertyAlias = PropertyAlias,
         Culture = Culture,
         Segment = Segment,

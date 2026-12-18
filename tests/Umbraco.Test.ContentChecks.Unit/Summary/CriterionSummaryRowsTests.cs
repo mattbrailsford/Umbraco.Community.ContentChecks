@@ -83,6 +83,39 @@ public class CriterionSummaryRowsTests
             }
         }
 
+        // Quote line: a place carries the quote of its target, or of its target's element
+        [TestFixture]
+        public class GivenTargetsWithQuotes : SummaryScenario
+        {
+            [SetUp]
+            public void SetUp()
+            {
+                NewDocument();
+                var check = Check(RequirementLevel.Recommended);
+                var fromElement = new ContentCheckTarget
+                {
+                    PropertyAlias = "body",
+                    Element = new ContentCheckTargetElement { Locator = "h2", Snippet = "<h2>Our services</h2>", Quote = "“Our services”" },
+                };
+                var fromField = new ContentCheckTarget { PropertyAlias = "intro", Quote = "“Lorem ipsum…”" };
+                Arrange(
+                    [Target(Root, [], check)],
+                    StoredFor(
+                        check,
+                        ContentCheckStatus.Warn,
+                        propertyAlias: null,
+                        criteria: [Criterion("not-empty", ContentCheckStatus.Warn, fromElement, fromField, Property("plain"))]));
+            }
+
+            [Test]
+            public void EachPlaceHasItsOwnQuoteAndNoneWhenThereIsNone()
+            {
+                Assert.That(
+                    Summary.Suggestions.Single().Places.Select(p => p.Quote),
+                    Is.EqualTo(new string?[] { "“Our services”", "“Lorem ipsum…”", null }));
+            }
+        }
+
         // AC3. Given a target with an `element` locator
         [TestFixture]
         public class GivenElementLocatorInPlaces : SummaryScenario

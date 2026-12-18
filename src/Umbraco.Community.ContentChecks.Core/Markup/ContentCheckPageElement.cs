@@ -31,6 +31,11 @@ internal sealed class ContentCheckPageElement
     public required string Snippet { get; init; }
 
     /// <summary>
+    /// Gets a short plain-text line that names the element for the editor; <c>null</c> when there is none.
+    /// </summary>
+    public string? Quote { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the element is inside the content area and not inside an
     /// excluded region (header, footer, nav or <c>[data-contentchecks-ignore]</c>).
     /// </summary>
@@ -42,5 +47,5 @@ internal sealed class ContentCheckPageElement
     /// </summary>
     /// <returns>The target element.</returns>
     public ContentCheckTargetElement ToTargetElement()
-        => _targetElement ??= new ContentCheckTargetElement { Locator = Locator, Snippet = Snippet };
+        => _targetElement ??= new ContentCheckTargetElement { Locator = Locator, Snippet = Snippet, Quote = Quote };
 }

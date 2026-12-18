@@ -115,6 +115,7 @@ internal sealed class ContentCheckPageModel
                     Position = position,
                     Locator = BuildLocator(node),
                     Snippet = BuildSnippet(node),
+                    Quote = list is null ? null : ContentCheckQuote.ForElement(node),
                     InContentArea = inArea && !excluded,
                 });
 

@@ -14,4 +14,10 @@ public sealed class ContentCheckTargetElement
     /// A short piece of the element's markup, for showing the editor which one it is.
     /// </summary>
     public required string Snippet { get; init; }
+
+    /// <summary>
+    /// A short plain-text line that names the element for the editor, such as a heading's text.
+    /// <c>null</c> when there is nothing sensible to show.
+    /// </summary>
+    public string? Quote { get; init; }
 }

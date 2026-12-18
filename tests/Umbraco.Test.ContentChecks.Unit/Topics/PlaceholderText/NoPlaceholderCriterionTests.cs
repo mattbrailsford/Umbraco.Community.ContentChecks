@@ -34,4 +34,23 @@ public class NoPlaceholderCriterionTests
             });
         }
     }
+
+    [TestFixture]
+    public class GivenTextWithPlaceholderWords
+    {
+        [Test]
+        public void TheTargetQuotesTheWordsFoundOnwards()
+        {
+            var phraseLists = new Mock<IContentCheckPhraseLists>();
+            phraseLists.Setup(p => p.Get("placeholderText", "en-US")).Returns(new HashSet<string> { "lorem ipsum" });
+            var item = new TextItem(new ContentCheckFieldValue { Alias = "intro" }, "Welcome.\nLorem  ipsum dolor sit amet", "en-US", null);
+
+            var results = new NoPlaceholderCriterion().Evaluate(
+                [item],
+                new object(),
+                new ContentCheckCriterionContext { ContentKey = Guid.NewGuid(), Culture = "en-US", PhraseLists = phraseLists.Object });
+
+            Assert.That(results.Single().Targets.Single().Quote, Is.EqualTo("“Lorem ipsum dolor sit amet”"));
+        }
+    }
 }

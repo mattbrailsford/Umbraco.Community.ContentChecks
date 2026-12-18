@@ -16,6 +16,7 @@ function toItem(item: CheckSummaryItemResponseModel): CheckSummaryItem {
             propertyAlias: place.propertyAlias,
             tabAlias: place.tabAlias ?? undefined,
             advice: place.advice ?? undefined,
+            quote: place.quote ?? undefined,
             path: place.path.map((step) => ({
                 propertyAlias: step.propertyAlias,
                 elementKey: step.elementKey,

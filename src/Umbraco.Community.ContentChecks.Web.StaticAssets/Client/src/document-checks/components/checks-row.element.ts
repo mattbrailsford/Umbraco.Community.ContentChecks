@@ -111,6 +111,11 @@ export class CcChecksRowElement extends UmbLitElement {
         )}`;
     }
 
+    /** The item a place is about, as plain text (never markup), in the muted meta style. */
+    #renderQuote(place?: CheckSummaryPlace) {
+        return place?.quote ? html`<div class="meta quote">${place.quote}</div>` : nothing;
+    }
+
     override render() {
         const item = this.item;
         if (!item) return nothing;
@@ -127,6 +132,7 @@ export class CcChecksRowElement extends UmbLitElement {
                     @keydown=${expandable ? this.#onSummaryKeydown : nothing}>
                     <div>
                         <div class="instruction">${item.instruction}${this.#renderBlockName(item)}</div>
+                        ${this.#renderQuote(item.places.length === 1 ? item.places[0] : undefined)}
                         <div class="meta">
                             ${item.isWholePage ? this.localize.term("contentChecksLabels_wholePage") : this.#renderWhere(item)}
                         </div>
@@ -159,6 +165,7 @@ export class CcChecksRowElement extends UmbLitElement {
                                   (place) =>
                                       html`<div class="place">
                                           <div>${this.#renderPlaceName(item, place)}</div>
+                                          ${this.#renderQuote(place)}
                                           ${place.advice ? html`<div class="meta">${place.advice}</div>` : nothing}
                                       </div>`,
                               )}
@@ -193,6 +200,9 @@ export class CcChecksRowElement extends UmbLitElement {
             .meta {
                 color: var(--uui-color-text-alt);
                 font-size: var(--uui-type-small-size);
+            }
+            .quote {
+                overflow-wrap: anywhere;
             }
             .guidance-toggle {
                 all: unset;

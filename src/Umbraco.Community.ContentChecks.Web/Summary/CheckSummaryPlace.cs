@@ -35,6 +35,12 @@ public sealed class CheckSummaryPlace
     /// Gets a per-place line shown when the row is expanded.
     /// </summary>
     public string? Advice { get; init; }
+
+    /// <summary>
+    /// Gets a short plain-text line naming the item the place is about (a heading's text, a link's
+    /// text and target, an image's file name), or <c>null</c> when there is nothing sensible.
+    /// </summary>
+    public string? Quote { get; init; }
 }
 
 /// <summary>
