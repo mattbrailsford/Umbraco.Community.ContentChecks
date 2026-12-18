@@ -76,6 +76,8 @@ export type CheckSummaryPlaceElementResponseModel = {
 export type CheckSummaryPlaceResponseModel = {
     propertyAlias: string;
     culture?: null | string;
+    segment?: null | string;
+    canSuggest: boolean;
     tabAlias?: null | string;
     path: Array<CheckSummaryPathStepResponseModel>;
     advice?: null | string;
@@ -292,6 +294,34 @@ export type StartEvaluationRequestModel = {
 export type StartEvaluationResponseModel = {
     runId: string;
 };
+
+export type SuggestFixPathStepRequestModel = {
+    propertyAlias: string;
+    elementKey: string;
+};
+
+export type SuggestFixRequestModel = {
+    contentKey: string;
+    culture?: null | string;
+    segment?: null | string;
+    propertyAlias: string;
+    path: Array<SuggestFixPathStepRequestModel>;
+    rootValue?: unknown;
+    earlierSuggestions: Array<string>;
+};
+
+export type SuggestFixResponseModel = {
+    status: SuggestFixStatus;
+    value?: unknown;
+    basedOn?: unknown;
+    displayValue?: null | string;
+    fixed: Array<string>;
+    stillOpen: Array<string>;
+    notReChecked: Array<string>;
+    reason?: null | string;
+};
+
+export type SuggestFixStatus = 'Suggested' | 'Declined' | 'NoPassingValue' | 'NothingToFix' | 'NotReCheckable';
 
 export type TreeItemResponseModel = {
     key: string;
@@ -933,6 +963,55 @@ export type PutPoliciesByKeyResponses = {
 };
 
 export type PutPoliciesByKeyResponse = PutPoliciesByKeyResponses[keyof PutPoliciesByKeyResponses];
+
+export type PostSuggestionData = {
+    body: SuggestFixRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/content-checks/management/api/v1/suggestion';
+};
+
+export type PostSuggestionErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetails;
+};
+
+export type PostSuggestionError = PostSuggestionErrors[keyof PostSuggestionErrors];
+
+export type PostSuggestionResponses = {
+    /**
+     * OK
+     */
+    200: SuggestFixResponseModel;
+};
+
+export type PostSuggestionResponse = PostSuggestionResponses[keyof PostSuggestionResponses];
 
 export type GetTreeByKeyAncestorsData = {
     body?: never;
