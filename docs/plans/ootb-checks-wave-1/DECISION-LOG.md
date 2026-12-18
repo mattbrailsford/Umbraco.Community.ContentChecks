@@ -115,3 +115,4 @@
 - **17-12-2026** Checks have an optional icon: Icon on [ContentCheck], default interface member on IContentCheck (existing implementers keep compiling), shown in the check picker and policy check list, not on the document Checks tab (check names, user)
 - **17-12-2026** Icons: images icon-picture, headings icon-heading, link text icon-link, broken links icon-unlink, leftover placeholder text icon-notepad, search appearance icon-search, required property icon-checkbox, rubric icon-wand (check names, user)
 - **17-12-2026** Default icon is the package's registered icon-content-checks-clipboard-check (the name icon-clipboard-check is not registered), applied once in the server mapping so the API always returns an icon (check names, agent)
+- **18-12-2026** Server now enforces criterion setting rules on save: policy create/update returns 400 when a check's config or an enabled criterion's settings break their rules (user decision, PR choice 1)
