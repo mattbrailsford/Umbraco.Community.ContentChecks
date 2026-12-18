@@ -7,7 +7,7 @@ namespace Umbraco.Community.ContentChecks.AI.Tools;
 /// grouping purposes -- auto-discovered by Umbraco.AI the same way as its own built-in scopes
 /// (e.g. <c>ContentReadScope</c>).
 /// </summary>
-[AIToolScope(ScopeId, Icon = "icon-clipboard-check", Domain = "Content Checks")]
+[AIToolScope(ScopeId, Icon = "icon-content-checks-clipboard-check", Domain = "Content Checks")]
 public sealed class ContentChecksToolScope : AIToolScopeBase
 {
     /// <summary>
