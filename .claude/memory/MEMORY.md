@@ -1,6 +1,8 @@
 # Memory index
 
 One line per file in this folder, newest relevant first. See `README.md` for the format.
+- [topics-and-criteria-decision](topics-and-criteria-decision.md) — standard checks are topics plus discovered criteria; dotted criteria config keys; [Range] enforced on save
+- [markup-attribution-decision](markup-attribution-decision.md) — rendered findings traced to fields; template findings dropped; own-host absolute URLs matched
 - [check-permissions-decision](check-permissions-decision.md) — start a check needs Update on the page, view needs Browse; several-page runs also need section access
 - [results-per-culture-decision](results-per-culture-decision.md) — variant pages evaluated and stored per culture; reads narrowed by property variance
 - [agent-tool-cultures-decision](agent-tool-cultures-decision.md) — run_content_checks: all cultures when none given, otherCulturesWithMustFix when one is

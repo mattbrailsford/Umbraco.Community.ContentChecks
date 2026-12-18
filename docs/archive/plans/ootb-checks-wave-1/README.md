@@ -1,5 +1,7 @@
 # Out-of-the-box checks, Wave 1
 
+> **Status:** Shipped in #6 into `v18/dev`. Follow-ups listed in the PR thread, not filed.
+
 | File | In one line | Needs you |
 |---|---|---|
 | ✅ [Brief](./BRIEF.md) | First six standard checks, plus topics, criteria and editor-vs-template sorting | 1 guess |
