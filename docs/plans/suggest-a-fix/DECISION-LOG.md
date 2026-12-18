@@ -80,3 +80,4 @@
 - **18-12-2026** T21 e2e targets the demo Home's real rows (Add a meta description; grouped FAQ row) since the plan's Search description / Pricing FAQ names don't exist there (feature-build, task 21, agent)
 - **18-12-2026** Seed's unanswered FAQ question changed to 'Is Umbraco open source?' because the writer correctly declines questions needing invented facts; older demo DBs need the same edit (feature-build, task 21, agent)
 - **18-12-2026** No product bug found by the e2e; nested Umbraco.AI placing works; Home is invariant so place.culture vs active variant not exercised on a multilingual page (feature-build, task 21, agent)
+- **18-12-2026** For the PR description: Umbraco.AI's audit log keeps prompts, page text included, for 14 days by default (AIAuditLogOptions.RetentionDays = 14, PersistPrompts = true; confirmed in source at Umbraco.AI 18.9.0; configurable; cleanup not tested at runtime) (feature-build, task 22, agent)

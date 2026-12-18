@@ -196,7 +196,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
 
 ## Docs
 
-- [ ] **T22** - story: SF2 (AC6, AC8). Reword `docs/core-contract-spec.md` where it says fixes
+- [x] **T22** - story: SF2 (AC6, AC8). Reword `docs/core-contract-spec.md` where it says fixes
   were "cut entirely" (§1 item 1, the `Message` comment, the cut-items row): checks still never
   fix; suggestions are written outside the check and applied only to the open page. Mark
   "Suggest a fix" as built in `docs/ootb-check-suite.md`. Add the audit log note (Umbraco.AI
