@@ -16,7 +16,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF2 AC8 spec green; existing runner tests still green.
   depends-on: none. parallel-group: A
 
-- [ ] **T2** - story: SF2 (AC1, AC2, AC3, AC6, AC7). Add `ContentCheckValueOverride`
+- [x] **T2** - story: SF2 (AC1, AC2, AC3, AC6, AC7). Add `ContentCheckValueOverride`
   (`Core/Suggestions/`: top-level alias, culture, segment, value) and an internal overload of
   `ContentCheckResolutionService.ResolveAsync` that takes it. The root snapshot and every
   cascaded block snapshot read the override in place of the saved value, and report

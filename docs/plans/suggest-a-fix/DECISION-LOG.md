@@ -35,3 +35,6 @@
 - **18-12-2026:** T10 waits for T11 because both write `AIContentCheckSuggestionWriter`; T11 creates it.
 - **18-12-2026:** The end-to-end test (T21) needs a real Umbraco.AI chat profile on the demo site; no fake writer ships in the package.
 - **18-12-2026** IsTrial only suppresses ContentCheckReportCompletedNotification; the result cache is not skipped (callers need a null ContentStamp); AC7 no-cache behaviour left to T2 (feature-build, task T1, agent)
+- **18-12-2026** AC1 spec uses a Textbox title required-property check as stand-in for Search description; override path is identical (feature-build, task 2, agent)
+- **18-12-2026** AC3 spec covers only NotApplicable on the override value; 'counts as passing' mapping is T6 (feature-build, task 2, agent)
+- **18-12-2026** Override applies only when culture and segment equal the requested ones; a non-matching override is silently ignored, so T5/T6 must pass matching culture/segment or validate (feature-build, task 2, agent)

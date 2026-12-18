@@ -4,3 +4,4 @@ Demo site: https://127.0.0.1:44300 (worktree .claude/worktrees/suggest-a-fix; st
 PR: https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/pull/7
 
 - **T1** `d4104d5` Unit 646 passed; Integration 63 passed/8 skipped (pending T2/T3/T6 fixtures); GivenATrialRun fail-first confirmed plus non-trial control; dotnet format clean; review PASS round 1 (doc-comment fix applied); smoke = DI-resolved runner integration test (no entry point calls IsTrial yet, no screen)
+- **T2** `467d82f` Unit 646 passed; Integration 72 passed/29 skipped (3 SF2 AC4/AC5/AC9 pending T3/T6, rest later tasks); PersistenceIntegration 6 passed; AC1/2/3/6/7 specs green, fail-first by breaking code three ways; dotnet format clean; review PASS round 1; smoke = DI-resolved integration tests (no entry point yet, no screen)
