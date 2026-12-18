@@ -25,7 +25,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF2 AC1, AC2, AC3, AC6, AC7 specs green (integration, SQLite).
   depends-on: none. parallel-group: A
 
-- [ ] **T3** - story: SF1 (AC5), SF2 (AC4). Add `ContentCheckFieldLocator`
+- [x] **T3** - story: SF1 (AC5), SF2 (AC4). Add `ContentCheckFieldLocator`
   (`Core/Suggestions/`): from a page, a path of `{propertyAlias, elementKey}` and a top-level
   value, it returns the field's value, culture and segment, editor alias, data type key, and
   the `maxLength` from `IPropertyEditorSchemaService` (Textbox and Textarea). It returns a

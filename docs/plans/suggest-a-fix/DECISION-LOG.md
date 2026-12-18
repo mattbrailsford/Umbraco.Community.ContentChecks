@@ -38,3 +38,6 @@
 - **18-12-2026** AC1 spec uses a Textbox title required-property check as stand-in for Search description; override path is identical (feature-build, task 2, agent)
 - **18-12-2026** AC3 spec covers only NotApplicable on the override value; 'counts as passing' mapping is T6 (feature-build, task 2, agent)
 - **18-12-2026** Override applies only when culture and segment equal the requested ones; a non-matching override is silently ignored, so T5/T6 must pass matching culture/segment or validate (feature-build, task 2, agent)
+- **18-12-2026** Locator takes culture/segment and narrows by property variance; path steps reuse ContentCheckLocationStep (Index ignored) (feature-build, task 3, agent)
+- **18-12-2026** Blocks embedded inside Rich Text are not walked (no element source exists), so a field there gives NotFound (feature-build, task 3, agent)
+- **18-12-2026** Top-level data type key read via IContentTypeService because page.Properties type had empty DataTypeKey in tests (feature-build, task 3, agent)
