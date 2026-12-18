@@ -51,3 +51,6 @@
 - **18-12-2026** Retry request gets synthesized Mandatory instructions for maxLength and dropped rich text block; checks matched before/after by check key plus criterion alias (feature-build, task 6, agent)
 - **18-12-2026** A placement that loses the field counts as failing; writer failure returns NoPassingValue with FailureCategory/FailureDetails (feature-build, task 6, agent)
 - **18-12-2026** Specs for T8 test an internal SuggestionProfileResolver directly since the writer (T10/T11) doesn't exist yet; resolver not in ARCHITECTURE file list (feature-build, task 8, agent)
+- **18-12-2026** Page-text 4,000-char cap applies to the text under the 'Other text on the page:' heading, not the whole message (feature-build, task 9, agent)
+- **18-12-2026** Rich Text current value goes to the model as markup only; T10 must wrap the reply back into { markup, blocks } (feature-build, task 9, agent)
+- **18-12-2026** SuggestionReply is internal; make public in T10 if AIOutputSchema.FromType needs it (feature-build, task 9, agent)

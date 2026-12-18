@@ -80,7 +80,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF4 AC1, AC2, AC9, AC10 specs green.
   depends-on: T4. parallel-group: B
 
-- [ ] **T9** - story: SF4 (AC6), SF3 (AC5, AC6). Add `SuggestionPromptBuilder` and
+- [x] **T9** - story: SF4 (AC6), SF3 (AC5, AC6). Add `SuggestionPromptBuilder` and
   `SuggestionReply` (`{ value, declined, reason }`). The system message says: fix the listed
   problems in order, keep to the limits, never invent names, numbers, dates, prices or quotes
   (decline and say what's missing instead), don't repeat the earlier values, and for rich text
