@@ -54,3 +54,6 @@
 - **18-12-2026** Page-text 4,000-char cap applies to the text under the 'Other text on the page:' heading, not the whole message (feature-build, task 9, agent)
 - **18-12-2026** Rich Text current value goes to the model as markup only; T10 must wrap the reply back into { markup, blocks } (feature-build, task 9, agent)
 - **18-12-2026** SuggestionReply is internal; make public in T10 if AIOutputSchema.FromType needs it (feature-build, task 9, agent)
+- **18-12-2026** InvalidRequest maps to Blocked; NotFound/Unknown to Unknown; NetworkError/Cancelled to Transient (feature-build, task T10, agent)
+- **18-12-2026** AIContentCheckSuggestionWriter created in T10 with PlaceAsync as a NotImplementedException stub because T11 runs after T10; T11 fills it (feature-build, task T10, agent)
+- **18-12-2026** Writer takes the concrete RichTextSimplifiedPropertyValueTransformer; T12 must register it and confirm it resolves (feature-build, task T10, agent)

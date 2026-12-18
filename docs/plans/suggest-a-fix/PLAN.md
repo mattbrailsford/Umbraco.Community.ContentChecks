@@ -90,7 +90,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   no-invent rule green.
   depends-on: T4. parallel-group: B
 
-- [ ] **T10** - story: SF4 (AC3, AC4, AC5, AC7, AC11). `AIContentCheckSuggestionWriter.WriteAsync`
+- [x] **T10** - story: SF4 (AC3, AC4, AC5, AC7, AC11). `AIContentCheckSuggestionWriter.WriteAsync`
   with `IAIChatService.GetChatResponseAsync` and `AIChatBuilder`: `WithAlias("content-check-suggest-fix")`,
   `WithProfile` when set, `WithOutputSchema(AIOutputSchema.FromType<SuggestionReply>())`,
   `TryGetResult<T>`. Rich text goes through `RichTextSimplifiedPropertyValueTransformer`'s
