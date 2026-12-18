@@ -69,7 +69,7 @@ public class ContentCheckEvaluationServiceTests
             .Setup(s => s.ResolveAsync(content, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync([rootTarget, nestedTarget]);
 
-        var runner = new ContentCheckRunner(new InMemoryContentCheckResultCache(), Mock.Of<IEventAggregator>(), Mock.Of<IContentCheckMarkupProvider>());
+        var runner = new ContentCheckRunner(new InMemoryContentCheckResultCache(), Mock.Of<IEventAggregator>(), Mock.Of<IContentCheckMarkupProvider>(), Mock.Of<IContentCheckAttributionBuilder>());
         var service = new ContentCheckEvaluationService(resolutionService.Object, runner);
 
         var progress = new RecordingProgress<ContentCheckEvaluationProgress>();
@@ -101,7 +101,7 @@ public class ContentCheckEvaluationServiceTests
             .Setup(s => s.ResolveAsync(content, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        var runner = new ContentCheckRunner(new InMemoryContentCheckResultCache(), Mock.Of<IEventAggregator>(), Mock.Of<IContentCheckMarkupProvider>());
+        var runner = new ContentCheckRunner(new InMemoryContentCheckResultCache(), Mock.Of<IEventAggregator>(), Mock.Of<IContentCheckMarkupProvider>(), Mock.Of<IContentCheckAttributionBuilder>());
         var service = new ContentCheckEvaluationService(resolutionService.Object, runner);
 
         var report = await service.EvaluateAsync(content);
@@ -122,7 +122,7 @@ public class ContentCheckEvaluationServiceTests
             .Setup(s => s.ResolveAsync(content, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        var runner = new ContentCheckRunner(new InMemoryContentCheckResultCache(), Mock.Of<IEventAggregator>(), Mock.Of<IContentCheckMarkupProvider>());
+        var runner = new ContentCheckRunner(new InMemoryContentCheckResultCache(), Mock.Of<IEventAggregator>(), Mock.Of<IContentCheckMarkupProvider>(), Mock.Of<IContentCheckAttributionBuilder>());
         var service = new ContentCheckEvaluationService(resolutionService.Object, runner);
 
         var report = await service.EvaluateAsync(content);

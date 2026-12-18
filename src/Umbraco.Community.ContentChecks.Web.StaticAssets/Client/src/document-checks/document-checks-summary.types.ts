@@ -11,6 +11,8 @@ export interface CheckSummaryPlace {
     tabAlias?: string;
     path: CheckSummaryStep[];
     advice?: string;
+    /** Plain text naming the item the place is about (a heading's text, a link, an image's file name). */
+    quote?: string;
 }
 
 /**

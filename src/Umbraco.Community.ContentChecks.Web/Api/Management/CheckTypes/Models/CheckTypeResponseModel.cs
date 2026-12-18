@@ -28,6 +28,13 @@ public class CheckTypeResponseModel
     public string Description { get; set; } = string.Empty;
 
     /// <summary>
+    /// The name of the backoffice icon shown beside the check. Always set: a check that declares
+    /// none gets the package's default check icon.
+    /// </summary>
+    [Required]
+    public string Icon { get; set; } = string.Empty;
+
+    /// <summary>
     /// Whether running the check is metered.
     /// </summary>
     public ContentCheckCost Cost { get; set; }

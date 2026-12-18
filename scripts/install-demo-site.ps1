@@ -131,7 +131,11 @@ Copy-Item "$ScriptDir/templates/ContentChecksBlocksSeed.cs" "$demoSiteDir/Conten
 New-Item -ItemType Directory -Force -Path "$demoSiteDir/Views/Partials/blocklist/Components" | Out-Null
 Copy-Item "$ScriptDir/templates/Views/blocklist/Components/*.cshtml" "$demoSiteDir/Views/Partials/blocklist/Components/"
 
-# A second Home page whose content passes every Mandatory check, so the AI rubric check runs on it.
+# Wrap the Clean layout's page body in <main> on startup (the layout only exists once Clean's
+# package migration has run, so it can't be patched on disk here).
+Copy-Item "$ScriptDir/templates/ContentChecksMainWrapSeed.cs" "$demoSiteDir/ContentChecksMainWrapSeed.cs"
+
+# A second Home page with a meta description (Recommended), so its property checks pass and the AI rubric check can fail it.
 Copy-Item "$ScriptDir/templates/ContentChecksPricingPageSeed.cs" "$demoSiteDir/ContentChecksPricingPageSeed.cs"
 
 $ccProjects = @(

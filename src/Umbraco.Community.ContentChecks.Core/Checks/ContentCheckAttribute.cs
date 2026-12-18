@@ -28,4 +28,10 @@ public class ContentCheckAttribute(string alias, string name) : Attribute
     /// Whether the check's output is reproducible. Defaults to <see cref="ContentCheckKind.Deterministic"/>.
     /// </summary>
     public ContentCheckKind Kind { get; set; } = ContentCheckKind.Deterministic;
+
+    /// <summary>
+    /// The name of the Umbraco backoffice icon shown beside the check in the policy editor, for
+    /// example <c>icon-picture</c>. Leave unset to get the package's default check icon.
+    /// </summary>
+    public string? Icon { get; set; }
 }

@@ -48,6 +48,12 @@ public sealed class ContentCheckSnapshot : IContentCheckSnapshot
     public string? ContentStamp => RuleVersion + _content.UpdateDate.Ticks.ToString(CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
+    public string? GetName(string? culture)
+        => culture is not null && _content.ContentType.VariesByCulture()
+            ? _content.GetCultureName(culture)
+            : _content.Name;
+
+    /// <inheritdoc />
     public bool HasProperty(string alias) => _content.HasProperty(alias);
 
     /// <inheritdoc />
@@ -66,4 +72,34 @@ public sealed class ContentCheckSnapshot : IContentCheckSnapshot
                 property.PropertyType.VariesByCulture() ? culture : null,
                 property.PropertyType.VariesBySegment() ? segment : null)
             : _content.GetValue<TValue>(alias, culture, segment);
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Narrows the culture and segment by each property's variance, like <see cref="GetValue{TValue}"/>.
+    /// </remarks>
+    public IReadOnlyList<ContentCheckPropertyValue> GetPropertyValues(string? culture, string? segment)
+    {
+        var result = new List<ContentCheckPropertyValue>();
+        foreach (var property in _content.Properties)
+        {
+            var wantedCulture = property.PropertyType.VariesByCulture() ? culture : null;
+            var wantedSegment = property.PropertyType.VariesBySegment() ? segment : null;
+            var value = property.Values.FirstOrDefault(v =>
+                string.Equals(v.Culture, wantedCulture, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(v.Segment, wantedSegment, StringComparison.OrdinalIgnoreCase));
+            if (value is not null)
+            {
+                result.Add(new ContentCheckPropertyValue
+                {
+                    Alias = property.Alias,
+                    PropertyEditorAlias = property.PropertyType.PropertyEditorAlias,
+                    Culture = value.Culture,
+                    Segment = value.Segment,
+                    Value = value.EditedValue,
+                });
+            }
+        }
+
+        return result;
+    }
 }

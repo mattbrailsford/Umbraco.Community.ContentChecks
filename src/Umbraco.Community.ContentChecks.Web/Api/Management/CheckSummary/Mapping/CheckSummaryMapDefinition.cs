@@ -63,6 +63,10 @@ public class CheckSummaryMapDefinition : IMapDefinition
         target.TabAlias = source.TabAlias;
         target.Path = context.MapEnumerable<CheckSummaryPathStep, CheckSummaryPathStepResponseModel>(source.Path);
         target.Advice = source.Advice;
+        target.Quote = source.Quote;
+        target.Element = source.Element is null
+            ? null
+            : new CheckSummaryPlaceElementResponseModel { Locator = source.Element.Locator, Snippet = source.Element.Snippet };
     }
 
     // Umbraco.Code.MapAll

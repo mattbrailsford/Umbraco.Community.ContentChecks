@@ -47,6 +47,21 @@ public class MarkupContentCheckBaseTests
     }
 
     [Test]
+    public async Task EvaluateAsync_FetchFailed_OnlyAStatusCodeGiven_NamesTheStatus()
+    {
+        var context = new ContentCheckMarkupContext
+        {
+            Content = new InMemoryContentCheckSnapshot(Guid.NewGuid(), "page"),
+            Markup = new ContentCheckMarkupResult { Success = false, StatusCode = 503 },
+            Document = MarkupTestHelpers.DocumentFor(string.Empty),
+        };
+
+        var result = await _check.EvaluateAsync(context, new ContentCheckConfig(), CancellationToken.None);
+
+        Assert.That(result.Message, Is.EqualTo("The page responded with status 503."));
+    }
+
+    [Test]
     public async Task EvaluateAsync_FetchSucceeded_CallsTheDerivedCheckWithTheFetchedHtml()
     {
         var context = new ContentCheckMarkupContext

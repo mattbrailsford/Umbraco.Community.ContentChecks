@@ -1,3 +1,5 @@
+using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+
 namespace Umbraco.Community.ContentChecks.Core.Checks;
 
 /// <summary>
@@ -11,6 +13,7 @@ public sealed class InMemoryContentCheckSnapshot : IContentCheckSnapshot
 {
     private readonly Dictionary<(string Alias, string? Culture, string? Segment), object?> _values = [];
     private readonly Dictionary<string, string> _propertyNames = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _propertyEditorAliases = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _declaredProperties = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -58,6 +61,42 @@ public sealed class InMemoryContentCheckSnapshot : IContentCheckSnapshot
             ? typed
             : default;
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// Holds no property variance, so a property's value is the one stored for exactly the requested
+    /// culture and segment, else its invariant one.
+    /// </remarks>
+    public IReadOnlyList<ContentCheckPropertyValue> GetPropertyValues(string? culture, string? segment)
+        => _values
+            .GroupBy(v => v.Key.Alias, StringComparer.OrdinalIgnoreCase)
+            .Select(group => ContentCheckElementInstanceSnapshot.SelectValue(
+                group.Select(v => new ContentCheckElementPropertyValue
+                {
+                    Alias = v.Key.Alias,
+                    Culture = v.Key.Culture,
+                    Segment = v.Key.Segment,
+                    Value = v.Value,
+                    PropertyEditorAlias = _propertyEditorAliases.TryGetValue(v.Key.Alias, out var editor) ? editor : null,
+                }),
+                null,
+                culture,
+                segment))
+            .OfType<ContentCheckElementPropertyValue>()
+            .Select(ToPropertyValue)
+            .ToList();
+
+    /// <summary>
+    /// Sets the property editor alias of a property, as <see cref="IContentCheckSnapshot.GetPropertyValues(string?, string?)"/> returns it.
+    /// </summary>
+    /// <param name="alias">The property alias.</param>
+    /// <param name="propertyEditorAlias">The property editor alias.</param>
+    /// <returns>This instance, for chaining.</returns>
+    public InMemoryContentCheckSnapshot SetPropertyEditorAlias(string alias, string propertyEditorAlias)
+    {
+        _propertyEditorAliases[alias] = propertyEditorAlias;
+        return this;
+    }
+
     /// <summary>
     /// Declares a property and sets its value for the given variant.
     /// </summary>
@@ -84,4 +123,13 @@ public sealed class InMemoryContentCheckSnapshot : IContentCheckSnapshot
         _propertyNames[alias] = name;
         return this;
     }
+
+    private static ContentCheckPropertyValue ToPropertyValue(ContentCheckElementPropertyValue v) => new()
+    {
+        Alias = v.Alias,
+        PropertyEditorAlias = v.PropertyEditorAlias,
+        Culture = v.Culture,
+        Segment = v.Segment,
+        Value = v.Value,
+    };
 }

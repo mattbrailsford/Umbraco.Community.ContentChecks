@@ -1,3 +1,5 @@
+using Umbraco.Community.ContentChecks.Core.Policies;
+
 namespace Umbraco.Community.ContentChecks.Core.Checks;
 
 /// <summary>
@@ -23,4 +25,21 @@ public sealed class ContentCheckTarget
     /// The segment this result concerns, or <c>null</c> for an unsegmented result.
     /// </summary>
     public string? Segment { get; init; }
+
+    /// <summary>
+    /// The block path from the root to the element this result concerns, or <c>null</c> when the
+    /// target is not inside a block.
+    /// </summary>
+    public IReadOnlyList<ContentCheckLocationStep>? Path { get; init; }
+
+    /// <summary>
+    /// The markup element this result concerns, or <c>null</c> when it is not about one element.
+    /// </summary>
+    public ContentCheckTargetElement? Element { get; init; }
+
+    /// <summary>
+    /// A short plain-text line that names what was found, for a result with no <see cref="Element"/>
+    /// (for example the placeholder words in a field), or <c>null</c>.
+    /// </summary>
+    public string? Quote { get; init; }
 }

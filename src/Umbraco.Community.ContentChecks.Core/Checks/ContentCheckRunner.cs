@@ -29,6 +29,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
     private readonly IContentCheckResultCache _cache;
     private readonly IEventAggregator _eventAggregator;
     private readonly IContentCheckMarkupProvider _markupProvider;
+    private readonly IContentCheckAttributionBuilder _attributionBuilder;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckRunner"/> class.
@@ -36,8 +37,14 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
     /// <param name="cache">The result cache.</param>
     /// <param name="eventAggregator">Publishes <see cref="ContentCheckReportCompletedNotification"/> after each run.</param>
     /// <param name="markupProvider">Fetches markup for any <see cref="IMarkupContentCheck"/> check.</param>
-    public ContentCheckRunner(IContentCheckResultCache cache, IEventAggregator eventAggregator, IContentCheckMarkupProvider markupProvider)
+    /// <param name="attributionBuilder">Works out which page elements come from the item's fields.</param>
+    public ContentCheckRunner(
+        IContentCheckResultCache cache,
+        IEventAggregator eventAggregator,
+        IContentCheckMarkupProvider markupProvider,
+        IContentCheckAttributionBuilder attributionBuilder)
     {
+        _attributionBuilder = attributionBuilder;
         _cache = cache;
         _eventAggregator = eventAggregator;
         _markupProvider = markupProvider;
@@ -81,11 +88,23 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
                 return document;
             });
 
+        // One page model per run too, built from the shared document on first use.
+        var markupPageModel = markupDocument is null
+            ? null
+            : ContentCheckMarkupContext.CreatePageModel(markupDocument);
+
+        // And one attribution, built from the page model on first use.
+        var markupAttribution = markupPageModel is null
+            ? null
+            : new Lazy<Task<ContentCheckPageAttribution>>(async () =>
+                await _attributionBuilder.BuildAsync(
+                    request.Content, request.Culture, request.Segment, await markupPageModel.Value, (await markupFetch!.Value).Url, cancellationToken));
+
         var entries = new List<ContentCheckReportEntry>(request.Checks.Count);
 
         foreach (var check in freeChecks)
         {
-            entries.Add(await RunCheckAsync(check, request, markupFetch, markupDocument, cancellationToken));
+            entries.Add(await RunCheckAsync(check, request, markupFetch, markupDocument, markupPageModel, markupAttribution, cancellationToken));
         }
 
         var mandatoryFreeFailure = entries.Any(e =>
@@ -111,7 +130,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         {
             using var throttle = new SemaphoreSlim(MaxConcurrentMeteredChecks);
             var meteredEntries = await Task.WhenAll(meteredChecks.Select(check =>
-                RunThrottledCheckAsync(check, request, markupFetch, markupDocument, throttle, cancellationToken)));
+                RunThrottledCheckAsync(check, request, markupFetch, markupDocument, markupPageModel, markupAttribution, throttle, cancellationToken)));
             entries.AddRange(meteredEntries);
         }
 
@@ -136,13 +155,15 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         ContentCheckRunRequest request,
         Lazy<Task<ContentCheckMarkupResult>>? markupFetch,
         Lazy<Task<HtmlDocument>>? markupDocument,
+        Lazy<Task<ContentCheckPageModel>>? markupPageModel,
+        Lazy<Task<ContentCheckPageAttribution>>? markupAttribution,
         SemaphoreSlim throttle,
         CancellationToken cancellationToken)
     {
         await throttle.WaitAsync(cancellationToken);
         try
         {
-            return await RunCheckAsync(check, request, markupFetch, markupDocument, cancellationToken);
+            return await RunCheckAsync(check, request, markupFetch, markupDocument, markupPageModel, markupAttribution, cancellationToken);
         }
         finally
         {
@@ -155,6 +176,8 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
         ContentCheckRunRequest request,
         Lazy<Task<ContentCheckMarkupResult>>? markupFetch,
         Lazy<Task<HtmlDocument>>? markupDocument,
+        Lazy<Task<ContentCheckPageModel>>? markupPageModel,
+        Lazy<Task<ContentCheckPageAttribution>>? markupAttribution,
         CancellationToken cancellationToken)
     {
         var cacheKey = BuildCacheKey(check, request);
@@ -190,6 +213,9 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
                         Segment = request.Segment,
                         Markup = await markupFetch!.Value,
                         Document = markupDocument!,
+                        PageModel = markupPageModel,
+                        Attribution = markupAttribution,
+                        RunChecks = request.Checks,
                     },
                     check.Config,
                     cancellationToken),
@@ -242,7 +268,8 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
     /// Keys on <see cref="IContentCheckSnapshot.ContentStamp"/>, never
     /// <see cref="IContentCheckSnapshot.VersionId"/>: a draft save changes values in place without
     /// touching the version id, so a version-keyed entry returns the pre-edit verdict for post-edit
-    /// content.
+    /// content. A check that reads other checks in the run adds what it reads
+    /// (<see cref="IContentCheckRunDependency"/>).
     /// </para>
     /// </summary>
     private static string? BuildCacheKey(ResolvedContentCheck check, ContentCheckRunRequest request)
@@ -263,6 +290,7 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
             request.Segment ?? string.Empty,
             check.CheckType.Alias,
             assemblyVersion,
-            configJson);
+            configJson,
+            (check.CheckType as IContentCheckRunDependency)?.GetRunDependencyKey(request.Checks) ?? string.Empty);
     }
 }

@@ -1,0 +1,7 @@
+{
+  "genericLinkText": { "add": ["click here", "read more", "here", "more", "link"], "remove": [] },
+  "altTextPlaceholder": { "add": ["image", "photo", "picture", "graphic", "untitled"], "remove": [] },
+  "altTextPrefix": { "add": ["image of", "picture of", "photo of", "graphic of"], "remove": [] },
+  "placeholderText": { "add": ["lorem ipsum", "TODO", "TBD", "XXX", "[insert"], "remove": [] },
+  "boilerplateTitle": { "add": ["home", "untitled", "new page", "page"], "remove": [] }
+}

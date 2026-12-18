@@ -12,6 +12,9 @@ namespace Umbraco.Community.ContentChecks.Web.Api.Management.CheckTypes.Mapping;
 /// </summary>
 public class CheckTypesMapDefinition : IMapDefinition
 {
+    // Registered by the package's own icon dictionary in the backoffice client.
+    private const string DefaultCheckIcon = "icon-content-checks-clipboard-check";
+
     /// <inheritdoc />
     public void DefineMaps(IUmbracoMapper mapper)
     {
@@ -28,6 +31,7 @@ public class CheckTypesMapDefinition : IMapDefinition
         target.Alias = source.Alias;
         target.Name = source.Name;
         target.Description = source.Description;
+        target.Icon = source.Icon ?? DefaultCheckIcon;
         target.Cost = source.Cost;
         target.Kind = source.Kind;
         var schema = source.GetConfigSchema();
@@ -52,5 +56,8 @@ public class CheckTypesMapDefinition : IMapDefinition
         target.SortOrder = source.SortOrder;
         target.Group = source.Group;
         target.IsRequired = source.ValidationRules.Any(r => r is RequiredAttribute);
+        target.VisibleWhen = source.VisibleWhen is { } condition
+            ? new CheckConfigFieldConditionResponseModel { Key = condition.Key, Values = condition.Values }
+            : null;
     }
 }

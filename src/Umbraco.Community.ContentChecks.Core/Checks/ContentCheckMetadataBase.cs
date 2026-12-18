@@ -34,11 +34,12 @@ public abstract class ContentCheckMetadataBase<TConfig> : IContentCheck
 
         Alias = attribute.Alias;
         Name = attribute.Name;
+        Icon = attribute.Icon;
         Cost = attribute.Cost;
         Kind = attribute.Kind;
 
         _configSchema = new Lazy<ContentCheckConfigSchema?>(
-            () => ConfigType is not null ? SchemaBuilder.BuildForType(ConfigType, Alias) : null);
+            BuildConfigSchema);
     }
 
     /// <inheritdoc />
@@ -46,6 +47,9 @@ public abstract class ContentCheckMetadataBase<TConfig> : IContentCheck
 
     /// <inheritdoc />
     public string Name { get; }
+
+    /// <inheritdoc />
+    public string? Icon { get; }
 
     /// <inheritdoc />
     public abstract string Description { get; }
@@ -63,6 +67,14 @@ public abstract class ContentCheckMetadataBase<TConfig> : IContentCheck
     /// The schema builder for generating UI schemas.
     /// </summary>
     protected IContentCheckConfigSchemaBuilder SchemaBuilder { get; }
+
+    /// <summary>
+    /// Builds the check's config schema, once, on first use. Override to add fields the config
+    /// type doesn't declare.
+    /// </summary>
+    /// <returns>The schema.</returns>
+    private protected virtual ContentCheckConfigSchema? BuildConfigSchema()
+        => ConfigType is not null ? SchemaBuilder.BuildForType(ConfigType, Alias) : null;
 
     /// <inheritdoc />
     public ContentCheckConfigSchema? GetConfigSchema() => _configSchema.Value;

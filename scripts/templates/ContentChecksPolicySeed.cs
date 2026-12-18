@@ -2,10 +2,11 @@
 //
 // Copied into the demo site by scripts/install-demo-site.*. On first startup it adds a content
 // check policy to the Home document type, so the Checks tab on a Home page has failing results
-// to show. It uses two Required property checks, and an AI rubric check that Home's content
+// to show. It uses two Recommended property checks, an AI rubric check that Home's content
 // fails (it judges with the decision profile ContentChecksAISeedData.cs seeds, so it needs the AI
-// keys to run). Each part runs once (tracked in Umbraco's key-value store), so deleting or
-// changing the policy by hand sticks.
+// keys to run), and the six topic checks. Nothing is Mandatory, because a failing Mandatory check
+// skips the paid (Metered) checks, and Home's empty meta description would hide the AI rubric. Each part runs once (tracked in Umbraco's
+// key-value store), so deleting or changing the policy by hand sticks.
 
 using Umbraco.AI.Core.Profiles;
 using Umbraco.Cms.Core.Composing;
@@ -34,6 +35,17 @@ public class ContentChecksPolicySeedHandler(
     private const string DoneKey = "ContentChecks.Demo.PolicySeeded";
     private const string HomeAlias = "home";
     private const string RubricDoneKey = "ContentChecks.Demo.PolicyRubricSeeded";
+    private const string TopicsDoneKey = "ContentChecks.Demo.PolicyTopicsSeeded";
+    private static readonly string[] TopicCheckAliases =
+    [
+        "images",
+        "headings",
+        "links",
+        "search-appearance",
+        "link-targets",
+        "placeholder-text",
+    ];
+
     private const string PolicyAlias = "demoHomePage";
     private const string DecisionProfileAlias = "typesafe-decision";
 
@@ -49,6 +61,11 @@ public class ContentChecksPolicySeedHandler(
             if (keyValueService.GetValue(RubricDoneKey) is null)
             {
                 await SeedRubricCheckAsync(ct);
+            }
+
+            if (keyValueService.GetValue(TopicsDoneKey) is null)
+            {
+                await SeedTopicChecksAsync(ct);
             }
         }
         catch (Exception ex)
@@ -80,7 +97,7 @@ public class ContentChecksPolicySeedHandler(
                         RequiredProperty(
                             "Meta description required",
                             "metaDescription",
-                            RequirementLevel.Mandatory),
+                            RequirementLevel.Recommended),
                         RequiredProperty(
                             "Meta keywords recommended",
                             "metaKeywords",
@@ -138,6 +155,47 @@ public class ContentChecksPolicySeedHandler(
 
         keyValueService.SetValue(RubricDoneKey, "true");
         logger.LogInformation("Seeded the demo AI rubric check on the Home page policy.");
+    }
+
+    // Adds the six topic checks to the Home policy, each Recommended with default config, skipping
+    // any the policy already has. Its own done key so an already-seeded demo database gets them too.
+    private async Task SeedTopicChecksAsync(CancellationToken ct)
+    {
+        var policy = await policyService.GetPolicyByAliasAsync(PolicyAlias, ct);
+        if (policy is null)
+        {
+            // Nothing to add to; try again next start.
+            return;
+        }
+
+        // A demo database seeded earlier still has "Meta description required" as Mandatory, which
+        // would stop the other checks running on Home; lower it so they all run.
+        foreach (var check in policy.Checks.Where(c =>
+            c.CheckTypeAlias == "required-property"
+            && c.RequirementLevel == RequirementLevel.Mandatory
+            && c.Config.Config?.TryGetProperty("propertyAlias", out var alias) == true
+            && alias.GetString() == "metaDescription"))
+        {
+            check.RequirementLevel = RequirementLevel.Recommended;
+        }
+
+        var existing = policy.Checks.Select(c => c.CheckTypeAlias).ToHashSet();
+        policy.Checks =
+        [
+            .. policy.Checks,
+            .. TopicCheckAliases
+                .Where(alias => !existing.Contains(alias))
+                .Select(alias => new ContentCheckPolicyCheck
+                {
+                    CheckTypeAlias = alias,
+                    RequirementLevel = RequirementLevel.Recommended,
+                    NotEvaluatedPolicy = ContentCheckNotEvaluatedPolicy.FailOpen,
+                }),
+        ];
+        await policyService.SavePolicyAsync(policy, ct);
+
+        keyValueService.SetValue(TopicsDoneKey, "true");
+        logger.LogInformation("Seeded the demo topic checks on the Home page policy.");
     }
 
     private static ContentCheckPolicyCheck RequiredProperty(string name, string propertyAlias, RequirementLevel level)

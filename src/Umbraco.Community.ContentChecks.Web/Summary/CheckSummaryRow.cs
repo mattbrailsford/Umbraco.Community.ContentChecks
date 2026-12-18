@@ -6,7 +6,7 @@ namespace Umbraco.Community.ContentChecks.Web.Summary;
 public sealed class CheckSummaryRow
 {
     /// <summary>
-    /// Gets the row's stable key. Today it is the check's key.
+    /// Gets the row's stable key: the check's key, or "checkKey:criterionAlias" for a criterion of a topic check.
     /// </summary>
     public required string Key { get; init; }
 
@@ -46,12 +46,12 @@ public sealed class CheckSummaryRow
     public bool NamesBlock { get; init; }
 
     /// <summary>
-    /// Gets the places the row points at. Empty when <see cref="IsWholePage"/> is true.
+    /// Gets the places the row points at. Empty for a result with no targets. When <see cref="IsWholePage"/> is true it holds only places that are an element of the rendered page, if any.
     /// </summary>
     public IReadOnlyList<CheckSummaryPlace> Places { get; init; } = [];
 
     /// <summary>
-    /// Gets a value indicating whether the result names no property, so it is about the page as a whole.
+    /// Gets a value indicating whether no place names a property, so the row is about the page as a whole.
     /// </summary>
     public bool IsWholePage { get; init; }
 }

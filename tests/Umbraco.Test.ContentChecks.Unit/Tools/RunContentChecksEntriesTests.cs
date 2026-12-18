@@ -10,7 +10,6 @@ using Umbraco.Community.ContentChecks.AI.Tools;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Checks.Examples;
 using Umbraco.Community.ContentChecks.Core.Config;
-using Umbraco.Community.ContentChecks.Core.Markup.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
 using Umbraco.Community.ContentChecks.Tests.Unit.Summary;
@@ -256,8 +255,6 @@ public class RunContentChecksEntriesTests
         {
             Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<RubricContentCheck>(), rubric), Is.EqualTo("Rewrite this to meet the rubric below."));
             Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<RequiredPropertyCheck>(), required), Is.EqualTo("Add a meta description"));
-            Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<H1HeadingCheck>(), none), Is.EqualTo("Add one main heading to the page"));
-            Assert.That(ListContentCheckPoliciesTool.InstructionFor(Check<ImageAltTextCheck>(), none), Is.EqualTo("Give each image a description for people who can't see it"));
         });
     }
 

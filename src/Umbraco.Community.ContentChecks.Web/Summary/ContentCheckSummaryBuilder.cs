@@ -89,14 +89,8 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             .ToList();
 
         var names = await ContentCheckLocationNames.CreateAsync(_contentTypeService, _dataTypeService, _elementSources, content);
-        var mustFix = await RowsForAsync(
-            names,
-            rows.Where(x => ContentCheckLocations.IsMustFix(x.Result.Result.Status, x.Level)));
-        var suggestions = await RowsForAsync(
-            names,
-            rows
-                .Where(x => ContentCheckLocations.IsSuggestion(x.Result.Result.Status, x.Level))
-                .OrderBy(x => ContentCheckLocations.LevelRank(x.Level)));
+        var mustFix = await RowsForAsync(names, rows, ContentCheckLocations.IsMustFix);
+        var suggestions = await RowsForAsync(names, rows, ContentCheckLocations.IsSuggestion);
 
         var (blocksSkipped, blocksNotEvaluated) = await BlocksPublishAsync(content, targets, storedResults, currentStamp, currentUserKey, cancellationToken);
         return new CheckSummary
@@ -123,12 +117,15 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
     private static async Task<List<CheckSummaryRow>> RowsForAsync(
         ContentCheckLocationNames names,
-        IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check, RequirementLevel Level)> rows)
+        IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check, RequirementLevel Level)> rows,
+        Func<ContentCheckStatus, RequirementLevel, bool> belongsInList)
     {
         var drafts = new List<RowDraft>();
         foreach (var (stored, check, level) in rows)
         {
-            foreach (var finding in FindingsOf(stored, check))
+            // Each finding is judged by its own status: a topic result can fail as a whole while one of
+            // its criteria only warns, and that criterion's row belongs in Suggestions.
+            foreach (var finding in FindingsOf(stored, check).Where(f => belongsInList(f.Status, level)))
             {
                 drafts.Add(await DraftForAsync(names, stored, finding, ContentCheckLocations.LevelRank(level)));
             }
@@ -147,33 +144,81 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     }
 
     /// <summary>
-    /// What one result says. A result is one finding today; reading it through this seam lets a later
-    /// layer that yields several findings per result add rows without changing the row building.
+    /// What one result says. A result without criteria is one finding, keyed by its check. A result with
+    /// criteria is one finding per criterion result that isn't Pass or NotApplicable, keyed
+    /// "checkKey:criterionAlias". Two criterion results can share an alias (a criterion that reports
+    /// fields and another page separately): they share a key, so the rows merge and no place is lost.
     /// </summary>
     private static IEnumerable<Finding> FindingsOf(ContentCheckStoredResult stored, ResolvedContentCheck check)
     {
-        var instruction = FirstNonBlank(stored.Result.Instruction, check.Name, check.CheckType.Name, check.CheckType.Alias)!;
+        if (stored.Result.Criteria is { } criteria)
+        {
+            foreach (var criterion in criteria.Where(c => c.Status is not (ContentCheckStatus.Pass or ContentCheckStatus.NotApplicable)))
+            {
+                var criterionInstruction = FirstNonBlank(criterion.Instruction, criterion.Name, criterion.Alias)!;
+                yield return new Finding(
+                    $"{stored.CheckKey}:{criterion.Alias}",
+                    criterion.Status,
+                    criterionInstruction,
+                    stored.Result.Guidance,
+                    AdviceFor(criterion.Message, criterionInstruction),
+                    criterion.Targets,
+                    !string.IsNullOrWhiteSpace(criterion.Instruction),
+                    IsCriterion: true);
+            }
 
-        // The result's own message, kept per place so a merged row can show what differs. It is not
-        // advice when it only repeats the instruction.
-        var advice = string.IsNullOrWhiteSpace(stored.Result.Message) || stored.Result.Message == instruction
-            ? null
-            : stored.Result.Message;
-        yield return new Finding(instruction, stored.Result.Guidance, advice, stored.Result.Targets ?? [], !string.IsNullOrWhiteSpace(stored.Result.Instruction));
+            yield break;
+        }
+
+        var instruction = FirstNonBlank(stored.Result.Instruction, check.Name, check.CheckType.Name, check.CheckType.Alias)!;
+        yield return new Finding(
+            stored.CheckKey.ToString(),
+            stored.Result.Status,
+            instruction,
+            stored.Result.Guidance,
+            AdviceFor(stored.Result.Message, instruction),
+            stored.Result.Targets ?? [],
+            !string.IsNullOrWhiteSpace(stored.Result.Instruction),
+            IsCriterion: false);
     }
+
+    // The result's own message, kept per place so a merged row can show what differs. It is not
+    // advice when it only repeats the instruction.
+    private static string? AdviceFor(string? message, string instruction)
+        => string.IsNullOrWhiteSpace(message) || message == instruction ? null : message;
+
+    // Only a criterion names an item; a check's own target has nothing to quote.
+    private static string? QuoteOf(Finding finding, ContentCheckTarget target)
+        => finding.IsCriterion ? target.Quote ?? target.Element?.Quote : null;
 
     private static async Task<RowDraft> DraftForAsync(
         ContentCheckLocationNames names, ContentCheckStoredResult stored, Finding finding, int levelRank)
     {
         // A target with no property says nothing about where; a result with none is about the page.
         var places = new List<PlaceDraft>();
-        foreach (var target in finding.Targets.Where(t => !string.IsNullOrEmpty(t.PropertyAlias)))
+        foreach (var target in finding.Targets.Where(t => !string.IsNullOrEmpty(t.PropertyAlias) || (finding.IsCriterion && t.Element is not null)))
         {
-            var described = await names.DescribeAsync(stored.Path, target);
+            var element = !finding.IsCriterion || target.Element is null
+                ? null
+                : new CheckSummaryPlaceElement { Locator = target.Element.Locator, Snippet = target.Element.Snippet };
+            if (string.IsNullOrEmpty(target.PropertyAlias))
+            {
+                // A page-head element names no field: only the locator says where.
+                places.Add(new PlaceDraft(
+                    new CheckSummaryPlace { PropertyAlias = string.Empty, Culture = target.Culture, Element = element, Advice = finding.Advice, Quote = QuoteOf(finding, target) },
+                    [],
+                    [int.MaxValue],
+                    null));
+                continue;
+            }
+
+            // A criterion target names its own block path; a result's path is where its check resolved.
+            var described = await names.DescribeAsync(finding.IsCriterion ? target.Path ?? stored.Path : stored.Path, target);
             var place = new CheckSummaryPlace
             {
-                PropertyAlias = target.PropertyAlias!,
+                PropertyAlias = target.PropertyAlias,
                 Culture = target.Culture,
+                Element = element,
                 TabAlias = described.TabAlias,
                 Path = described.Steps
                     .Select(step => new CheckSummaryPathStep
@@ -185,19 +230,21 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
                     })
                     .ToList(),
                 Advice = finding.Advice,
+                Quote = QuoteOf(finding, target),
             };
             places.Add(new PlaceDraft(place, described.Where, described.Order, described.BlockTypeName));
         }
 
         return new RowDraft(
-            stored.CheckKey.ToString(),
+            finding.Key,
             stored.CheckKey,
             stored.CheckTypeAlias,
             finding.Instruction,
             string.IsNullOrWhiteSpace(finding.Guidance) ? null : finding.Guidance,
             levelRank,
             places,
-            finding.HasOwnInstruction);
+            finding.HasOwnInstruction,
+            finding.IsCriterion);
     }
 
     private static (CheckSummaryRow Row, int LevelRank, IReadOnlyList<int>? Order) Merge(IGrouping<string, RowDraft> group)
@@ -209,6 +256,14 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             .SelectMany(d => d.Places)
             .OrderBy(p => p.Order, PageOrder.Instance)
             .ToList();
+
+        // A criterion can report the same target twice (the same missing link used twice in one field,
+        // or two results sharing an alias). One place per target: identical ones collapse. Other
+        // checks keep every place, as before.
+        if (first.IsCriterion)
+        {
+            places = places.DistinctBy(p => IdentityOf(p.Place)).ToList();
+        }
 
         // Guidance is the check's reference text: kept only when every result in the row says the same.
         var guidance = group.Select(d => d.Guidance).Distinct().Count() == 1 ? first.Guidance : null;
@@ -223,7 +278,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             Guidance = guidance,
             Where = SharedWhere(places),
             Places = places.Select(p => p.Place).ToList(),
-            IsWholePage = places.Count == 0,
+            IsWholePage = places.All(p => p.Place.PropertyAlias.Length == 0),
         };
         return (row, group.Min(d => d.LevelRank), places.Count == 0 ? null : places[0].Order);
     }
@@ -288,7 +343,15 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
     private sealed record RowDraft(
         string Key, Guid CheckKey, string CheckTypeAlias, string Instruction, string? Guidance, int LevelRank,
-        IReadOnlyList<PlaceDraft> Places, bool HasOwnInstruction);
+        IReadOnlyList<PlaceDraft> Places, bool HasOwnInstruction, bool IsCriterion);
+
+    private static string IdentityOf(CheckSummaryPlace place)
+        => string.Join(
+            '|',
+            place.PropertyAlias,
+            place.Culture,
+            string.Join('/', place.Path.Select(step => $"{step.PropertyAlias}:{step.ElementKey}")),
+            place.Element?.Locator);
 
     /// <summary>
     /// The part of where that all the places share. Each entry of a place's where is paired with what it
@@ -359,7 +422,9 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
 
     private static string? FirstNonBlank(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 
-    private sealed record Finding(string Instruction, string? Guidance, string? Advice, IReadOnlyList<ContentCheckTarget> Targets, bool HasOwnInstruction);
+    private sealed record Finding(
+        string Key, ContentCheckStatus Status, string Instruction, string? Guidance, string? Advice,
+        IReadOnlyList<ContentCheckTarget> Targets, bool HasOwnInstruction, bool IsCriterion);
 
     /// <summary>
     /// Whether a fail-closed live check missed (no fresh result, or a fresh one not evaluated) and the

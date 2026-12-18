@@ -1,4 +1,4 @@
-import { css, customElement, html, property, repeat, state } from "@umbraco-cms/backoffice/external/lit";
+import { css, customElement, html, nothing, property, repeat, state } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UmbChangeEvent } from "@umbraco-cms/backoffice/event";
 import { UMB_MODAL_MANAGER_CONTEXT } from "@umbraco-cms/backoffice/modal";
@@ -138,7 +138,7 @@ export class CcPolicyChecksEditorElement extends UmbLitElement {
                 name=${check.name || checkType?.name || check.checkTypeAlias}
                 detail=${this.#summaryFor(check)}
                 @open=${() => this.#onEdit(check, index)}>
-                <umb-icon slot="icon" name="icon-checkbox"></umb-icon>
+                <umb-icon slot="icon" name=${checkType?.icon ?? nothing}></umb-icon>
                 <uui-action-bar slot="actions">
                     <uui-button label="Edit" @click=${() => this.#onEdit(check, index)}>
                         <uui-icon name="icon-edit"></uui-icon>

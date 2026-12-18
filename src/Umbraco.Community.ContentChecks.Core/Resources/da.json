@@ -1,0 +1,7 @@
+{
+  "genericLinkText": { "add": ["klik her", "læs mere", "her", "mere", "link"], "remove": [] },
+  "altTextPlaceholder": { "add": ["billede", "foto", "grafik", "unavngivet"], "remove": [] },
+  "altTextPrefix": { "add": ["billede af", "foto af", "grafik af"], "remove": [] },
+  "placeholderText": { "add": ["indsæt", "udfyld"], "remove": [] },
+  "boilerplateTitle": { "add": ["forside", "ny side", "side"], "remove": [] }
+}

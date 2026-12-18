@@ -64,4 +64,9 @@ public class ContentCheckField
     /// Optional group identifier for visually grouping related fields in the UI.
     /// </summary>
     public string? Group { get; set; }
+
+    /// <summary>
+    /// Optional condition under which the field shows; <c>null</c> means always.
+    /// </summary>
+    internal ContentCheckFieldCondition? VisibleWhen { get; set; }
 }

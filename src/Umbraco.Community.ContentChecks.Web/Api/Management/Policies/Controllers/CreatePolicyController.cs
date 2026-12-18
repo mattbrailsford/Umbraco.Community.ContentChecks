@@ -51,6 +51,10 @@ public class CreatePolicyController : PoliciesControllerBase
                 new { key = created.Key },
                 _umbracoMapper.Map<PolicyResponseModel>(created));
         }
+        catch (ContentCheckPolicyValidationException ex)
+        {
+            return InvalidCheckSettings(ex.Message);
+        }
         catch (InvalidOperationException ex)
         {
             return AliasInUse(ex.Message);

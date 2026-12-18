@@ -314,3 +314,48 @@ describe("T16d: the Checks view uses the full width", () => {
         }
     });
 });
+
+describe("quote line: which heading, link or image the row is about", () => {
+    const place = (quote?: string) => ({ propertyAlias: "body", path: [], quote });
+
+    it("shows a single place's quote under the instruction, in the meta style", async () => {
+        const row = await fixture<CcChecksRowElement>(
+            html`<cc-checks-row
+                .item=${item({ where: ["Body"], places: [place("“click here” → /pricing")] })}></cc-checks-row>`,
+        );
+        const quote = row.shadowRoot!.querySelector(".summary .quote.meta")!;
+        expect(quote.textContent).to.equal("“click here” → /pricing");
+    });
+
+    it("shows no quote line when the place has none", async () => {
+        const row = await fixture<CcChecksRowElement>(
+            html`<cc-checks-row .item=${item({ where: ["Body"], places: [place()] })}></cc-checks-row>`,
+        );
+        expect(row.shadowRoot!.querySelector(".quote")).to.equal(null);
+    });
+
+    it("shows each place's quote beside that place in the opened list, and none above it", async () => {
+        const row = await fixture<CcChecksRowElement>(
+            html`<cc-checks-row
+                .item=${item({
+                    key: "merged-quotes",
+                    where: [],
+                    places: [place("“One”"), place("team-photo.jpg")],
+                })}></cc-checks-row>`,
+        );
+        expect(row.shadowRoot!.querySelector(".quote")).to.equal(null);
+        row.shadowRoot!.querySelector<HTMLElement>(".summary")!.click();
+        await row.updateComplete;
+        const quotes = [...row.shadowRoot!.querySelectorAll(".place .quote")].map((q) => q.textContent);
+        expect(quotes).to.deep.equal(["“One”", "team-photo.jpg"]);
+    });
+
+    it("renders the quote as text, never as markup", async () => {
+        const row = await fixture<CcChecksRowElement>(
+            html`<cc-checks-row .item=${item({ where: ["Body"], places: [place("“<b>bold</b>”")] })}></cc-checks-row>`,
+        );
+        const quote = row.shadowRoot!.querySelector(".quote")!;
+        expect(quote.querySelector("b")).to.equal(null);
+        expect(quote.textContent).to.equal("“<b>bold</b>”");
+    });
+});

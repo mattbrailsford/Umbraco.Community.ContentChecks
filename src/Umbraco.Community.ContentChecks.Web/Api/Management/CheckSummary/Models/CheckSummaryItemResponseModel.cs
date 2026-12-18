@@ -44,13 +44,13 @@ public class CheckSummaryItemResponseModel
     public IReadOnlyList<string> Where { get; set; } = [];
 
     /// <summary>
-    /// The places the row points at. Empty when <see cref="IsWholePage"/> is true.
+    /// The places the row points at. Empty for a result with no targets. When <see cref="IsWholePage"/> is true it holds only places that are an element of the rendered page, if any.
     /// </summary>
     [Required]
     public IReadOnlyList<CheckSummaryPlaceResponseModel> Places { get; set; } = [];
 
     /// <summary>
-    /// Whether the result names no property, so it is about the page as a whole.
+    /// Whether no place names a property, so the row is about the page as a whole.
     /// </summary>
     public bool IsWholePage { get; set; }
 

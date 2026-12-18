@@ -56,6 +56,10 @@ public class UpdatePolicyController : PoliciesControllerBase
             var updated = await _policyService.SavePolicyAsync(policy, cancellationToken);
             return Ok(_umbracoMapper.Map<PolicyResponseModel>(updated));
         }
+        catch (ContentCheckPolicyValidationException ex)
+        {
+            return InvalidCheckSettings(ex.Message);
+        }
         catch (InvalidOperationException ex)
         {
             return AliasInUse(ex.Message);
