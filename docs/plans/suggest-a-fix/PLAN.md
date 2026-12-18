@@ -131,7 +131,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF5 AC1 to AC9 specs green (`ManagementApiTest`).
   depends-on: T7, T13
 
-- [ ] **T15** - story: SF6 (AC1 to AC6). Add `CanSuggest` and `Segment` to `CheckSummaryPlace`
+- [x] **T15** - story: SF6 (AC1 to AC6). Add `CanSuggest` and `Segment` to `CheckSummaryPlace`
   and `CheckSummaryPlaceResponseModel`. `ContentCheckSummaryBuilder` sets `CanSuggest` from
   an optional `IContentCheckSuggestionWriter` (`IsAvailableAsync`, once per summary), the
   place's editor alias, and "names one field".

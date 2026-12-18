@@ -66,3 +66,5 @@
 - **18-12-2026** Controller resolves internal suggestion service and limiter via IServiceProvider because the public controller can't take internal types (feature-build, task 14, agent)
 - **18-12-2026** 502 is plain ProblemDetails with extensions.category; rootValue/value/basedOn are object? (feature-build, task 14, agent)
 - **18-12-2026** A path not matching the page is 404 per SF5 AC3; SPEC.md corrected (feature-build, task 14, agent)
+- **18-12-2026** CanSuggest false for fields whose only open problems are page-HTML ones; true for mixed fields (SPEC R4b, user decision at task 6) (feature-build, task 15, user)
+- **18-12-2026** ContentCheckLocationDescription gained VariesByCulture/VariesBySegment so the summary matches invariant fields like the suggestion service (feature-build, task 15, agent)
