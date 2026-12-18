@@ -24,4 +24,12 @@ public sealed class ContentCheckRunRequest
     /// The checks to run.
     /// </summary>
     public required IReadOnlyList<ResolvedContentCheck> Checks { get; init; }
+
+    /// <summary>
+    /// <c>true</c> for a trial run, such as re-checking a suggested value in memory. It only skips
+    /// publishing <see cref="ContentCheckReportCompletedNotification"/>; the result cache is still
+    /// used when the snapshot has a <see cref="IContentCheckSnapshot.ContentStamp"/>, so to avoid
+    /// the cache too the caller's snapshot must have a <c>null</c> content stamp.
+    /// </summary>
+    internal bool IsTrial { get; init; }
 }

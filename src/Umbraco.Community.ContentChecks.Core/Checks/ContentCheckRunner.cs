@@ -136,16 +136,20 @@ internal sealed class ContentCheckRunner : IContentCheckRunner
 
         var report = new ContentCheckReport { Entries = entries };
 
-        await _eventAggregator.PublishAsync(
-            new ContentCheckReportCompletedNotification
-            {
-                Report = report,
-                ContentKey = request.Content.Key,
-                ContentTypeAlias = request.Content.ContentTypeAlias,
-                Culture = request.Culture,
-                Segment = request.Segment,
-            },
-            cancellationToken);
+        // A trial run (a value re-checked in memory) must leave no trace, so nothing listens to it.
+        if (!request.IsTrial)
+        {
+            await _eventAggregator.PublishAsync(
+                new ContentCheckReportCompletedNotification
+                {
+                    Report = report,
+                    ContentKey = request.Content.Key,
+                    ContentTypeAlias = request.Content.ContentTypeAlias,
+                    Culture = request.Culture,
+                    Segment = request.Segment,
+                },
+                cancellationToken);
+        }
 
         return report;
     }
