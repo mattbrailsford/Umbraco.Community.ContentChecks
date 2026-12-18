@@ -68,3 +68,4 @@
 - **18-12-2026** A path not matching the page is 404 per SF5 AC3; SPEC.md corrected (feature-build, task 14, agent)
 - **18-12-2026** CanSuggest false for fields whose only open problems are page-HTML ones; true for mixed fields (SPEC R4b, user decision at task 6) (feature-build, task 15, user)
 - **18-12-2026** ContentCheckLocationDescription gained VariesByCulture/VariesBySegment so the summary matches invariant fields like the suggestion service (feature-build, task 15, agent)
+- **18-12-2026** Installed @umbraco-ai/core with --force because backoffice 18.4 peers conflict with the existing openapi-ts pin; lockfile pinned to the 18.9.0 floor, range ^18.9.0 (feature-build, task 18, agent)

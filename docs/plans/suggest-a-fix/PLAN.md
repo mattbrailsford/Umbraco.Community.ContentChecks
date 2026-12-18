@@ -156,7 +156,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF7 AC1 to AC3 component specs green.
   depends-on: T16
 
-- [ ] **T18** - story: SF8 (AC10). Add `@umbraco-ai/core` as a dev dependency of the client for
+- [x] **T18** - story: SF8 (AC10). Add `@umbraco-ai/core` as a dev dependency of the client for
   types, matched to the Umbraco.AI version the AI project targets, and mark it external in
   the Vite build next to `@umbraco-cms/backoffice`. Follow `umbraco-dependencies`.
   Acceptance: `npm run build` passes; the built bundle has no static import of
