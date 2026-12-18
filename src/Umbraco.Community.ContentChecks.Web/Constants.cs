@@ -205,6 +205,28 @@ public static class Constants
                 /// </summary>
                 public const string GroupName = "Check Summary";
             }
+
+            /// <summary>
+            /// Defines constants for the suggest-a-fix feature: one endpoint that returns a checked value
+            /// for a text field.
+            /// </summary>
+            public static class Suggestion
+            {
+                /// <summary>
+                /// The route segment for suggestion features.
+                /// </summary>
+                public const string RouteSegment = "suggestion";
+
+                /// <summary>
+                /// The Swagger group name for suggestion features.
+                /// </summary>
+                public const string GroupName = "Suggestion";
+
+                /// <summary>
+                /// How long a request waits for the AI provider before it gives up as a transient failure.
+                /// </summary>
+                public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60);
+            }
         }
     }
 }
