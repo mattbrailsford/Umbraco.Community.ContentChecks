@@ -148,7 +148,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
 
 ## Backoffice
 
-- [ ] **T17** - story: SF7 (AC1, AC2, AC3). Keep `culture`, `segment` and `canSuggest` on
+- [x] **T17** - story: SF7 (AC1, AC2, AC3). Keep `culture`, `segment` and `canSuggest` on
   `CheckSummaryPlace` in `document-checks-summary.types.ts` and its data source mapper. Add
   the Suggest a fix button to `checks-row.element.ts`: on a one-place row, and on each place
   of an expanded merged row, only when `canSuggest`. Localize every string under
