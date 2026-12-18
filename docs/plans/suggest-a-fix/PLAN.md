@@ -46,7 +46,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: builds; `dotnet format --verify-no-changes` clean.
   depends-on: none. parallel-group: A
 
-- [ ] **T5** - story: SF1 (AC1 to AC8). `ContentCheckSuggestionService` finds a field's open
+- [x] **T5** - story: SF1 (AC1 to AC8). `ContentCheckSuggestionService` finds a field's open
   problems: stored results when the sent value equals the saved one (no checks run),
   otherwise the field's checks run on the override (T2) with `IsTrial` (T1). Only results whose
   targets, or criteria targets, name the field, culture and segment count. Ordered Mandatory,

@@ -43,3 +43,7 @@
 - **18-12-2026** Top-level data type key read via IContentTypeService because page.Properties type had empty DataTypeKey in tests (feature-build, task 3, agent)
 - **18-12-2026** Writer failure category rides on ContentCheckSuggestionOutcome.FailureCategory of a failed Attempt, instead of a separate result type (feature-build, task 4, agent)
 - **18-12-2026** Write result factory is Decline(reason) because Declined is the property the pending spec reads (feature-build, task 4, agent)
+- **18-12-2026** Trial runs skip markup checks (they read saved page HTML); T6 lists them as notReChecked (feature-build, task 5, agent)
+- **18-12-2026** Open problem = Warn or Fail status, level from live policy; stale stored results fall back to a trial run on the saved value (feature-build, task 5, agent)
+- **18-12-2026** ContentCheckOpenProblemFinder takes concrete ContentCheckResolutionService; T7 must register it as one instance with the interface forwarded (feature-build, task 5, agent)
+- **18-12-2026** SuggestAsync returns stub WriterUnavailable outcome when problems exist until T6 (feature-build, task 5, agent)
