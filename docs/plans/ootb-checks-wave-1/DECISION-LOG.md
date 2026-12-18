@@ -118,3 +118,7 @@
 - **18-12-2026** Server now enforces criterion setting rules on save: policy create/update returns 400 when a check's config or an enabled criterion's settings break their rules (user decision, PR choice 1)
 - **18-12-2026** Absolute addresses on the site's own hosts are now matched to fields (user decision, PR choice 5)
 - **18-12-2026** A block field reported by both a page policy and the block's own policy stays as two rows; rare, so kept as R12 reads (user decision, PR choice 4)
+- **18-12-2026** The remaining Your-call items in the PR (choices 2, 3 and 6 to 12) were accepted by the user (PR review, user)
+- **18-12-2026** Quote line for an image always shows the file name, even when alt text exists (quote line, agent)
+- **18-12-2026** Quote marks around the quote line are not translated (quote line, agent)
+- **18-12-2026** [Range] min/max on a number setting are passed to the number input as editorConfig (number limits, agent)
