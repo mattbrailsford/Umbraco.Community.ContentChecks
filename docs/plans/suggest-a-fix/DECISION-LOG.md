@@ -77,3 +77,6 @@
 - **18-12-2026** basedOn compare: empty equals empty, else deep equality of values, also of JSON.parse'd strings, because the generated type is unknown (feature-build, task T20, agent)
 - **18-12-2026** Undo writes previousValue ?? null; null goes through ClearValue; applied state keyed by placeKey and kept across tabs on the workspace context (feature-build, task T20, agent)
 - **18-12-2026** Confirm body is plain text (no bold field name) and Undo uses own key contentChecksActions_undo, because the test harness loads only package translations (feature-build, task T20, agent)
+- **18-12-2026** T21 e2e targets the demo Home's real rows (Add a meta description; grouped FAQ row) since the plan's Search description / Pricing FAQ names don't exist there (feature-build, task 21, agent)
+- **18-12-2026** Seed's unanswered FAQ question changed to 'Is Umbraco open source?' because the writer correctly declines questions needing invented facts; older demo DBs need the same edit (feature-build, task 21, agent)
+- **18-12-2026** No product bug found by the e2e; nested Umbraco.AI placing works; Home is invariant so place.culture vs active variant not exercised on a multilingual page (feature-build, task 21, agent)

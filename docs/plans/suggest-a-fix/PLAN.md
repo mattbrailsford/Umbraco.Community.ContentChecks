@@ -186,7 +186,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   `mockups/checks-suggest-confirm.png`.
   depends-on: T19
 
-- [ ] **T21** - **wire: Suggest a fix end to end on the demo site.** story: SF7 (AC1), SF8
+- [x] **T21** - **wire: Suggest a fix end to end on the demo site.** story: SF7 (AC1), SF8
   (AC4), SF9 (AC1, AC2, AC4). Playwright test in `tests/Umbraco.Test.ContentChecks.E2E`:
   on Home, ask for a suggestion for Search description and for an FAQ answer two blocks deep,
   apply both, and see them on the Content tab without saving.
