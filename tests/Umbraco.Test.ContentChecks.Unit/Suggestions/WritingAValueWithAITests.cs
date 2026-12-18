@@ -1,10 +1,14 @@
 // SF4 — Write a value with AI
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Umbraco.AI.Core.Guardrails;
+using Umbraco.AI.Core.Guardrails.Evaluators;
 using Umbraco.AI.Core.Models;
 using Umbraco.AI.Core.Profiles;
+using Umbraco.AI.Core.Providers.Errors;
 using Umbraco.Cms.Core;
 using Umbraco.Community.ContentChecks.AI.Suggestions;
 using Umbraco.Community.ContentChecks.Core.Checks;
@@ -116,40 +120,73 @@ public class WritingAValueWithAITests
     [TestFixture]
     public class GivenAnyWrite
     {
+        private SuggestionWriters _writers = null!;
+
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T10: IAIChatService captures the AIChatBuilder and answers a readable SuggestionReply.
+            _writers = SuggestionWriters.WithDefaultProfile().Replying("{\"value\":\"New\",\"declined\":false}");
+            await _writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheCallUsesTheContentCheckSuggestFixAlias()
+            => Assert.That(_writers.AliasOfCall, Is.EqualTo("content-check-suggest-fix"));
+
+        [Test]
+        public void TheCallAsksForAStructuredReply()
+            => Assert.That(_writers.OutputSchemaOfCall, Is.Not.Null);
+    }
+
+    // AC1 (writer level)
+    [TestFixture]
+    public class GivenAConfiguredChatProfileWhenWriting
+    {
+        [Test]
+        public async Task TheChatCallCarriesThatProfile()
         {
-            // await writer.WriteAsync(request, CancellationToken.None);
-            // Assert.That(capturedAlias, Is.EqualTo("content-check-suggest-fix"));
-            Assert.Fail("Pending: the chat call has its own feature alias");
+            var writers = SuggestionWriters.WithProfile("content-suggestions").Replying("{\"value\":\"New\",\"declined\":false}");
+            await writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+            Assert.That(writers.ProfileAliasOfCall, Is.EqualTo("content-suggestions"));
         }
+    }
+
+    // AC2 (writer level)
+    [TestFixture]
+    public class GivenNoProfileSettingWhenWriting
+    {
+        [Test]
+        public async Task TheChatCallCarriesNoProfile()
+        {
+            var writers = SuggestionWriters.WithDefaultProfile().Replying("{\"value\":\"New\",\"declined\":false}");
+            await writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+            Assert.That((writers.ProfileAliasOfCall, writers.ProfileIdOfCall), Is.EqualTo(((string?)null, (Guid?)null)));
+        }
+    }
+
+    // The writer is off with no chat profile
+    [TestFixture]
+    public class GivenNoChatProfileWhenCheckingAvailability
+    {
+        [Test]
+        public async Task TheWriterIsNotAvailable()
+            => Assert.That(await SuggestionWriters.WithoutAnyProfile().Writer.IsAvailableAsync(CancellationToken.None), Is.False);
+
+        [Test]
+        public async Task TheWriterIsAvailableWithADefaultProfile()
+            => Assert.That(await SuggestionWriters.WithDefaultProfile().Writer.IsAvailableAsync(CancellationToken.None), Is.True);
     }
 
     // AC4 (T10)
     [TestFixture]
     public class GivenAStructuredReplyWithAValue
     {
-        [SetUp]
-        public void SetUp()
-        {
-            // T10: IAIChatService answers { "value": "Plan, run and measure…", "declined": false } for a
-            // Textbox field.
-        }
-
         [Test]
-        [Ignore("Pending")]
-        public void TheResultValueIsTheRepliedValue()
+        public async Task TheResultValueIsTheRepliedValue()
         {
-            // var result = await writer.WriteAsync(textboxRequest, CancellationToken.None);
-            // Assert.That(result.Value, Is.EqualTo("Plan, run and measure…"));
-            Assert.Fail("Pending: the reply is read as a structured value");
+            var writers = SuggestionWriters.WithDefaultProfile().Replying("{\"value\":\"Plan, run and measure…\",\"declined\":false}");
+            var result = await writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+            Assert.That((result.Status, result.Value), Is.EqualTo((ContentCheckSuggestionWriteStatus.Written, "Plan, run and measure…")));
         }
     }
 
@@ -157,21 +194,37 @@ public class WritingAValueWithAITests
     [TestFixture]
     public class GivenARichTextFieldWithOneEmbeddedBlockAndAPlainHtmlReply
     {
+        private const string BlockKey = "6f1c1f0e-0a53-4c07-9d5b-2f3a3f6a1b11";
+        private ContentCheckSuggestionWriteResult _result = null!;
+
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T10: a Rich Text request whose current value is { markup, blocks } with one block; the reply
-            // is plain HTML markup that keeps the block's tag.
+            var stored = "{\"markup\":\"<p>Old</p><umb-rte-block data-content-key=\\\"" + BlockKey + "\\\"></umb-rte-block>\","
+                + "\"blocks\":{\"layout\":{\"Umbraco.RichText\":[{\"contentKey\":\"" + BlockKey + "\"}]},"
+                + "\"contentData\":[{\"key\":\"" + BlockKey + "\",\"contentTypeKey\":\"" + Guid.NewGuid() + "\",\"values\":[]}],"
+                + "\"settingsData\":[],\"expose\":[]}}";
+            var reply = new System.Text.Json.Nodes.JsonObject
+            {
+                ["value"] = "<p>New</p><umb-rte-block data-content-key=\"" + BlockKey + "\"></umb-rte-block>",
+                ["declined"] = false,
+            };
+            var request = SuggestionPrompts.Request(editorAlias: "Umbraco.RichText", value: stored);
+            _result = await SuggestionWriters.WithDefaultProfile().Replying(reply.ToJsonString()).Writer
+                .WriteAsync(request, CancellationToken.None);
         }
 
         [Test]
-        [Ignore("Pending")]
         public void TheResultKeepsThatBlock()
-        {
-            // var result = await writer.WriteAsync(richTextRequest, CancellationToken.None);
-            // Assert.That(BlocksOf(result.Value).ContentData, Has.Count.EqualTo(1));
-            Assert.Fail("Pending: a rich text result is { markup, blocks } with the block kept");
-        }
+            => Assert.That(
+                System.Text.Json.Nodes.JsonNode.Parse(_result.Value!)!["blocks"]!["contentData"]!.AsArray(),
+                Has.Count.EqualTo(1));
+
+        [Test]
+        public void TheResultHasTheNewMarkup()
+            => Assert.That(
+                System.Text.Json.Nodes.JsonNode.Parse(_result.Value!)!["markup"]!.GetValue<string>(),
+                Does.StartWith("<p>New</p>"));
     }
 
     // AC6 (T9)
@@ -336,19 +389,12 @@ public class WritingAValueWithAITests
     [TestFixture]
     public class GivenADeclinedReply
     {
-        [SetUp]
-        public void SetUp()
-        {
-            // T10: IAIChatService answers { "declined": true, "reason": "who said the quote" }.
-        }
-
         [Test]
-        [Ignore("Pending")]
-        public void TheOutcomeIsDeclinedWithTheReason()
+        public async Task TheOutcomeIsDeclinedWithTheReason()
         {
-            // var result = await writer.WriteAsync(request, CancellationToken.None);
-            // Assert.That((result.Declined, result.Reason), Is.EqualTo((true, "who said the quote")));
-            Assert.Fail("Pending: the model may decline and say what is missing");
+            var writers = SuggestionWriters.WithDefaultProfile().Replying("{\"value\":\"\",\"declined\":true,\"reason\":\"who said the quote\"}");
+            var result = await writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+            Assert.That((result.Declined, result.Reason), Is.EqualTo((true, "who said the quote")));
         }
     }
 
@@ -419,19 +465,83 @@ public class WritingAValueWithAITests
     [TestFixture]
     public class GivenTheProviderThrowsRateLimited
     {
-        [SetUp]
-        public void SetUp()
-        {
-            // T10: IAIChatService throws AIProviderException with category RateLimited.
-        }
-
         [Test]
-        [Ignore("Pending")]
-        public void TheFailureCarriesCategoryRateLimited()
+        public async Task TheFailureCarriesCategoryRateLimited()
         {
-            // var result = await writer.WriteAsync(request, CancellationToken.None);
-            // Assert.That(result.FailureCategory, Is.EqualTo(AIProviderErrorCategory.RateLimited));
-            Assert.Fail("Pending: provider errors keep their category");
+            var result = await Failing(new AIProviderException(new AIProviderErrorInfo(AIProviderErrorCategory.RateLimited, "Slow down", null, "429 raw")));
+            Assert.That(result.FailureCategory, Is.EqualTo(ContentCheckSuggestionFailureCategory.RateLimited));
         }
     }
+
+    // Provider categories map onto the writer's five
+    [TestFixture]
+    public class GivenOtherProviderErrors
+    {
+        [TestCase(AIProviderErrorCategory.NetworkError, "Transient")]
+        [TestCase(AIProviderErrorCategory.Transient, "Transient")]
+        [TestCase(AIProviderErrorCategory.Authentication, "Authentication")]
+        [TestCase(AIProviderErrorCategory.InvalidRequest, "Blocked")]
+        [TestCase(AIProviderErrorCategory.NotFound, "Unknown")]
+        [TestCase(AIProviderErrorCategory.Unknown, "Unknown")]
+        public async Task TheFailureCarriesTheMappedCategory(AIProviderErrorCategory from, string to)
+        {
+            var result = await Failing(new AIProviderException(new AIProviderErrorInfo(from, "msg", null, "raw")));
+            Assert.That(result.FailureCategory.ToString(), Is.EqualTo(to));
+        }
+    }
+
+    // A guardrail blocks the call
+    [TestFixture]
+    public class GivenAGuardrailBlocksTheCall
+    {
+        [Test]
+        public async Task TheFailureIsBlocked()
+        {
+            var result = await Failing(new AIGuardrailBlockedException(new AIGuardrailEvaluationResult { Action = AIGuardrailAction.Block, Phase = AIGuardrailPhase.PostGenerate, RuleResults = [] }));
+            Assert.That(result.FailureCategory, Is.EqualTo(ContentCheckSuggestionFailureCategory.Blocked));
+        }
+    }
+
+    // The provider's content filter stops the reply
+    [TestFixture]
+    public class GivenAContentFilteredReply
+    {
+        [Test]
+        public async Task TheFailureIsUnknown()
+        {
+            var writers = SuggestionWriters.WithDefaultProfile().Replying("{\"value\":\"New\",\"declined\":false}", ChatFinishReason.ContentFilter);
+            var result = await writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+            Assert.That((result.Status, result.FailureCategory), Is.EqualTo((ContentCheckSuggestionWriteStatus.Failed, ContentCheckSuggestionFailureCategory.Unknown)));
+        }
+    }
+
+    // The reply is not the agreed shape
+    [TestFixture]
+    public class GivenAnUnreadableReply
+    {
+        [Test]
+        public async Task TheFailureIsUnknown()
+        {
+            var writers = SuggestionWriters.WithDefaultProfile().Replying("Sure! Here you go.");
+            var result = await writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+            Assert.That((result.Status, result.FailureCategory), Is.EqualTo((ContentCheckSuggestionWriteStatus.Failed, ContentCheckSuggestionFailureCategory.Unknown)));
+        }
+    }
+
+    // The caller cancels
+    [TestFixture]
+    public class GivenTheCallIsCancelled
+    {
+        [Test]
+        public void TheCancellationPropagates()
+        {
+            var writers = SuggestionWriters.WithDefaultProfile().Throwing(new OperationCanceledException());
+            Assert.ThrowsAsync<OperationCanceledException>(
+                () => writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None));
+        }
+    }
+
+    private static async Task<ContentCheckSuggestionWriteResult> Failing(Exception exception)
+        => await SuggestionWriters.WithDefaultProfile().Throwing(exception).Writer
+            .WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
 }
