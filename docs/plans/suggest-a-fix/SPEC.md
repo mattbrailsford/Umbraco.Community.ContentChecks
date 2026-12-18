@@ -33,10 +33,9 @@ Base path: `/umbraco/content-checks/management/api/v1`
     reason: string | null;           // Declined: what the AI needs to know
   }
   ```
-- **400** the field isn't Textbox, Textarea or Rich Text, or the path doesn't match the page
-  or `rootValue`
+- **400** the field isn't Textbox, Textarea or Rich Text
 - **403** no Update permission on the page
-- **404** no such page, block or field
+- **404** no such page, block or field (a path that doesn't match the page or `rootValue` too)
 - **409** no suggestion writer, or no chat profile found
 - **429** rate limit; `Retry-After` header in seconds
 - **502** the AI provider failed; problem details carry a category (`Transient`,

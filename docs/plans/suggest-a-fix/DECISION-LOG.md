@@ -63,3 +63,6 @@
 - **18-12-2026** Wiring spec lives in the Unit project: referencing the AI project from Integration hung the full suite (feature-build, task T12, agent)
 - **18-12-2026** RichTextSimplifiedPropertyValueTransformer also TryAdd-registered; Umbraco.AI's collection adds it too, last entry wins, one shared instance (feature-build, task T12, agent)
 - **18-12-2026** Rate limiter userKey is a plain string and window/limit are constants, not options; T14 chooses the key (feature-build, task 13, agent)
+- **18-12-2026** Controller resolves internal suggestion service and limiter via IServiceProvider because the public controller can't take internal types (feature-build, task 14, agent)
+- **18-12-2026** 502 is plain ProblemDetails with extensions.category; rootValue/value/basedOn are object? (feature-build, task 14, agent)
+- **18-12-2026** A path not matching the page is 404 per SF5 AC3; SPEC.md corrected (feature-build, task 14, agent)

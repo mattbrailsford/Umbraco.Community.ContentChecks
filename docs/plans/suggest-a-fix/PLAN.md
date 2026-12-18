@@ -121,7 +121,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF5 AC6 limiter spec green.
   depends-on: none. parallel-group: A
 
-- [ ] **T14** - story: SF5 (AC1 to AC9). Add `SuggestFixController` and its models
+- [x] **T14** - story: SF5 (AC1 to AC9). Add `SuggestFixController` and its models
   (`Web/Api/Management/Suggestion/`), on the plain `ContentChecksApiControllerBase` with
   `ContentChecksRunAccess.CanStartAsync` in the action (authorize first, then 404). Maps
   outcomes to 200, locator results to 400 and 404, no writer or profile to 409, the limiter to
