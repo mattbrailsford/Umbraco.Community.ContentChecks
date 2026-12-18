@@ -9,7 +9,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
 
 ## Core
 
-- [ ] **T1** - story: SF2 (AC8). Add an internal `IsTrial` flag to `ContentCheckRunRequest`
+- [x] **T1** - story: SF2 (AC8). Add an internal `IsTrial` flag to `ContentCheckRunRequest`
   (`Core/Checks/ContentCheckRunRequest.cs`). `ContentCheckRunner` skips
   `ContentCheckReportCompletedNotification` when it's set. Follows the
   suggestions-not-fixes decision in `.claude/memory/`.

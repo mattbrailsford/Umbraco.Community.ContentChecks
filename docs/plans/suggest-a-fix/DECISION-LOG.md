@@ -34,3 +34,4 @@
 - **18-12-2026:** Plan order: Core and AI first (both against a fake writer), endpoints next, the Checks tab last. The tab needs the regenerated client (T16), which needs the site to run with both endpoints.
 - **18-12-2026:** T10 waits for T11 because both write `AIContentCheckSuggestionWriter`; T11 creates it.
 - **18-12-2026:** The end-to-end test (T21) needs a real Umbraco.AI chat profile on the demo site; no fake writer ships in the package.
+- **18-12-2026** IsTrial only suppresses ContentCheckReportCompletedNotification; the result cache is not skipped (callers need a null ContentStamp); AC7 no-cache behaviour left to T2 (feature-build, task T1, agent)
