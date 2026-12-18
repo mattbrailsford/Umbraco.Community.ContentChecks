@@ -117,3 +117,4 @@
 - **17-12-2026** Default icon is the package's registered icon-content-checks-clipboard-check (the name icon-clipboard-check is not registered), applied once in the server mapping so the API always returns an icon (check names, agent)
 - **18-12-2026** Server now enforces criterion setting rules on save: policy create/update returns 400 when a check's config or an enabled criterion's settings break their rules (user decision, PR choice 1)
 - **18-12-2026** Absolute addresses on the site's own hosts are now matched to fields (user decision, PR choice 5)
+- **18-12-2026** A block field reported by both a page policy and the block's own policy stays as two rows; rare, so kept as R12 reads (user decision, PR choice 4)
