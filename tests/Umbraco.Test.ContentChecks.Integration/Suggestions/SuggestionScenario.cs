@@ -1,11 +1,15 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Tests.Common.Builders;
+using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Cms.Tests.Common.Testing;
 using Umbraco.Cms.Tests.Integration.Testing;
 using Umbraco.Community.ContentChecks.Core.Checks;
@@ -34,6 +38,13 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
     protected IContentCheckPolicyService PolicyService => GetRequiredService<IContentCheckPolicyService>();
 
     protected IContentCheckEvaluationService EvaluationService => GetRequiredService<IContentCheckEvaluationService>();
+
+    /// <summary>
+    /// The resolution service as its concrete type, to reach the internal overload that takes a value
+    /// override (the interface is unchanged).
+    /// </summary>
+    private protected ContentCheckResolutionService ResolutionService
+        => (ContentCheckResolutionService)GetRequiredService<IContentCheckResolutionService>();
 
     /// <summary>The saved page the scenario arranged.</summary>
     protected IContent Page { get; private set; } = null!;
@@ -86,4 +97,143 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
             Config = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { propertyAlias }) },
             RequirementLevel = level,
         };
+
+    /// <summary>
+    /// Runs one resolved target's checks through the real runner, as a trial run, and returns the entries.
+    /// </summary>
+    protected async Task<IReadOnlyList<ContentCheckReportEntry>> RunTargetAsync(ContentCheckResolvedTarget target, bool isTrial = true)
+    {
+        var report = await GetRequiredService<IContentCheckRunner>().RunAsync(
+            new ContentCheckRunRequest
+            {
+                Content = target.Snapshot,
+                Checks = target.PolicyMatches.SelectMany(m => m.Checks).ToList(),
+                IsTrial = isTrial,
+            },
+            CancellationToken.None);
+        return report.Entries;
+    }
+
+    /// <summary>
+    /// A saved page of a page type whose <c>contentRows</c> Block List holds one FAQ block whose
+    /// <c>items</c> Block List holds one FAQ item with an empty <c>answer</c>, with a required-answer
+    /// check on the FAQ item type's policy. Sets <see cref="Page"/>, <see cref="FaqItemKey"/> and
+    /// <see cref="FaqItemTypeKey"/>.
+    /// </summary>
+    protected async Task CreateFaqPageAsync()
+    {
+        var dataTypeService = GetRequiredService<IDataTypeService>();
+        var editors = GetRequiredService<PropertyEditorCollection>();
+        var serializer = GetRequiredService<IConfigurationEditorJsonSerializer>();
+
+        async Task<IDataType> CreateBlockListAsync(string name, Guid elementTypeKey)
+        {
+            var dataType = new DataType(editors[Constants.PropertyEditors.Aliases.BlockList], serializer)
+            {
+                ConfigurationData = new Dictionary<string, object>
+                {
+                    ["blocks"] = new BlockListConfiguration.BlockConfiguration[] { new() { ContentElementTypeKey = elementTypeKey } },
+                },
+                Name = name,
+                DatabaseType = ValueStorageType.Ntext,
+                ParentId = Constants.System.Root,
+                CreateDate = DateTime.UtcNow,
+            };
+            await dataTypeService.CreateAsync(dataType, Constants.Security.SuperUserKey);
+            return dataType;
+        }
+
+        IContentType Element(string alias, string propertyAlias, int dataTypeId, string editorAlias) => new ContentTypeBuilder()
+            .WithAlias(alias)
+            .WithName(alias)
+            .WithIsElement(true)
+            .AddPropertyType()
+            .WithAlias(propertyAlias)
+            .WithName(propertyAlias)
+            .WithDataTypeId(dataTypeId)
+            .WithPropertyEditorAlias(editorAlias)
+            .WithValueStorageType(editorAlias == Constants.PropertyEditors.Aliases.TextBox ? ValueStorageType.Nvarchar : ValueStorageType.Ntext)
+            .Done()
+            .Build();
+
+        var faqItemType = Element("faqItem", "answer", Constants.DataTypes.Textbox, Constants.PropertyEditors.Aliases.TextBox);
+        await ContentTypeService.CreateAsync(faqItemType, Constants.Security.SuperUserKey);
+
+        var itemsDataType = await CreateBlockListAsync("FAQ items", faqItemType.Key);
+        var faqType = Element("faq", "items", itemsDataType.Id, Constants.PropertyEditors.Aliases.BlockList);
+        await ContentTypeService.CreateAsync(faqType, Constants.Security.SuperUserKey);
+
+        var rowsDataType = await CreateBlockListAsync("Content rows", faqType.Key);
+        FaqTypeKey = faqType.Key;
+        FaqItemTypeKey = faqItemType.Key;
+        var pageType = new ContentTypeBuilder()
+            .WithAlias("faqPage")
+            .WithName("FAQ page")
+            .AddPropertyType()
+            .WithAlias("contentRows")
+            .WithName("Content rows")
+            .WithDataTypeId(rowsDataType.Id)
+            .Done()
+            .Build();
+        var created = await ContentTypeService.CreateAsync(pageType, Constants.Security.SuperUserKey);
+        Assert.That(created.Success, Is.True, "Setup failed: the FAQ page type wasn't created.");
+
+        await PolicyService.SavePolicyAsync(new ContentCheckPolicy
+        {
+            Alias = "faq-item-policy",
+            Name = "FAQ item policy",
+            ContentTypeKey = faqItemType.Key,
+            Checks = [RequiredProperty("answer")],
+        });
+
+        var content = new ContentBuilder().WithContentType(pageType).WithName("FAQ").Build();
+        content.SetValue("contentRows", ContentRowsWithAnAnswer(string.Empty));
+        ContentService.Save(content);
+        Page = content;
+    }
+
+    /// <summary>The key of the FAQ item block in every value <see cref="ContentRowsWithAnAnswer"/> builds.</summary>
+    protected Guid FaqItemKey { get; } = Guid.NewGuid();
+
+    /// <summary>The FAQ item element type's key.</summary>
+    protected Guid FaqItemTypeKey { get; private set; }
+
+    /// <summary>The FAQ block element type's key.</summary>
+    protected Guid FaqTypeKey { get; private set; }
+
+    /// <summary>
+    /// A Content Rows Block List value: one FAQ block, holding a FAQ items Block List with one FAQ
+    /// item whose answer is <paramref name="answer"/>.
+    /// </summary>
+    protected string ContentRowsWithAnAnswer(string answer)
+    {
+        var faqKey = Guid.Parse("00000000-0000-0000-0000-0000000000f1");
+        return BlockList(
+            faqKey,
+            FaqTypeKey,
+            ("items", BlockList(FaqItemKey, FaqItemTypeKey, ("answer", answer))));
+    }
+
+    private static string BlockList(Guid key, Guid contentTypeKey, (string Alias, string Value) value)
+        => new JsonObject
+        {
+            ["layout"] = new JsonObject
+            {
+                [Constants.PropertyEditors.Aliases.BlockList] = new JsonArray(new JsonObject { ["contentKey"] = key }),
+            },
+            ["contentData"] = new JsonArray(new JsonObject
+            {
+                ["key"] = key,
+                ["contentTypeKey"] = contentTypeKey,
+                ["values"] = new JsonArray(new JsonObject
+                {
+                    ["alias"] = value.Alias,
+                    ["value"] = value.Value,
+                    ["culture"] = null,
+                    ["segment"] = null,
+                }),
+            }),
+            ["settingsData"] = new JsonArray(),
+            ["expose"] = new JsonArray(new JsonObject { ["contentKey"] = key, ["culture"] = null, ["segment"] = null }),
+        }.ToJsonString();
 }

@@ -2,6 +2,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
 using Umbraco.Extensions;
 
 namespace Umbraco.Community.ContentChecks.Core.Policies;
@@ -49,12 +50,33 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ContentCheckResolvedTarget>> ResolveAsync(
+    public Task<IReadOnlyList<ContentCheckResolvedTarget>> ResolveAsync(
         IContent content,
         string? culture = null,
         string? segment = null,
         CancellationToken cancellationToken = default)
+        => ResolveAsync(content, valueOverride: null, culture, segment, cancellationToken);
+
+    /// <summary>
+    /// Resolves like <see cref="ResolveAsync(IContent, string?, string?, CancellationToken)"/>, but reads
+    /// <paramref name="valueOverride"/> in place of the saved value of one top-level property: for
+    /// the root snapshot, and for the blocks cascaded from the new value. Every snapshot reports no
+    /// content stamp, so the result cache is skipped. Reads and writes no stored result.
+    /// </summary>
+    /// <param name="content">The saved page.</param>
+    /// <param name="valueOverride">The trial value, or null to resolve the saved page as it is.</param>
+    /// <param name="culture">The culture to resolve for, or null.</param>
+    /// <param name="segment">The segment to resolve for, or null.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The resolved targets.</returns>
+    internal async Task<IReadOnlyList<ContentCheckResolvedTarget>> ResolveAsync(
+        IContent content,
+        ContentCheckValueOverride? valueOverride,
+        string? culture = null,
+        string? segment = null,
+        CancellationToken cancellationToken = default)
     {
+        var isTrial = valueOverride is not null;
         var results = new List<ContentCheckResolvedTarget>();
 
         // Only needed to read a culture-variant nested value when no culture was requested.
@@ -77,22 +99,28 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
         {
             results.Add(new ContentCheckResolvedTarget
             {
-                Snapshot = new ContentCheckSnapshot(content),
+                Snapshot = valueOverride is null
+                    ? new ContentCheckSnapshot(content)
+                    : new ContentCheckOverriddenSnapshot(content, valueOverride),
                 PolicyMatches = rootMatches,
                 Path = [],
             });
         }
 
         var rootProperties = content.Properties
-            .Select(p => (p.Alias,
-                PropertyEditorAlias: (string?)p.PropertyType.PropertyEditorAlias,
-                RawValue: (object?)content.GetValue<string>(
-                    p.Alias,
-                    p.PropertyType.VariesByCulture() ? culture : null,
-                    p.PropertyType.VariesBySegment() ? segment : null)))
+            .Select(p =>
+            {
+                var wantedCulture = p.PropertyType.VariesByCulture() ? culture : null;
+                var wantedSegment = p.PropertyType.VariesBySegment() ? segment : null;
+                return (p.Alias,
+                    PropertyEditorAlias: (string?)p.PropertyType.PropertyEditorAlias,
+                    RawValue: (object?)(valueOverride is not null && valueOverride.AppliesTo(p.Alias, wantedCulture, wantedSegment)
+                        ? valueOverride.Value
+                        : content.GetValue<string>(p.Alias, wantedCulture, wantedSegment)));
+            })
             .ToList();
 
-        await CascadeAsync(rootProperties, content, culture, segment, defaultCulture, results, cache, cancellationToken, path: []);
+        await CascadeAsync(rootProperties, content, culture, segment, defaultCulture, results, cache, isTrial, cancellationToken, path: []);
 
         return results;
     }
@@ -105,6 +133,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
         string? defaultCulture,
         List<ContentCheckResolvedTarget> results,
         ResolutionCache cache,
+        bool isTrial,
         CancellationToken cancellationToken,
         IReadOnlyList<ContentCheckLocationStep> path)
     {
@@ -140,7 +169,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
                     {
                         results.Add(new ContentCheckResolvedTarget
                         {
-                            Snapshot = new ContentCheckElementInstanceSnapshot(instance, rootContent.VersionId, elementType, defaultCulture),
+                            Snapshot = new ContentCheckElementInstanceSnapshot(instance, rootContent.VersionId, elementType, defaultCulture, isTrial),
                             PolicyMatches = matches,
                             Path = stepPath,
                         });
@@ -148,7 +177,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
                 }
 
                 var nestedProperties = NarrowNestedValues(instance, elementType, culture, segment, defaultCulture);
-                await CascadeAsync(nestedProperties, rootContent, culture, segment, defaultCulture, results, cache, cancellationToken, stepPath);
+                await CascadeAsync(nestedProperties, rootContent, culture, segment, defaultCulture, results, cache, isTrial, cancellationToken, stepPath);
             }
         }
     }

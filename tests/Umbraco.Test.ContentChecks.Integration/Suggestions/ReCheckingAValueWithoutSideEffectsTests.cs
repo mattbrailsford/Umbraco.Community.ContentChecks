@@ -4,6 +4,8 @@ using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
+using Umbraco.Community.ContentChecks.Extensions;
 
 namespace Umbraco.Community.ContentChecks.Tests.Integration.Suggestions;
 
@@ -25,20 +27,29 @@ public class ReCheckingAValueWithoutSideEffectsTests
     public class GivenAnEmptySearchDescriptionThatFails : SuggestionScenario
     {
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T2: a saved page whose Search description is empty, with a search-appearance check whose
-            // "Add a search description" criterion fails on the saved value.
+            // The page's Textbox "title" stands in for Search description: its required-property check
+            // fails on the saved empty value, as "Add a search description" does.
+            await CreatePageAsync(string.Empty, RequiredProperty("title"));
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void ThatCheckPassesWithA136CharacterValue()
+        public async Task ThatCheckFailsOnTheSavedValue()
         {
-            // var targets = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("metaDescription", null, null, new string('a', 136)));
-            // var result = await run the search-appearance check on targets with IsTrial = true;
-            // Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.Pass));
-            Assert.Fail("Pending: a top-level override value passes the check it fixes");
+            var targets = await ResolutionService.ResolveAsync(Page);
+
+            Assert.That((await RunTargetAsync(targets[0])).Single().Result.Status, Is.EqualTo(ContentCheckStatus.Fail));
+        }
+
+        [Test]
+        public async Task ThatCheckPassesWithA136CharacterValue()
+        {
+            var targets = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, new string('a', 136)));
+
+            var entries = await RunTargetAsync(targets[0]);
+
+            Assert.That(entries.Single().Result.Status, Is.EqualTo(ContentCheckStatus.Pass));
         }
     }
 
@@ -47,41 +58,100 @@ public class ReCheckingAValueWithoutSideEffectsTests
     public class GivenAnEmptyFaqAnswerTwoBlocksDeep : SuggestionScenario
     {
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T2: a page with Content Rows > FAQ > FAQ item whose answer is empty, and a required "answer"
-            // check on the FAQ item type's policy.
+            await CreateFaqPageAsync();
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void TheFaqItemsRequiredAnswerCheckPassesForThatBlock()
+        public async Task TheFaqItemsRequiredAnswerCheckFailsOnTheSavedValue()
         {
-            // var targets = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("contentRows", null, null, contentRowsWithAnAnswer));
-            // var result = run the FAQ item target's required check with IsTrial = true;
-            // Assert.That(result.Status, Is.EqualTo(ContentCheckStatus.Pass));
-            Assert.Fail("Pending: a top-level Content Rows override reaches the cascaded block snapshot");
+            var targets = await ResolutionService.ResolveAsync(Page);
+
+            var faqItem = targets.Single(t => t.Snapshot.Key == FaqItemKey);
+            Assert.That((await RunTargetAsync(faqItem)).Single().Result.Status, Is.EqualTo(ContentCheckStatus.Fail));
+        }
+
+        [Test]
+        public async Task TheFaqItemsRequiredAnswerCheckPassesForThatBlock()
+        {
+            var targets = await ResolutionService.ResolveAsync(
+                Page,
+                new ContentCheckValueOverride("contentRows", null, null, ContentRowsWithAnAnswer("It takes two days.")));
+
+            var faqItem = targets.Single(t => t.Snapshot.Key == FaqItemKey);
+            Assert.That((await RunTargetAsync(faqItem)).Single().Result.Status, Is.EqualTo(ContentCheckStatus.Pass));
+        }
+
+        [Test]
+        public async Task ThatBlocksSnapshotReportsNoContentStamp()
+        {
+            var targets = await ResolutionService.ResolveAsync(
+                Page,
+                new ContentCheckValueOverride("contentRows", null, null, ContentRowsWithAnAnswer("It takes two days.")));
+
+            Assert.That(targets.Select(t => t.Snapshot.ContentStamp), Is.All.Null);
         }
     }
 
     // AC3 (T2)
+    // Only the part T2 can show: the check reports NotApplicable for the override value. Counting
+    // NotApplicable as passing is the suggestion service's re-check (T6).
     [TestFixture]
     public class GivenACheckThatReturnsNotApplicableForTheNewValue : SuggestionScenario
     {
-        [SetUp]
-        public void SetUp()
+        protected override void CustomTestSetup(IUmbracoBuilder builder)
         {
-            // T2/T6: a field with a check that returns NotApplicable for the override value (for example
-            // a fake check registered in CustomTestSetup).
+            base.CustomTestSetup(builder);
+            builder.ContentChecks().Add<NotApplicableForNaCheck>();
+        }
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreatePageAsync(
+                "A saved title",
+                new ContentCheckPolicyCheck { CheckTypeAlias = NotApplicableForNaCheck.CheckAlias });
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void ThatCheckCountsAsPassing()
+        public async Task TheCheckFailsOnTheSavedValue()
         {
-            // var outcome = suggestion re-check of the value;
-            // Assert.That(outcome.StillOpen, Is.Empty);
-            Assert.Fail("Pending: NotApplicable counts as passing on a re-check");
+            var targets = await ResolutionService.ResolveAsync(Page);
+
+            Assert.That((await RunTargetAsync(targets[0])).Single().Result.Status, Is.EqualTo(ContentCheckStatus.Fail));
+        }
+
+        [Test]
+        public async Task ThatCheckReportsNotApplicable()
+        {
+            var targets = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, "n/a"));
+
+            Assert.That((await RunTargetAsync(targets[0])).Single().Result.Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
+        }
+
+        [ContentCheck(CheckAlias, "Not applicable for n/a")]
+        public sealed class NotApplicableForNaCheck : PropertyContentCheckBase<NotApplicableForNaCheck.Config>
+        {
+            public const string CheckAlias = "test-not-applicable-for-na";
+
+            public NotApplicableForNaCheck(IContentCheckInfrastructure infrastructure)
+                : base(infrastructure)
+            {
+            }
+
+            public override string Description => "Fails, unless the title is n/a.";
+
+            protected override Task<ContentCheckResult> EvaluateAsync(ContentCheckContext context, Config config, CancellationToken cancellationToken)
+                => Task.FromResult(new ContentCheckResult
+                {
+                    Status = context.Content.GetValue<string>("title") == "n/a" ? ContentCheckStatus.NotApplicable : ContentCheckStatus.Fail,
+                    Message = "Test check.",
+                });
+
+            public sealed class Config
+            {
+            }
         }
     }
 
@@ -133,20 +203,53 @@ public class ReCheckingAValueWithoutSideEffectsTests
     [TestFixture]
     public class GivenAnyReCheck : SuggestionScenario
     {
+        private List<StoredSummary> _storedBefore = [];
+
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T2: a saved page with stored results; keep a copy of the stored results before the re-check.
+            await CreatePageAsync(string.Empty, RequiredProperty("title"));
+
+            // Storing results is the Web layer's job, so the saved page's failing result is stored directly.
+            var report = await EvaluationService.EvaluateAsync(Page);
+            var entry = report.Entries.Single();
+            await GetRequiredService<IContentCheckResultService>().ReplaceForContentAsync(
+                Page.Key,
+                null,
+                null,
+                [
+                    new ContentCheckStoredResult
+                    {
+                        ContentKey = Page.Key,
+                        Path = [],
+                        CheckTypeAlias = entry.Entry.CheckTypeAlias,
+                        CheckKey = entry.Entry.CheckKey,
+                        Result = entry.Entry.Result,
+                        ContentStamp = report.ContentStamp,
+                        RanAtUtc = DateTime.UtcNow,
+                    },
+                ]);
+            _storedBefore = await StoredAsync();
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void TheStoredResultsForThePageAreUnchanged()
+        public async Task TheStoredResultsForThePageAreUnchanged()
         {
-            // re-check the page with an override and IsTrial = true;
-            // Assert.That(await storedResultsFor(Page.Key), Is.EqualTo(storedBefore));
-            Assert.Fail("Pending: a re-check stores no results");
+            Assert.That(_storedBefore, Is.Not.Empty, "Setup failed: no result was stored.");
+
+            var targets = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, "A real title"));
+            var entries = await RunTargetAsync(targets[0]);
+            Assert.That(entries.Single().Result.Status, Is.EqualTo(ContentCheckStatus.Pass), "Setup failed: the trial value should pass.");
+
+            Assert.That(await StoredAsync(), Is.EqualTo(_storedBefore));
         }
+
+        private sealed record StoredSummary(Guid CheckKey, ContentCheckStatus Status, string? Stamp, DateTime RanAtUtc);
+
+        private async Task<List<StoredSummary>> StoredAsync()
+            => (await GetRequiredService<IContentCheckResultService>().GetByContentKeyAsync(Page.Key))
+                .Select(r => new StoredSummary(r.CheckKey, r.Result.Status, r.ContentStamp, r.RanAtUtc))
+                .ToList();
     }
 
     // AC7 (T2)
@@ -154,18 +257,20 @@ public class ReCheckingAValueWithoutSideEffectsTests
     public class GivenAValueThatWasReCheckedOnce : SuggestionScenario
     {
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T2: re-check a field once with a passing value.
+            await CreatePageAsync("A saved title", RequiredProperty("title"));
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void ADifferentValueRunsTheCheckAgain()
+        public async Task ADifferentValueRunsTheCheckAgain()
         {
-            // re-check the same field with a failing value;
-            // Assert.That(secondResult.Status, Is.EqualTo(ContentCheckStatus.Fail));
-            Assert.Fail("Pending: a re-check never returns a cached verdict");
+            var first = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, "A passing value"));
+            Assert.That((await RunTargetAsync(first[0])).Single().Result.Status, Is.EqualTo(ContentCheckStatus.Pass), "Setup failed: the first value should pass.");
+
+            var second = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, string.Empty));
+
+            Assert.That((await RunTargetAsync(second[0])).Single().Result.Status, Is.EqualTo(ContentCheckStatus.Fail));
         }
     }
 
