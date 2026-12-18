@@ -57,3 +57,6 @@
 - **18-12-2026** InvalidRequest maps to Blocked; NotFound/Unknown to Unknown; NetworkError/Cancelled to Transient (feature-build, task T10, agent)
 - **18-12-2026** AIContentCheckSuggestionWriter created in T10 with PlaceAsync as a NotImplementedException stub because T11 runs after T10; T11 fills it (feature-build, task T10, agent)
 - **18-12-2026** Writer takes the concrete RichTextSimplifiedPropertyValueTransformer; T12 must register it and confirm it resolves (feature-build, task T10, agent)
+- **18-12-2026** PlaceAsync takes culture and segment (required, before the token) so nested variant properties are written for the right variant; the plan's signature lacked them (T11, feature-build, agent)
+- **18-12-2026** A dispatcher error logs a warning and PlaceAsync returns null; the re-check then fails the missing field, instead of throwing a 500 (T11, feature-build, agent)
+- **18-12-2026** Rich Text stored form is detected by a JSON object with a markup property; other values, even JSON-looking text, go in as a string (T11, feature-build, agent)

@@ -100,7 +100,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF4 AC3, AC4, AC5, AC7, AC11 specs green.
   depends-on: T8, T9, T11 (T11 creates the writer class)
 
-- [ ] **T11** - story: SF4 (AC8). `AIContentCheckSuggestionWriter.PlaceAsync` with
+- [x] **T11** - story: SF4 (AC8). `AIContentCheckSuggestionWriter.PlaceAsync` with
   `IAIPropertyValueDispatcher` (`SetValue`, path of `ForProperty`/`ForBlock` segments, the
   page's content type and variants as `AIDocumentMetadata`).
   Acceptance: SF4 AC8 spec green against a real two-level Block List value.
