@@ -95,7 +95,7 @@ public class FindingAFieldsOpenProblemsTests
     {
         protected CountingWriter Writer { get; } = new();
 
-        protected ContentCheckSuggestionService Service => new(Locator, Finder);
+        protected ContentCheckSuggestionService Service => new(Locator, Finder, Writer);
 
         private ContentCheckFieldLocator Locator => new(
             GetRequiredService<ContentCheckElementSourceCollection>(),

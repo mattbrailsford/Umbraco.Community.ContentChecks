@@ -55,7 +55,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
         string? culture = null,
         string? segment = null,
         CancellationToken cancellationToken = default)
-        => ResolveAsync(content, valueOverride: null, culture, segment, cancellationToken);
+        => ResolveWithOverrideAsync(content, valueOverride: null, culture, segment, cancellationToken);
 
     /// <summary>
     /// Resolves like <see cref="ResolveAsync(IContent, string?, string?, CancellationToken)"/>, but reads
@@ -69,7 +69,7 @@ internal sealed class ContentCheckResolutionService : IContentCheckResolutionSer
     /// <param name="segment">The segment to resolve for, or null.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The resolved targets.</returns>
-    internal async Task<IReadOnlyList<ContentCheckResolvedTarget>> ResolveAsync(
+    internal async Task<IReadOnlyList<ContentCheckResolvedTarget>> ResolveWithOverrideAsync(
         IContent content,
         ContentCheckValueOverride? valueOverride,
         string? culture = null,

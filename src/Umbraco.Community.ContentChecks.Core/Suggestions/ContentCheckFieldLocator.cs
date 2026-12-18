@@ -85,7 +85,19 @@ internal sealed class ContentCheckFieldLocator
         var topSegment = topProperty.VariesBySegment() ? segment : null;
         if (path.Count == 0)
         {
-            return await BuildAsync(topProperty, topProperty.PropertyEditorAlias, topLevelValue, topCulture, topSegment);
+            var siblings = page.Properties
+                .Where(p => !string.Equals(p.Alias, fieldAlias, StringComparison.OrdinalIgnoreCase)
+                    && _supportedEditors.Contains(p.PropertyType.PropertyEditorAlias))
+                .Select(p => KeyValuePair.Create(
+                    p.PropertyType.Name,
+                    page.GetValue<string>(
+                        p.Alias,
+                        p.PropertyType.VariesByCulture() ? culture : null,
+                        p.PropertyType.VariesBySegment() ? segment : null)))
+                .Where(p => !string.IsNullOrWhiteSpace(p.Value))
+                .Select(p => KeyValuePair.Create(p.Key, p.Value!))
+                .ToList();
+            return await BuildAsync(topProperty, topProperty.PropertyEditorAlias, topLevelValue, topCulture, topSegment, siblings);
         }
 
         var defaultCulture = culture is null ? await _languageService.GetDefaultIsoCodeAsync() : null;
@@ -125,7 +137,18 @@ internal sealed class ContentCheckFieldLocator
             return ContentCheckFieldLookupResult.NotFound;
         }
 
-        return await BuildAsync(fieldType, fieldType.PropertyEditorAlias, ToStoredString(field.Value), field.Culture, field.Segment);
+        var blockSiblings = new List<KeyValuePair<string, string>>();
+        foreach (var other in elementType!.CompositionPropertyTypes.Where(p =>
+            !string.Equals(p.Alias, fieldAlias, StringComparison.OrdinalIgnoreCase) && _supportedEditors.Contains(p.PropertyEditorAlias)))
+        {
+            var otherValue = ToStoredString((await ReadPropertyAsync(element, other.Alias, culture, segment, defaultCulture, elementType))?.Value);
+            if (!string.IsNullOrWhiteSpace(otherValue))
+            {
+                blockSiblings.Add(KeyValuePair.Create(other.Name, otherValue));
+            }
+        }
+
+        return await BuildAsync(fieldType, fieldType.PropertyEditorAlias, ToStoredString(field.Value), field.Culture, field.Segment, blockSiblings);
     }
 
     private async Task<ContentCheckElementPropertyValue?> ReadPropertyAsync(
@@ -154,7 +177,12 @@ internal sealed class ContentCheckFieldLocator
         };
 
     private async Task<ContentCheckFieldLookupResult> BuildAsync(
-        IPropertyType propertyType, string editorAlias, string? value, string? culture, string? segment)
+        IPropertyType propertyType,
+        string editorAlias,
+        string? value,
+        string? culture,
+        string? segment,
+        IReadOnlyList<KeyValuePair<string, string>> otherFields)
     {
         if (!_supportedEditors.Contains(editorAlias))
         {
@@ -174,6 +202,6 @@ internal sealed class ContentCheckFieldLocator
         }
 
         return ContentCheckFieldLookupResult.Found(new ContentCheckLocatedField(
-            propertyType.Alias, value, culture, segment, editorAlias, propertyType.DataTypeKey, maxLength));
+            propertyType.Alias, value, culture, segment, editorAlias, propertyType.DataTypeKey, maxLength, propertyType.Name, otherFields));
     }
 }

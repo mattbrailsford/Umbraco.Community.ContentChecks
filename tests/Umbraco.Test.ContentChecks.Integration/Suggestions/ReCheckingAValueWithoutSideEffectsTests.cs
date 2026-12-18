@@ -1,7 +1,15 @@
 // SF2 — Re-check a value without side effects
+using System.Text.Json.Nodes;
 using NUnit.Framework;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Tests.Common.Builders;
+using Umbraco.Cms.Tests.Common.Builders.Extensions;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Suggestions;
@@ -45,7 +53,7 @@ public class ReCheckingAValueWithoutSideEffectsTests
         [Test]
         public async Task ThatCheckPassesWithA136CharacterValue()
         {
-            var targets = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, new string('a', 136)));
+            var targets = await ResolutionService.ResolveWithOverrideAsync(Page, new ContentCheckValueOverride("title", null, null, new string('a', 136)));
 
             var entries = await RunTargetAsync(targets[0]);
 
@@ -75,7 +83,7 @@ public class ReCheckingAValueWithoutSideEffectsTests
         [Test]
         public async Task TheFaqItemsRequiredAnswerCheckPassesForThatBlock()
         {
-            var targets = await ResolutionService.ResolveAsync(
+            var targets = await ResolutionService.ResolveWithOverrideAsync(
                 Page,
                 new ContentCheckValueOverride("contentRows", null, null, ContentRowsWithAnAnswer("It takes two days.")));
 
@@ -86,10 +94,11 @@ public class ReCheckingAValueWithoutSideEffectsTests
         [Test]
         public async Task ThatBlocksSnapshotReportsNoContentStamp()
         {
-            var targets = await ResolutionService.ResolveAsync(
+            var targets = await ResolutionService.ResolveWithOverrideAsync(
                 Page,
                 new ContentCheckValueOverride("contentRows", null, null, ContentRowsWithAnAnswer("It takes two days.")));
 
+            Assert.That(targets, Is.Not.Empty);
             Assert.That(targets.Select(t => t.Snapshot.ContentStamp), Is.All.Null);
         }
     }
@@ -125,7 +134,7 @@ public class ReCheckingAValueWithoutSideEffectsTests
         [Test]
         public async Task ThatCheckReportsNotApplicable()
         {
-            var targets = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, "n/a"));
+            var targets = await ResolutionService.ResolveWithOverrideAsync(Page, new ContentCheckValueOverride("title", null, null, "n/a"));
 
             Assert.That((await RunTargetAsync(targets[0])).Single().Result.Status, Is.EqualTo(ContentCheckStatus.NotApplicable));
         }
@@ -161,20 +170,100 @@ public class ReCheckingAValueWithoutSideEffectsTests
     [TestFixture]
     public class GivenATextboxWithAMaxLengthOf60 : SuggestionScenario
     {
+        private Core.Suggestions.ContentCheckSuggestionOutcome _outcome = null!;
+
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T3: a Textbox data type with maxLength 60 on the field, read by ContentCheckFieldLocator
-            // through IPropertyEditorSchemaService; a fake writer returns a 61-character value.
+            var dataType = new DataType(
+                GetRequiredService<PropertyEditorCollection>()[Constants.PropertyEditors.Aliases.TextBox],
+                GetRequiredService<IConfigurationEditorJsonSerializer>())
+            {
+                ConfigurationData = new Dictionary<string, object> { ["maxChars"] = 60 },
+                Name = "Short text",
+                DatabaseType = ValueStorageType.Nvarchar,
+                ParentId = Constants.System.Root,
+                CreateDate = DateTime.UtcNow,
+            };
+            await GetRequiredService<IDataTypeService>().CreateAsync(dataType, Constants.Security.SuperUserKey);
+
+            var pageType = new ContentTypeBuilder()
+                .WithAlias("shortPage")
+                .WithName("Short page")
+                .AddPropertyType()
+                .WithAlias("headline")
+                .WithName("Headline")
+                .WithDataTypeId(dataType.Id)
+                .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
+                .Done()
+                .Build();
+            await ContentTypeService.CreateAsync(pageType, Constants.Security.SuperUserKey);
+            await PolicyService.SavePolicyAsync(new ContentCheckPolicy
+            {
+                Alias = "short-policy",
+                Name = "Short policy",
+                ContentTypeKey = pageType.Key,
+                Checks = [RequiredProperty("headline")],
+            });
+            var page = new ContentBuilder().WithContentType(pageType).WithName("Short").Build();
+            ContentService.Save(page);
+
+            // Both values fix "Add a headline", and both are one character over the limit.
+            var attempt = await CreateSuggestionService(ScriptedSuggestionWriter.Writing(new string('a', 61)))
+                .SuggestAsync(page, "headline", [], null, null, null, [], CancellationToken.None);
+            _outcome = attempt.Result;
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void A61CharacterValueCountsAsFailing()
+        public void A61CharacterValueCountsAsFailing() => Assert.That(_outcome.Status, Is.EqualTo(Core.Suggestions.ContentCheckSuggestionStatus.NoPassingValue));
+
+        [Test]
+        public void ThatValueIsNotReturned() => Assert.That(_outcome.Value, Is.Null);
+    }
+
+    // AC4 (the limit itself passes)
+    [TestFixture]
+    public class GivenATextboxWithAMaxLengthOf60AndA60CharacterValue : SuggestionScenario
+    {
+        [Test]
+        public async Task A60CharacterValuePasses()
         {
-            // var outcome = await SuggestionService.SuggestAsync(...);
-            // Assert.That(outcome.Status, Is.EqualTo(ContentCheckSuggestionStatus.NoPassingValue));
-            Assert.Fail("Pending: a value over the data type's maxLength counts as failing");
+            var dataType = new DataType(
+                GetRequiredService<PropertyEditorCollection>()[Constants.PropertyEditors.Aliases.TextBox],
+                GetRequiredService<IConfigurationEditorJsonSerializer>())
+            {
+                ConfigurationData = new Dictionary<string, object> { ["maxChars"] = 60 },
+                Name = "Short text",
+                DatabaseType = ValueStorageType.Nvarchar,
+                ParentId = Constants.System.Root,
+                CreateDate = DateTime.UtcNow,
+            };
+            await GetRequiredService<IDataTypeService>().CreateAsync(dataType, Constants.Security.SuperUserKey);
+            var pageType = new ContentTypeBuilder()
+                .WithAlias("shortPage")
+                .WithName("Short page")
+                .AddPropertyType()
+                .WithAlias("headline")
+                .WithName("Headline")
+                .WithDataTypeId(dataType.Id)
+                .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
+                .Done()
+                .Build();
+            await ContentTypeService.CreateAsync(pageType, Constants.Security.SuperUserKey);
+            await PolicyService.SavePolicyAsync(new ContentCheckPolicy
+            {
+                Alias = "short-policy",
+                Name = "Short policy",
+                ContentTypeKey = pageType.Key,
+                Checks = [RequiredProperty("headline")],
+            });
+            var page = new ContentBuilder().WithContentType(pageType).WithName("Short").Build();
+            ContentService.Save(page);
+
+            var attempt = await CreateSuggestionService(ScriptedSuggestionWriter.Writing(new string('a', 60)))
+                .SuggestAsync(page, "headline", [], null, null, null, [], CancellationToken.None);
+
+            Assert.That(attempt.Result.Status, Is.EqualTo(Core.Suggestions.ContentCheckSuggestionStatus.Suggested));
         }
     }
 
@@ -182,20 +271,82 @@ public class ReCheckingAValueWithoutSideEffectsTests
     [TestFixture]
     public class GivenARichTextFieldHoldingOneEmbeddedBlock : SuggestionScenario
     {
+        private static readonly Guid _blockKey = Guid.Parse("00000000-0000-0000-0000-0000000000b1");
+
+        private string _saved = null!;
+
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T6: a Rich Text field whose value holds one umb-rte-block; a fake writer returns a value
-            // without that block.
+            await CreatePageAsync("A title", Contains("bodyText", "fixed"));
+            _saved = RichText("<p>Hello</p>", withBlock: true);
+            Page.SetValue("bodyText", _saved);
+            ContentService.Save(Page);
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void AValueWithoutThatBlockCountsAsFailing()
+        public async Task AValueWithoutThatBlockCountsAsFailing()
         {
-            // var outcome = await SuggestionService.SuggestAsync(...);
-            // Assert.That(outcome.Status, Is.EqualTo(ContentCheckSuggestionStatus.NoPassingValue));
-            Assert.Fail("Pending: a rich text value that drops a block counts as failing");
+            var outcome = await SuggestAsync(RichText("<p>Hello, fixed</p>", withBlock: false));
+
+            Assert.That(outcome.Status, Is.EqualTo(Core.Suggestions.ContentCheckSuggestionStatus.NoPassingValue));
+        }
+
+        [Test]
+        public async Task AValueThatKeepsTheBlockPasses()
+        {
+            var outcome = await SuggestAsync(RichText("<p>Hello, fixed</p>", withBlock: true));
+
+            Assert.That(outcome.Status, Is.EqualTo(Core.Suggestions.ContentCheckSuggestionStatus.Suggested));
+        }
+
+        [Test]
+        public async Task TheValueIsReturnedInItsStoredForm()
+        {
+            var written = RichText("<p>Hello, fixed</p>", withBlock: true);
+
+            var outcome = await SuggestAsync(written);
+
+            Assert.That(outcome.Value, Is.EqualTo(written));
+        }
+
+        [Test]
+        public async Task TheDisplayValueIsTheMarkupOfThatValue()
+        {
+            var outcome = await SuggestAsync(RichText("<p>Hello, fixed</p>", withBlock: true));
+
+            Assert.That(outcome.DisplayValue, Does.StartWith("<p>Hello, fixed</p>").And.Contain($"data-content-key=\"{_blockKey}\""));
+        }
+
+        [Test]
+        public async Task BasedOnIsTheValueNowInItsStoredForm()
+        {
+            var outcome = await SuggestAsync(RichText("<p>Hello, fixed</p>", withBlock: true));
+
+            Assert.That(outcome.BasedOn, Is.EqualTo(_saved));
+        }
+
+        private async Task<Core.Suggestions.ContentCheckSuggestionOutcome> SuggestAsync(string written)
+        {
+            var attempt = await CreateSuggestionService(ScriptedSuggestionWriter.Writing(written))
+                .SuggestAsync(Page, "bodyText", [], _saved, null, null, [], CancellationToken.None);
+            return attempt.Result;
+        }
+
+        private static string RichText(string markup, bool withBlock)
+        {
+            var block = $"<umb-rte-block data-content-key=\"{_blockKey}\"><!--Umbraco-Block--></umb-rte-block>";
+            return new JsonObject
+            {
+                ["markup"] = withBlock ? markup + block : markup,
+                ["blocks"] = new JsonObject
+                {
+                    ["layout"] = new JsonObject(),
+                    ["contentData"] = new JsonArray(),
+                    ["settingsData"] = new JsonArray(),
+                    ["expose"] = new JsonArray(),
+                },
+            }.ToJsonString();
         }
     }
 
@@ -237,7 +388,7 @@ public class ReCheckingAValueWithoutSideEffectsTests
         {
             Assert.That(_storedBefore, Is.Not.Empty, "Setup failed: no result was stored.");
 
-            var targets = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, "A real title"));
+            var targets = await ResolutionService.ResolveWithOverrideAsync(Page, new ContentCheckValueOverride("title", null, null, "A real title"));
             var entries = await RunTargetAsync(targets[0]);
             Assert.That(entries.Single().Result.Status, Is.EqualTo(ContentCheckStatus.Pass), "Setup failed: the trial value should pass.");
 
@@ -265,10 +416,10 @@ public class ReCheckingAValueWithoutSideEffectsTests
         [Test]
         public async Task ADifferentValueRunsTheCheckAgain()
         {
-            var first = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, "A passing value"));
+            var first = await ResolutionService.ResolveWithOverrideAsync(Page, new ContentCheckValueOverride("title", null, null, "A passing value"));
             Assert.That((await RunTargetAsync(first[0])).Single().Result.Status, Is.EqualTo(ContentCheckStatus.Pass), "Setup failed: the first value should pass.");
 
-            var second = await ResolutionService.ResolveAsync(Page, new ContentCheckValueOverride("title", null, null, string.Empty));
+            var second = await ResolutionService.ResolveWithOverrideAsync(Page, new ContentCheckValueOverride("title", null, null, string.Empty));
 
             Assert.That((await RunTargetAsync(second[0])).Single().Result.Status, Is.EqualTo(ContentCheckStatus.Fail));
         }
@@ -334,19 +485,165 @@ public class ReCheckingAValueWithoutSideEffectsTests
     [TestFixture]
     public class GivenAnImageAltTextProblemOnTheField : SuggestionScenario
     {
+        private const string AltInstruction = "Add alt text to the images";
+
+        private ScriptedSuggestionWriter _writer = null!;
+        private Core.Suggestions.ContentCheckSuggestionOutcome _outcome = null!;
+
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
-            // T6: a Rich Text field with a stored failing images (alt text) result, a page-HTML check.
+            var altCheck = new ContentCheckPolicyCheck { CheckTypeAlias = FakeImageAltTextCheck.CheckAlias, Config = new ContentCheckConfig() };
+            var requiredCheck = RequiredProperty("title");
+            await CreatePageAsync(string.Empty, requiredCheck, altCheck);
+
+            // Page-HTML checks read the saved page's HTML, so their stored failing result is stored directly,
+            // as Run checks would have.
+            var stamp = new Core.Checks.ContentCheckSnapshot(Page).ContentStamp;
+            var target = new ContentCheckTarget { PropertyAlias = "title" };
+            await GetRequiredService<IContentCheckResultService>().ReplaceForContentAsync(
+                Page.Key,
+                null,
+                null,
+                [
+                    Stored(requiredCheck, "Add a title", stamp, target),
+                    Stored(altCheck, AltInstruction, stamp, target),
+                ]);
+
+            _writer = ScriptedSuggestionWriter.Writing("A real title");
+            var attempt = await CreateSuggestionService(_writer)
+                .SuggestAsync(Page, "title", [], Page.GetValue<string>("title"), null, null, [], CancellationToken.None);
+            _outcome = attempt.Result;
         }
 
         [Test]
-        [Ignore("Pending")]
-        public void ThatProblemIsListedAsNotReChecked()
+        public void ThatProblemIsListedAsNotReChecked() => Assert.That(_outcome.NotReChecked, Is.EqualTo(new[] { AltInstruction }));
+
+        [Test]
+        public void ItIsNotListedAsFixedOrStillOpen()
+            => Assert.That(_outcome.Fixed.Concat(_outcome.StillOpen), Does.Not.Contain(AltInstruction));
+
+        [Test]
+        public void TheOtherProblemIsReCheckedAndFixed()
+            => Assert.That((_outcome.Status, _outcome.Fixed), Is.EqualTo((Core.Suggestions.ContentCheckSuggestionStatus.Suggested, new[] { "Add a title" })));
+
+        [Test]
+        public void TheWriterStillHearsAboutIt()
+            => Assert.That(_writer.Requests[0].Problems.Select(p => p.Instruction), Does.Contain(AltInstruction));
+
+        private ContentCheckStoredResult Stored(ContentCheckPolicyCheck check, string instruction, string? stamp, ContentCheckTarget target)
+            => new()
+            {
+                ContentKey = Page.Key,
+                Path = [],
+                CheckTypeAlias = check.CheckTypeAlias,
+                CheckKey = check.Key,
+                Result = new ContentCheckResult
+                {
+                    Status = ContentCheckStatus.Fail,
+                    Message = "Failed.",
+                    Instruction = instruction,
+                    Targets = [target],
+                },
+                ContentStamp = stamp,
+                RanAtUtc = DateTime.UtcNow,
+            };
+    }
+
+    // AC9 (a field with only page-HTML problems)
+    [TestFixture]
+    public class GivenOnlyAnImageAltTextProblemOnTheField : SuggestionScenario
+    {
+        private const string AltInstruction = "Add alt text to the images";
+
+        private ScriptedSuggestionWriter _writer = null!;
+        private Attempt<Core.Suggestions.ContentCheckSuggestionOutcome, Core.Suggestions.ContentCheckSuggestionOperationStatus> _attempt;
+
+        [SetUp]
+        public async Task SetUp()
         {
-            // var outcome = await SuggestionService.SuggestAsync(...);
-            // Assert.That(outcome.NotReChecked, Is.EqualTo(new[] { altTextInstruction }));
-            Assert.Fail("Pending: a page-HTML problem is listed as not re-checked instead of being run");
+            var altCheck = new ContentCheckPolicyCheck { CheckTypeAlias = FakeImageAltTextCheck.CheckAlias, Config = new ContentCheckConfig() };
+            await CreatePageAsync("A title", altCheck);
+
+            await GetRequiredService<IContentCheckResultService>().ReplaceForContentAsync(
+                Page.Key,
+                null,
+                null,
+                [
+                    new ContentCheckStoredResult
+                    {
+                        ContentKey = Page.Key,
+                        Path = [],
+                        CheckTypeAlias = altCheck.CheckTypeAlias,
+                        CheckKey = altCheck.Key,
+                        Result = new ContentCheckResult
+                        {
+                            Status = ContentCheckStatus.Fail,
+                            Message = "Failed.",
+                            Instruction = AltInstruction,
+                            Targets = [new ContentCheckTarget { PropertyAlias = "title" }],
+                        },
+                        ContentStamp = new Core.Checks.ContentCheckSnapshot(Page).ContentStamp,
+                        RanAtUtc = DateTime.UtcNow,
+                    },
+                ]);
+
+            _writer = ScriptedSuggestionWriter.Writing("A better title");
+            _writer.Available = false;
+            _attempt = await CreateSuggestionService(_writer)
+                .SuggestAsync(Page, "title", [], Page.GetValue<string>("title"), null, null, [], CancellationToken.None);
+        }
+
+        [Test]
+        public void TheOutcomeIsNotReCheckable()
+            => Assert.That(_attempt.Result.Status, Is.EqualTo(Core.Suggestions.ContentCheckSuggestionStatus.NotReCheckable));
+
+        [Test]
+        public void ThePageHtmlProblemIsListedAsNotReChecked() => Assert.That(_attempt.Result.NotReChecked, Is.EqualTo(new[] { AltInstruction }));
+
+        [Test]
+        public void TheAttemptSucceeds() => Assert.That(_attempt.Success, Is.True);
+
+        [Test]
+        public void TheWriterIsNotCalled() => Assert.That(_writer.WriteCalls, Is.Zero);
+    }
+
+    // A value that doesn't land where the field is can't be judged, so it fails.
+    [TestFixture]
+    public class GivenAPlacedValueThatNoLongerHoldsTheField : SuggestionScenario
+    {
+        [SetUp]
+        public async Task SetUp() => await CreateFaqPageAsync();
+
+        [Test]
+        public async Task TheValueCountsAsFailing()
+        {
+            var path = new[]
+            {
+                new ContentCheckLocationStep { PropertyAlias = "contentRows", ElementKey = Guid.Parse("00000000-0000-0000-0000-0000000000f1") },
+                new ContentCheckLocationStep { PropertyAlias = "items", ElementKey = FaqItemKey },
+            };
+
+            var attempt = await CreateSuggestionService(ScriptedSuggestionWriter.WritingButPlacingAs("{}", "It takes two days."))
+                .SuggestAsync(Page, "answer", path, Page.GetValue<string>("contentRows"), null, null, [], CancellationToken.None);
+
+            Assert.That(attempt.Result.Status, Is.EqualTo(Core.Suggestions.ContentCheckSuggestionStatus.NoPassingValue));
+        }
+    }
+
+    // The override snapshot reads a value like the saved one does.
+    [TestFixture]
+    public class GivenAnOverrideValueThatIsANumberInText : SuggestionScenario
+    {
+        [SetUp]
+        public async Task SetUp() => await CreatePageAsync("A saved title");
+
+        [Test]
+        public void ItCanBeReadAsANumber()
+        {
+            var snapshot = new Core.Suggestions.ContentCheckOverriddenSnapshot(Page, new ContentCheckValueOverride("title", null, null, "42"));
+
+            Assert.That(snapshot.GetValue<int>("title"), Is.EqualTo(42));
         }
     }
 }

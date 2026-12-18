@@ -58,7 +58,7 @@ internal sealed class ContentCheckOpenProblemFinder
             : null;
 
         // Never checked, or checked before the last save: stored results can't be trusted.
-        problems ??= await FromTrialRunAsync(page, field, path, valueOverride, culture, segment, cancellationToken);
+        problems ??= (await TrialRunAsync(page, field, path, valueOverride, culture, segment, _ => true, cancellationToken)).ToList();
 
         return problems
             .OrderBy(p => ContentCheckLocations.LevelRank(p.RequirementLevel))
@@ -83,7 +83,7 @@ internal sealed class ContentCheckOpenProblemFinder
         }
 
         // The live level is used, never a stored one, and a result whose check is gone is dropped.
-        var targets = await _resolutionService.ResolveAsync(page, null, culture, segment, cancellationToken);
+        var targets = await _resolutionService.ResolveAsync(page, culture, segment, cancellationToken);
         var liveChecks = ContentCheckLocations.CollapseLiveChecks(targets);
 
         var problems = new List<ContentCheckOpenProblem>();
@@ -92,23 +92,66 @@ internal sealed class ContentCheckOpenProblemFinder
             if (liveChecks.TryGetValue((ContentCheckLocations.PathKey(result.Path), result.CheckKey), out var check))
             {
                 problems.AddRange(ProblemsOf(
-                    field, path, result.Path, result.CheckKey, result.CheckTypeAlias, check.RequirementLevel, check.Name, check.CheckType.Name, result.Result));
+                    field,
+                    path,
+                    result.Path,
+                    result.CheckKey,
+                    result.CheckTypeAlias,
+                    check.RequirementLevel,
+                    check.Name,
+                    check.CheckType.Name,
+                    result.Result,
+                    check.CheckType is IMarkupContentCheck));
             }
         }
 
         return problems;
     }
 
-    private async Task<List<ContentCheckOpenProblem>> FromTrialRunAsync(
+    /// <summary>
+    /// Re-checks a value that was written for the field: runs every Free check on it, plus the Metered
+    /// checks that were failing before, in memory. Markup checks are left out, and the result cache,
+    /// storage and the report notification are never touched.
+    /// </summary>
+    /// <param name="page">The saved page.</param>
+    /// <param name="field">The field, as located in the new value.</param>
+    /// <param name="path">The blocks leading to the field, outermost first.</param>
+    /// <param name="valueOverride">The new top-level value.</param>
+    /// <param name="culture">The culture asked for, or null.</param>
+    /// <param name="segment">The segment asked for, or null.</param>
+    /// <param name="failingCheckKeys">The keys of the checks that were failing before; their Metered ones run again.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>What is still open on the field.</returns>
+    public Task<IReadOnlyList<ContentCheckOpenProblem>> ReCheckAsync(
         IContent page,
         ContentCheckLocatedField field,
         IReadOnlyList<ContentCheckLocationStep> path,
         ContentCheckValueOverride valueOverride,
         string? culture,
         string? segment,
+        IReadOnlySet<Guid> failingCheckKeys,
+        CancellationToken cancellationToken)
+        => TrialRunAsync(
+            page,
+            field,
+            path,
+            valueOverride,
+            culture,
+            segment,
+            check => check.CheckType.Cost == ContentCheckCost.Free || failingCheckKeys.Contains(check.CheckKey),
+            cancellationToken);
+
+    private async Task<IReadOnlyList<ContentCheckOpenProblem>> TrialRunAsync(
+        IContent page,
+        ContentCheckLocatedField field,
+        IReadOnlyList<ContentCheckLocationStep> path,
+        ContentCheckValueOverride valueOverride,
+        string? culture,
+        string? segment,
+        Func<ResolvedContentCheck, bool> include,
         CancellationToken cancellationToken)
     {
-        var targets = await _resolutionService.ResolveAsync(page, valueOverride, culture, segment, cancellationToken);
+        var targets = await _resolutionService.ResolveWithOverrideAsync(page, valueOverride, culture, segment, cancellationToken);
 
         var problems = new List<ContentCheckOpenProblem>();
         foreach (var target in targets)
@@ -123,7 +166,7 @@ internal sealed class ContentCheckOpenProblemFinder
             // A markup check reads the saved page's HTML, so it can't judge a value that isn't saved.
             var checks = target.PolicyMatches
                 .SelectMany(m => m.Checks)
-                .Where(c => c.CheckType is not IMarkupContentCheck)
+                .Where(c => c.CheckType is not IMarkupContentCheck && include(c))
                 .ToList();
             if (checks.Count == 0)
             {
@@ -145,7 +188,7 @@ internal sealed class ContentCheckOpenProblemFinder
             {
                 var check = checks.First(c => c.CheckKey == entry.CheckKey);
                 problems.AddRange(ProblemsOf(
-                    field, path, target.Path, entry.CheckKey, entry.CheckTypeAlias, entry.RequirementLevel, check.Name, check.CheckType.Name, entry.Result));
+                    field, path, target.Path, entry.CheckKey, entry.CheckTypeAlias, entry.RequirementLevel, check.Name, check.CheckType.Name, entry.Result, isPageHtml: false));
             }
         }
 
@@ -163,7 +206,8 @@ internal sealed class ContentCheckOpenProblemFinder
         RequirementLevel level,
         string? checkName,
         string checkTypeName,
-        ContentCheckResult result)
+        ContentCheckResult result,
+        bool isPageHtml)
     {
         if (result.Criteria is { } criteria)
         {
@@ -173,7 +217,7 @@ internal sealed class ContentCheckOpenProblemFinder
                 {
                     var instruction = FirstNonBlank(criterion.Instruction, criterion.Name, criterion.Alias)!;
                     yield return new ContentCheckOpenProblem(
-                        field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, instruction, level, fieldPath);
+                        field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, instruction, level, fieldPath, isPageHtml, criterion.Alias);
                 }
             }
 
@@ -184,7 +228,7 @@ internal sealed class ContentCheckOpenProblemFinder
         {
             var instruction = FirstNonBlank(result.Instruction, checkName, checkTypeName, checkTypeAlias)!;
             yield return new ContentCheckOpenProblem(
-                field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, instruction, level, fieldPath);
+                field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, instruction, level, fieldPath, isPageHtml);
         }
     }
 

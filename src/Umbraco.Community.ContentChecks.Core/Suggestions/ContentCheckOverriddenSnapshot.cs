@@ -57,7 +57,9 @@ internal sealed class ContentCheckOverriddenSnapshot : IContentCheckSnapshot
                 property.PropertyType.VariesByCulture() ? culture : null,
                 property.PropertyType.VariesBySegment() ? segment : null))
         {
-            return _override.Value is TValue typed ? typed : default;
+            // Converted like the saved page's own value is (a number read from its text, for example).
+            var converted = _override.Value.TryConvertTo<TValue>();
+            return converted.Success ? converted.Result : default;
         }
 
         return _inner.GetValue<TValue>(alias, culture, segment);

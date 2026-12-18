@@ -15,6 +15,8 @@ using Umbraco.Cms.Tests.Integration.Testing;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Policies;
+using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
 using Umbraco.Community.ContentChecks.Extensions;
 
 namespace Umbraco.Community.ContentChecks.Tests.Integration.Suggestions;
@@ -49,7 +51,46 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
     /// <summary>The saved page the scenario arranged.</summary>
     protected IContent Page { get; private set; } = null!;
 
-    protected override void CustomTestSetup(IUmbracoBuilder builder) => builder.AddContentChecks();
+    protected override void CustomTestSetup(IUmbracoBuilder builder)
+    {
+        builder.AddContentChecks();
+        builder.ContentChecks().Add<ContainsTextCheck>().Add<AtMostCharactersCheck>().Add<FakeImageAltTextCheck>();
+    }
+
+    /// <summary>
+    /// The suggestion service with the given writer (or none), built from the booted site's services
+    /// until the composer registers it.
+    /// </summary>
+    private protected ContentCheckSuggestionService CreateSuggestionService(IContentCheckSuggestionWriter? writer)
+        => new(
+            new ContentCheckFieldLocator(
+                GetRequiredService<ContentCheckElementSourceCollection>(),
+                GetRequiredService<IContentTypeService>(),
+                GetRequiredService<IPropertyEditorSchemaService>(),
+                GetRequiredService<ILanguageService>()),
+            new ContentCheckOpenProblemFinder(
+                ResolutionService,
+                GetRequiredService<IContentCheckRunner>(),
+                GetRequiredService<IContentCheckResultService>()),
+            writer);
+
+    /// <summary>A check that fails unless the property's value contains <paramref name="text"/>.</summary>
+    protected static ContentCheckPolicyCheck Contains(string propertyAlias, string text, RequirementLevel level = RequirementLevel.Recommended)
+        => new()
+        {
+            CheckTypeAlias = ContainsTextCheck.CheckAlias,
+            Config = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { propertyAlias, text }) },
+            RequirementLevel = level,
+        };
+
+    /// <summary>A check that fails when the property's value is over <paramref name="max"/> characters.</summary>
+    protected static ContentCheckPolicyCheck AtMost(string propertyAlias, int max, RequirementLevel level = RequirementLevel.Recommended)
+        => new()
+        {
+            CheckTypeAlias = AtMostCharactersCheck.CheckAlias,
+            Config = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { propertyAlias, max }) },
+            RequirementLevel = level,
+        };
 
     // Umbraco.Cms.Tests.Integration's own GlobalSetupTeardown doesn't run for this assembly, so the
     // SQLite test database settings are given here, as in the package's other integration tests.

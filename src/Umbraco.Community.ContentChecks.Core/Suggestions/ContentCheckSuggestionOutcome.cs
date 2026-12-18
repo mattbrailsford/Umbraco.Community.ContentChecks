@@ -13,6 +13,7 @@ namespace Umbraco.Community.ContentChecks.Core.Suggestions;
 /// <param name="Reason">What the writer needs to know. Set for <see cref="ContentCheckSuggestionStatus.Declined"/>.</param>
 /// <param name="FailureCategory">Why the writer failed. Set only on the outcome of an attempt that ended
 /// <see cref="ContentCheckSuggestionOperationStatus.WriterFailed"/>, which has no suggestion to report.</param>
+/// <param name="FailureDetails">Technical detail about the failure, for logging only. Never put it in a response.</param>
 internal sealed record ContentCheckSuggestionOutcome(
     ContentCheckSuggestionStatus Status,
     string? Value,
@@ -22,4 +23,22 @@ internal sealed record ContentCheckSuggestionOutcome(
     IReadOnlyList<string> StillOpen,
     IReadOnlyList<string> NotReChecked,
     string? Reason,
-    ContentCheckSuggestionFailureCategory? FailureCategory = null);
+    ContentCheckSuggestionFailureCategory? FailureCategory = null,
+    string? FailureDetails = null)
+{
+    /// <summary>
+    /// Creates the outcome of an attempt whose writer failed. It has no suggestion to report.
+    /// </summary>
+    /// <param name="category">Why the writer failed.</param>
+    /// <param name="details">Technical detail, for logging only.</param>
+    /// <returns>The outcome.</returns>
+    internal static ContentCheckSuggestionOutcome WriterFailed(ContentCheckSuggestionFailureCategory category, string? details)
+        => new(ContentCheckSuggestionStatus.NoPassingValue, null, null, null, [], [], [], null, category, details);
+
+    /// <summary>
+    /// Creates the outcome of an attempt that had no writer to ask. It has no suggestion to report.
+    /// </summary>
+    /// <returns>The outcome.</returns>
+    internal static ContentCheckSuggestionOutcome WriterUnavailable()
+        => new(ContentCheckSuggestionStatus.NoPassingValue, null, null, null, [], [], [], null);
+}

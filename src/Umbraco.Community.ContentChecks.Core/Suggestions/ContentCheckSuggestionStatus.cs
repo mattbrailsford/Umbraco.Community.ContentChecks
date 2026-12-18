@@ -16,4 +16,11 @@ internal enum ContentCheckSuggestionStatus
 
     /// <summary>The field has no open problems.</summary>
     NothingToFix,
+
+    /// <summary>
+    /// The field's only open problems read the saved page's HTML, so a new value can't be checked
+    /// before Save. No suggestion is written and no writer is called; the problems are in the outcome's
+    /// not-re-checked list. A caller shows no Suggest button for it.
+    /// </summary>
+    NotReCheckable,
 }

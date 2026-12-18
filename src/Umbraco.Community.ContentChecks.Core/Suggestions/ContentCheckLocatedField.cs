@@ -11,6 +11,9 @@ namespace Umbraco.Community.ContentChecks.Core.Suggestions;
 /// <param name="DataTypeKey">The key of the field's data type.</param>
 /// <param name="MaxLength">The most characters the data type allows, or null when it sets no limit
 /// (and always null for Rich Text).</param>
+/// <param name="FieldName">The field's display name.</param>
+/// <param name="OtherFields">The other text fields of the same page or block that have a value, as name and
+/// stored value pairs.</param>
 internal sealed record ContentCheckLocatedField(
     string PropertyAlias,
     string? Value,
@@ -18,4 +21,6 @@ internal sealed record ContentCheckLocatedField(
     string? Segment,
     string EditorAlias,
     Guid DataTypeKey,
-    int? MaxLength);
+    int? MaxLength,
+    string FieldName = "",
+    IReadOnlyList<KeyValuePair<string, string>>? OtherFields = null);
