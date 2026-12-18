@@ -27,8 +27,9 @@ namespace Umbraco.Community.ContentChecks.Tests.Integration.Suggestions;
 /// the DI-resolved <c>IContentCheckSuggestionService</c> and <c>IContentCheckResolutionService</c>.
 /// </summary>
 /// <remarks>
-/// Core registers no suggestion writer. Specs that need one register a scripted fake
-/// <c>IContentCheckSuggestionWriter</c> in <see cref="CustomTestSetup"/> once T4 adds the seam.
+/// Core registers no suggestion writer. Specs that need one return a scripted fake
+/// <c>IContentCheckSuggestionWriter</c> from <c>RegisteredWriter</c>; the AI project's real writer is
+/// wired in the Unit project's AI registration spec (this project doesn't reference the AI project).
 /// </remarks>
 [TestFixture]
 [UmbracoTest(Database = UmbracoTestOptions.Database.NewSchemaPerTest)]
