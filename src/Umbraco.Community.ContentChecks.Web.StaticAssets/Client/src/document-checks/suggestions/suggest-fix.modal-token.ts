@@ -18,6 +18,8 @@ export interface CcSuggestFixModalData {
 export interface CcSuggestFixModalValue {
     /** The suggestion the editor chose to apply. */
     suggestion: SuggestFixOutcome;
+    /** The field's value before Apply, so Undo can put it back. */
+    previousValue: unknown;
 }
 
 export const CC_SUGGEST_FIX_MODAL = new UmbModalToken<CcSuggestFixModalData, CcSuggestFixModalValue>(

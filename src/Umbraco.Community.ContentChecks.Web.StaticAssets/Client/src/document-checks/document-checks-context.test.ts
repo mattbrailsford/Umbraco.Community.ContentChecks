@@ -6,7 +6,7 @@ import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UmbBasicState } from "@umbraco-cms/backoffice/observable-api";
 import { CcDocumentChecksWorkspaceContext } from "./document-checks.workspace-context.js";
-import type { CheckSummary } from "./document-checks-summary.types.js";
+import type { CheckSummary, CheckSummaryPlace } from "./document-checks-summary.types.js";
 
 @customElement("cc-test-checks-host")
 class TestHostElement extends UmbLitElement {}
@@ -87,6 +87,16 @@ async function open(source: ReturnType<typeof controlledSource>, unique: string 
     document.setUnique(unique);
     return { context, document };
 }
+
+const place: CheckSummaryPlace = { propertyAlias: "metaDescription", path: [], canSuggest: true };
+
+const appliedCount = (context: CcDocumentChecksWorkspaceContext) =>
+    new Promise<number>((resolve) => {
+        const sub = context.applied.subscribe((value) => {
+            resolve(value.size);
+            queueMicrotask(() => sub.unsubscribe());
+        });
+    });
 
 const statusOf = (context: CcDocumentChecksWorkspaceContext) =>
     new Promise<string>((resolve) => {
@@ -266,6 +276,42 @@ describe("VIEW-3: the document checks context behind the Checks view", () => {
                 });
             });
             expect(isRunning).to.equal(true);
+        });
+    });
+
+    describe("an applied suggestion", () => {
+        async function openWithApplied() {
+            const source = controlledSource();
+            const { context, document } = await open(source, "doc-1");
+            await waitUntil(() => source.pending.length === 1);
+            source.pending[0](summary(1));
+            await waitUntil(async () => (await statusOf(context)) === "loaded");
+            context.markApplied(place, "An old description");
+            expect(await appliedCount(context)).to.equal(1);
+            return { context, document, source };
+        }
+
+        it("is remembered with the value from before", async () => {
+            const { context } = await openWithApplied();
+            expect(context.getApplied(place)?.previousValue).to.equal("An old description");
+        });
+
+        it("is forgotten when the page is saved", async () => {
+            const { context, document } = await openWithApplied();
+            document.save();
+            expect(await appliedCount(context)).to.equal(0);
+        });
+
+        it("is forgotten when the editor opens another page", async () => {
+            const { context, document } = await openWithApplied();
+            document.setUnique("doc-2");
+            expect(await appliedCount(context)).to.equal(0);
+        });
+
+        it("is forgotten when the checks run again", async () => {
+            const { context } = await openWithApplied();
+            void context.startRun();
+            expect(await appliedCount(context)).to.equal(0);
         });
     });
 });

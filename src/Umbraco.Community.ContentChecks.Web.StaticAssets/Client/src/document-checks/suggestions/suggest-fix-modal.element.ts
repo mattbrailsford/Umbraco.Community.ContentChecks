@@ -4,6 +4,7 @@ import { UmbModalBaseElement } from "@umbraco-cms/backoffice/modal";
 import { UmbTextStyles } from "@umbraco-cms/backoffice/style";
 import { sanitizeHTML } from "@umbraco-cms/backoffice/utils";
 import { UmbVariantId } from "@umbraco-cms/backoffice/variant";
+import { applySuggestion, umbracoAiApplyTools, type SuggestionApplyTools } from "./apply-suggestion.js";
 import type { CcSuggestFixModalData, CcSuggestFixModalValue } from "./suggest-fix.modal-token.js";
 import { isEmptyValue, isRichText, sameValue, valueAt } from "./suggest-fix-value.js";
 import {
@@ -32,6 +33,16 @@ const unavailableStatuses = [400, 403, 404, 409];
 export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixModalData, CcSuggestFixModalValue> {
     /** Where requests go. Replaceable so a spec can decide each answer. */
     repository: SuggestFixSource = new CcSuggestionRepository(this);
+
+    /** Umbraco.AI's tools for placing and staging the value. Replaceable so a spec can stand in for them. */
+    applyTools: SuggestionApplyTools = umbracoAiApplyTools;
+
+    /** Why Apply didn't apply: the adapter's refusal, shown under Suggested. */
+    @state()
+    private _applyError?: string;
+
+    @state()
+    private _applying = false;
 
     @state()
     private _state: ModalState = { kind: "loading" };
@@ -88,6 +99,7 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
         const request = new AbortController();
         this.#request = request;
         this._state = { kind: "loading" };
+        this._applyError = undefined;
 
         const { place } = data;
         const topAlias = place.path[0]?.propertyAlias ?? place.propertyAlias;
@@ -144,10 +156,32 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
         void this.#send();
     }
 
-    #apply() {
-        if (this._state.kind !== "answered") return;
-        this.modalContext?.setValue({ suggestion: this._state.outcome });
-        this.modalContext?.submit();
+    async #apply() {
+        const data = this.data;
+        const state = this._state;
+        if (this._applying || !data || state.kind !== "answered") return;
+        this._applying = true;
+        this._applyError = undefined;
+        try {
+            const result = await applySuggestion(
+                this,
+                {
+                    place: data.place,
+                    value: state.outcome.value,
+                    basedOn: state.outcome.basedOn,
+                    fieldName: data.fieldName,
+                },
+                this.applyTools,
+            );
+            if (result.applied) {
+                this.modalContext?.setValue({ suggestion: state.outcome, previousValue: result.previousValue });
+                this.modalContext?.submit();
+            } else if (result.reason === "refused") {
+                this._applyError = result.message;
+            }
+        } finally {
+            this._applying = false;
+        }
     }
 
     get #heading() {
@@ -255,7 +289,8 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
             </div>`;
         }
         if (state.kind === "answered" && state.outcome.status === "Suggested") {
-            return this.#renderValue(state.outcome.value, state.outcome.displayValue, "new");
+            return html`${this.#renderValue(state.outcome.value, state.outcome.displayValue, "new")}
+            ${this._applyError ? this.#statusLine("icon-alert", this._applyError, "error apply-error") : nothing}`;
         }
         return this.#renderNoSuggestion(state);
     }
@@ -301,7 +336,8 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
                           look="primary"
                           color="positive"
                           label=${this.localize.term("contentChecksActions_apply")}
-                          ?disabled=${!suggested}
+                          ?disabled=${!suggested || this._applying}
+                          state=${this._applying ? "waiting" : nothing}
                           @click=${this.#apply}>
                           ${this.localize.term("contentChecksActions_apply")}
                       </uui-button>`
@@ -412,6 +448,9 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
                 display: flex;
                 align-items: center;
                 gap: var(--uui-size-space-3);
+            }
+            .apply-error {
+                margin-top: var(--uui-size-space-3);
             }
             .status.error {
                 color: var(--uui-color-danger-standalone);

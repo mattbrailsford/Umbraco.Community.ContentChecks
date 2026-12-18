@@ -21,6 +21,12 @@ export interface CheckSummaryPlace {
     canSuggest: boolean;
 }
 
+/** What a place is remembered under: its field, its blocks, its language and segment. */
+export function placeKey(place: CheckSummaryPlace): string {
+    const blocks = place.path.map((step) => `${step.propertyAlias}:${step.elementKey}`).join("/");
+    return [place.propertyAlias, blocks, place.culture ?? "", place.segment ?? ""].join("|");
+}
+
 /**
  * One to-do row. `where` is names, in this order: the tab (only when `places[0].tabAlias` is set),
  * then for each block step the block property's name and the block's name, then the field's name

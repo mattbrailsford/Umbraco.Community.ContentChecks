@@ -11,6 +11,9 @@ export interface CcSuggestFixRequest {
     place: CheckSummaryPlace;
 }
 
+/** Detail of the `cc-undo-suggestion` event: the place whose applied suggestion the editor wants back. */
+export type CcUndoSuggestionRequest = CcSuggestFixRequest;
+
 /**
  * One to-do row: what to do, and where underneath it. A row with 2+ places opens in place to list
  * them (whole row clickable, Enter and Space work), and a row with guidance has a separate
@@ -57,6 +60,10 @@ export class CcChecksRowElement extends UmbLitElement {
                 .getPropertyValue=${this.getPropertyValue}></cc-block-label
             >”`;
     }
+
+    /** Whether a suggestion was applied to the place and not saved yet. The view answers from the Checks context. */
+    @property({ attribute: false })
+    isApplied?: (place: CheckSummaryPlace) => boolean;
 
     /** What open rows are remembered under, so a row key shared by two documents opens on neither. */
     @property({ attribute: false })
@@ -129,8 +136,42 @@ export class CcChecksRowElement extends UmbLitElement {
         );
     }
 
+    /** Tells the view the editor wants this place's applied suggestion taken back. */
+    #onUndo(event: Event, item: CheckSummaryItem, place: CheckSummaryPlace) {
+        event.stopPropagation();
+        this.dispatchEvent(
+            new CustomEvent<CcUndoSuggestionRequest>("cc-undo-suggestion", {
+                detail: { item, place },
+                bubbles: true,
+                composed: true,
+            }),
+        );
+    }
+
+    #applied(place?: CheckSummaryPlace) {
+        return place !== undefined && this.isApplied?.(place) === true;
+    }
+
+    /** The place's second line once a suggestion is applied: in the positive colour, until the page is saved. */
+    #renderAppliedLine() {
+        return html`<div class="meta applied">
+            <uui-icon name="icon-check"></uui-icon> ${this.localize.term("contentChecksSuggest_applied")}
+        </div>`;
+    }
+
     #renderSuggestButton(item: CheckSummaryItem, place?: CheckSummaryPlace) {
-        if (!place?.canSuggest) return nothing;
+        if (!place) return nothing;
+        if (this.#applied(place)) {
+            const undo = this.localize.term("contentChecksActions_undo");
+            return html`<uui-button
+                look="secondary"
+                compact
+                label=${undo}
+                @click=${(event: Event) => this.#onUndo(event, item, place)}>
+                <uui-icon name="icon-undo"></uui-icon> ${undo}
+            </uui-button>`;
+        }
+        if (!place.canSuggest) return nothing;
         const label = this.localize.term("contentChecksActions_suggestAFix");
         return html`<uui-button
             look="secondary"
@@ -150,6 +191,7 @@ export class CcChecksRowElement extends UmbLitElement {
         const item = this.item;
         if (!item) return nothing;
         const expandable = !item.isWholePage && item.places.length >= 2;
+        const single = item.places.length === 1 ? item.places[0] : undefined;
 
         return html`
             <div class="row">
@@ -163,11 +205,15 @@ export class CcChecksRowElement extends UmbLitElement {
                     <div>
                         <div class="instruction">${item.instruction}${this.#renderBlockName(item)}</div>
                         ${this.#renderQuote(item.places.length === 1 ? item.places[0] : undefined)}
-                        <div class="meta">
-                            ${item.isWholePage ? this.localize.term("contentChecksLabels_wholePage") : this.#renderWhere(item)}
-                        </div>
+                        ${
+                            this.#applied(single)
+                                ? this.#renderAppliedLine()
+                                : html`<div class="meta">
+                                      ${item.isWholePage ? this.localize.term("contentChecksLabels_wholePage") : this.#renderWhere(item)}
+                                  </div>`
+                        }
                     </div>
-                    ${expandable ? nothing : this.#renderSuggestButton(item, item.places.length === 1 ? item.places[0] : undefined)}
+                    ${expandable ? nothing : this.#renderSuggestButton(item, single)}
                     ${
                         expandable
                             ? html`<span class="meta toggle"
@@ -198,7 +244,13 @@ export class CcChecksRowElement extends UmbLitElement {
                                           <div>
                                               <div>${this.#renderPlaceName(item, place)}</div>
                                               ${this.#renderQuote(place)}
-                                              ${place.advice ? html`<div class="meta">${place.advice}</div>` : nothing}
+                                              ${
+                                                  this.#applied(place)
+                                                      ? this.#renderAppliedLine()
+                                                      : place.advice
+                                                        ? html`<div class="meta">${place.advice}</div>`
+                                                        : nothing
+                                              }
                                           </div>
                                           ${this.#renderSuggestButton(item, place)}
                                       </div>`,
@@ -234,6 +286,9 @@ export class CcChecksRowElement extends UmbLitElement {
             .meta {
                 color: var(--uui-color-text-alt);
                 font-size: var(--uui-type-small-size);
+            }
+            .applied {
+                color: var(--uui-color-positive-standalone);
             }
             .quote {
                 overflow-wrap: anywhere;

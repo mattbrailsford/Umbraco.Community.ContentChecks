@@ -5,7 +5,7 @@ import "../components/checks-row.element.js";
 import type { CcChecksRowElement } from "../components/checks-row.element.js";
 import type { CheckSummaryItem, CheckSummaryPlace } from "../document-checks-summary.types.js";
 // Type-only: erased at build, so this file loads before these modules exist. The modules
-// themselves are imported in each scenario's beforeEach, which Mocha doesn't run for a pending spec.
+// themselves are imported in each scenario's beforeEach.
 import type * as ApplySuggestionModule from "./apply-suggestion.js";
 import type { CcSuggestFixModalElement } from "./suggest-fix-modal.element.js";
 import { expectNone } from "../../test-utils/expect-none.js";
@@ -23,13 +23,11 @@ import {
     type SuggestTestHostElement,
 } from "../../test-utils/suggest-fix-fakes.js";
 
-type SuggestablePlace = CheckSummaryPlace & { culture: string | null; segment: string | null; canSuggest: boolean };
+type SuggestablePlace = CheckSummaryPlace;
 
 const searchDescription: SuggestablePlace = {
     propertyAlias: "metaDescription",
     path: [],
-    culture: null,
-    segment: null,
     canSuggest: true,
 };
 
@@ -40,8 +38,6 @@ const faqAnswer: SuggestablePlace = {
         { propertyAlias: "contentRows", elementKey: "faq-block", fallbackLabel: "FAQ: Pricing questions" },
         { propertyAlias: "items", elementKey: "faq-cancel", fallbackLabel: "Can I cancel any time?" },
     ],
-    culture: null,
-    segment: null,
     canSuggest: true,
 };
 
@@ -69,6 +65,8 @@ async function openPage(values: Array<[alias: string, open: unknown, saved?: unk
     for (const [alias, open, saved] of values) page.setValues(alias, open, saved ?? open);
     return { host, page, modals, tools: new FakeSuggestionApplyTools() };
 }
+
+let modalsUnnamed: ReturnType<typeof openModals>[number];
 
 const loadApply = (): Promise<typeof ApplySuggestionModule> => import("./apply-suggestion.js");
 
@@ -107,7 +105,7 @@ describe("Feature: apply and undo a suggestion", () => {
             );
         });
 
-        it.skip("pending: the open page's Search description holds the suggested value", () => {
+        it("the open page's Search description holds the suggested value", () => {
             expect(page.getPropertyValue("metaDescription")).to.equal("A new description");
         });
     });
@@ -126,7 +124,7 @@ describe("Feature: apply and undo a suggestion", () => {
             );
         });
 
-        it.skip("pending: that FAQ item's answer in the open page holds the suggested value", () => {
+        it("that FAQ item's answer in the open page holds the suggested value", () => {
             expect(valueAt(page.getPropertyValue("contentRows"), faqAnswer.path, "answer")).to.equal(
                 "Yes, any time, from your account page.",
             );
@@ -149,7 +147,7 @@ describe("Feature: apply and undo a suggestion", () => {
             );
         });
 
-        it.skip("pending: the other FAQ item keeps its unsaved edit", () => {
+        it("the other FAQ item keeps its unsaved edit", () => {
             expect(valueAt(page.getPropertyValue("contentRows"), otherFaqAnswer, "answer")).to.equal(
                 "Within 14 days, unsaved.",
             );
@@ -172,7 +170,7 @@ describe("Feature: apply and undo a suggestion", () => {
             );
         });
 
-        it.skip("pending: the saved page is unchanged", () => {
+        it("the saved page is unchanged", () => {
             expect(page.getPersistedData()).to.deep.equal(savedBefore);
         });
     });
@@ -184,7 +182,7 @@ describe("Feature: apply and undo a suggestion", () => {
             element = await renderRow(true);
         });
 
-        it.skip('pending: the place\'s second line reads "Applied. Save the page to keep it."', () => {
+        it('the place\'s second line reads "Applied. Save the page to keep it."', () => {
             expect(element.shadowRoot!.textContent).to.contain("Applied. Save the page to keep it.");
         });
     });
@@ -196,11 +194,11 @@ describe("Feature: apply and undo a suggestion", () => {
             element = await renderRow(true);
         });
 
-        it.skip("pending: an Undo button shows", () => {
+        it("an Undo button shows", () => {
             expect(findButton(element.shadowRoot!, "Undo")).to.not.equal(null);
         });
 
-        it.skip("pending: the Suggest a fix button is gone", () => {
+        it("the Suggest a fix button is gone", () => {
             expectNone(findButton(element.shadowRoot!, "Suggest a fix"));
         });
     });
@@ -225,7 +223,7 @@ describe("Feature: apply and undo a suggestion", () => {
             );
         });
 
-        it.skip("pending: the field holds its value from before Apply", () => {
+        it("the field holds its value from before Apply", () => {
             expect(page.getPropertyValue("metaDescription")).to.equal("An old description");
         });
     });
@@ -247,10 +245,57 @@ describe("Feature: apply and undo a suggestion", () => {
                 await waitUntil(() => openModals(modals).length > 0);
             });
 
-            it.skip('pending: the "Replace your changes?" confirm opens', () => {
+            it('the "Replace your changes?" confirm opens', () => {
                 expect((openModals(modals)[0]?.data as { headline?: string } | undefined)?.headline).to.equal(
                     "Replace your changes?",
                 );
+            });
+        });
+
+        describe("Scenario: basedOn arrives as JSON text of the field's value", () => {
+            let modals: UmbModalManagerContext;
+            let result: Awaited<ReturnType<typeof ApplySuggestionModule.applySuggestion>>;
+
+            beforeEach(async () => {
+                const richText = { markup: "<p>Old</p>", blocks: null };
+                const opened = await openPage([["metaDescription", richText]]);
+                modals = opened.modals;
+                const { applySuggestion } = await loadApply();
+                result = await applySuggestion(
+                    opened.host,
+                    {
+                        place: searchDescription,
+                        value: { markup: "<p>New</p>", blocks: null },
+                        basedOn: JSON.stringify(richText),
+                    },
+                    opened.tools,
+                );
+            });
+
+            it("applies without asking", () => {
+                expect(result.applied).to.equal(true);
+            });
+
+            it("opens no confirm", () => {
+                expect(openModals(modals)).to.have.length(0);
+            });
+        });
+
+        describe("Scenario: the confirm names no field", () => {
+            beforeEach(async () => {
+                const opened = await openPage([["metaDescription", "The editor's own text", "An old description"]]);
+                const { applySuggestion } = await loadApply();
+                void applySuggestion(
+                    opened.host,
+                    { place: searchDescription, value: "A new description", basedOn: "An old description" },
+                    opened.tools,
+                );
+                await waitUntil(() => openModals(opened.modals).length > 0);
+                modalsUnnamed = openModals(opened.modals)[0];
+            });
+
+            it("reads without a gap where the name would be", () => {
+                expect(String((modalsUnnamed.data as { content?: string }).content)).to.not.contain("changed  after");
             });
         });
 
@@ -271,7 +316,7 @@ describe("Feature: apply and undo a suggestion", () => {
                 await applying;
             });
 
-            it.skip("pending: the field keeps the editor's value", () => {
+            it("the field keeps the editor's value", () => {
                 expect(page.getPropertyValue("metaDescription")).to.equal("The editor's own text");
             });
         });
@@ -303,11 +348,11 @@ describe("Feature: apply and undo a suggestion", () => {
                 await modal.updateComplete;
             });
 
-            it.skip("pending: the modal stays open", () => {
+            it("the modal stays open", () => {
                 expect(modalContext.submitted).to.equal(0);
             });
 
-            it.skip("pending: the adapter's message shows under Suggested", () => {
+            it("the adapter's message shows under Suggested", () => {
                 expect(modal.shadowRoot!.textContent).to.contain("You can't edit this field in English.");
             });
         });
