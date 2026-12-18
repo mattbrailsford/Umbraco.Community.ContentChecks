@@ -239,12 +239,12 @@ describe("cc-model-editor", () => {
 
     describe("conditional visibility", () => {
         describe("given a field linked to a toggle", () => {
-            it("shows the field while the toggle is on, indented under it", async () => {
+            it("shows the field while the toggle is on, lined up with the other fields", async () => {
                 const element = await render({}, [], toggleLinkedSchema);
                 await waitUntil(() => properties(element).length === 2);
 
                 expect(aliases(element)).to.deep.equal(["criteria__alt-length__enabled", "criteria__alt-length__min"]);
-                expect(properties(element)[1].parentElement!.classList.contains("linked-field")).to.equal(true);
+                expect(properties(element)[1].parentElement!.tagName).to.equal("UUI-BOX");
             });
 
             it("hides the field while the toggle is off", async () => {
@@ -273,6 +273,30 @@ describe("cc-model-editor", () => {
                 await clickToggle(properties(element)[0]);
                 await waitUntil(() => properties(element).length === 2);
                 expect(changes.at(-1)).to.deep.equal({ criteria: { "alt-length": { enabled: true, min: 25 } } });
+            });
+        });
+
+        describe("given a field below a linked field", () => {
+            it("keeps that field's element when the linked field appears", async () => {
+                const schemaWithTail: CheckConfigSchemaResponseModel = {
+                    fields: [
+                        ...toggleLinkedSchema.fields,
+                        toggleField("criteria.alt-length.exclude", "Not a file name", "Alt text isn't a file name"),
+                    ].map((f, i) => ({ ...f, sortOrder: i })),
+                };
+                const element = await render(
+                    { criteria: { "alt-length": { enabled: false, min: 10, exclude: true } } },
+                    [],
+                    schemaWithTail,
+                );
+                await waitUntil(() => properties(element).length === 2);
+                const before = properties(element)[1];
+                expect(before.getAttribute("alias")).to.equal("criteria__alt-length__exclude");
+
+                await clickToggle(properties(element)[0]);
+                await waitUntil(() => properties(element).length === 3);
+
+                expect(properties(element)[2]).to.equal(before);
             });
         });
 

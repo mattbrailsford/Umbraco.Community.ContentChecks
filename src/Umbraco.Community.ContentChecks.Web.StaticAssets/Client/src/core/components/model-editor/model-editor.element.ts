@@ -1,4 +1,4 @@
-import { css, customElement, html, property, state } from "@umbraco-cms/backoffice/external/lit";
+import { css, customElement, html, property, repeat, state } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UmbTextStyles } from "@umbraco-cms/backoffice/style";
 import type { UmbPropertyValueData, UmbPropertyDatasetElement } from "@umbraco-cms/backoffice/property";
@@ -224,10 +224,9 @@ export class CcModelEditorElement extends UmbLitElement {
         return held.some((value) => condition.values.some((expected) => isDeepEqual(expected, value)));
     }
 
-    // Always stacked: the property layout goes horizontal only above 700px wide, so the indented
-    // linked fields would flip to stacked while their toggles stay side by side.
+    // Always stacked (labelOnTop), so every field lines up whatever the width.
     #renderField(field: CheckConfigFieldResponseModel) {
-        const property = html`
+        return html`
             <umb-property
                 label=${field.label}
                 description=${field.description ?? ""}
@@ -238,7 +237,6 @@ export class CcModelEditorElement extends UmbLitElement {
                 .validation=${{ mandatory: field.isRequired }}>
             </umb-property>
         `;
-        return field.visibleWhen ? html`<div class="linked-field">${property}</div>` : property;
     }
 
     override render() {
@@ -252,12 +250,21 @@ export class CcModelEditorElement extends UmbLitElement {
 
         return html`
             <umb-property-dataset .value=${this._propertyValues} @change=${this.#onChange}>
-                ${this.#groupFields(this.schema.fields.filter((f) => this.#isVisible(f))).map(
-                    ([groupKey, fields]) =>
-                        html`<uui-box headline=${this.localize.string(groupKey)}
-                            >${fields.map((f) => this.#renderField(f))}</uui-box
-                        >`,
-                )}
+                ${
+                    // Keyed, so a field keeps its element when a linked field appears above it (else its toggle replays its animation).
+                    repeat(
+                        this.#groupFields(this.schema.fields.filter((f) => this.#isVisible(f))),
+                        ([groupKey]) => groupKey,
+                        ([groupKey, fields]) =>
+                            html`<uui-box headline=${this.localize.string(groupKey)}
+                                >${repeat(
+                                    fields,
+                                    (f) => f.key,
+                                    (f) => this.#renderField(f),
+                                )}</uui-box
+                            >`,
+                    )
+                }
             </umb-property-dataset>
         `;
     }
@@ -280,9 +287,6 @@ export class CcModelEditorElement extends UmbLitElement {
             }
             uui-box:first-child {
                 margin-top: 0;
-            }
-            .linked-field {
-                padding-inline-start: var(--uui-size-layout-1);
             }
         `,
     ];
