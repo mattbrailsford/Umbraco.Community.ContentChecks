@@ -163,7 +163,7 @@ public abstract class SummaryScenario
                 ContentTypeService.Object,
                 DataTypeService.Object,
                 new ContentCheckElementSourceCollection(() => [BlockSource.Object]),
-                Writer?.Object)
+                new ContentCheckSuggestibility(Writer?.Object))
             .BuildAsync(Content.Object, culture: null, segment: null, currentUserKey: null, CancellationToken.None)
             .GetAwaiter()
             .GetResult();

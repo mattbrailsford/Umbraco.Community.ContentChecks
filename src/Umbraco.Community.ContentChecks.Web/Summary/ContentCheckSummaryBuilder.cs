@@ -17,7 +17,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private readonly IContentTypeService _contentTypeService;
     private readonly IDataTypeService _dataTypeService;
     private readonly ContentCheckElementSourceCollection _elementSources;
-    private readonly IContentCheckSuggestionWriter? _suggestionWriter;
+    private readonly ContentCheckSuggestibility _suggestibility;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckSummaryBuilder"/> class.
@@ -28,7 +28,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     /// <param name="contentTypeService">Looks up tab, property and element type names.</param>
     /// <param name="dataTypeService">Reads block label templates from block configuration.</param>
     /// <param name="elementSources">Reads blocks out of a block property's value.</param>
-    /// <param name="suggestionWriter">Writes suggestions; null when the AI project isn't installed, so no place can be suggested.</param>
+    /// <param name="suggestibility">Says which places can get a suggestion.</param>
     public ContentCheckSummaryBuilder(
         IContentCheckResultService resultService,
         IContentCheckResolutionService resolutionService,
@@ -36,7 +36,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         IContentTypeService contentTypeService,
         IDataTypeService dataTypeService,
         ContentCheckElementSourceCollection elementSources,
-        IContentCheckSuggestionWriter? suggestionWriter = null)
+        ContentCheckSuggestibility suggestibility)
     {
         _resultService = resultService;
         _resolutionService = resolutionService;
@@ -44,7 +44,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         _contentTypeService = contentTypeService;
         _dataTypeService = dataTypeService;
         _elementSources = elementSources;
-        _suggestionWriter = suggestionWriter;
+        _suggestibility = suggestibility;
     }
 
     /// <inheritdoc />
@@ -94,10 +94,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             .ToList();
 
         var names = await ContentCheckLocationNames.CreateAsync(_contentTypeService, _dataTypeService, _elementSources, content);
-        var openTargets = ReCheckableTargets(rows.Select(x => (x.Result, x.Check)));
-        var suggest = new SuggestContext(
-            openTargets.Count > 0 && _suggestionWriter is not null && await _suggestionWriter.IsAvailableAsync(cancellationToken),
-            openTargets);
+        var suggest = await _suggestibility.EligibilityOfAsync(rows.Select(x => (x.Result, x.Check)), cancellationToken);
         var mustFix = await RowsForAsync(names, rows, ContentCheckLocations.IsMustFix, suggest);
         var suggestions = await RowsForAsync(names, rows, ContentCheckLocations.IsSuggestion, suggest);
 
@@ -128,7 +125,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         ContentCheckLocationNames names,
         IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check, RequirementLevel Level)> rows,
         Func<ContentCheckStatus, RequirementLevel, bool> belongsInList,
-        SuggestContext suggest)
+        ContentCheckSuggestionEligibility suggest)
     {
         var drafts = new List<RowDraft>();
         foreach (var (stored, check, level) in rows)
@@ -202,7 +199,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         => finding.IsCriterion ? target.Quote ?? target.Element?.Quote : null;
 
     private static async Task<RowDraft> DraftForAsync(
-        ContentCheckLocationNames names, ContentCheckStoredResult stored, Finding finding, int levelRank, SuggestContext suggest)
+        ContentCheckLocationNames names, ContentCheckStoredResult stored, Finding finding, int levelRank, ContentCheckSuggestionEligibility suggest)
     {
         // A target with no property says nothing about where; a result with none is about the page.
         var places = new List<PlaceDraft>();
@@ -230,15 +227,12 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
                 PropertyAlias = target.PropertyAlias,
                 Culture = target.Culture,
                 Segment = target.Segment,
-                CanSuggest = suggest.WriterAvailable
-                    && ContentCheckFieldLocator.IsSupportedEditor(described.EditorAlias)
-                    && suggest.OpenTargets.Any(open => ContentCheckLocations.NamesField(
-                        target.PropertyAlias,
-                        described.VariesByCulture ? target.Culture : null,
-                        described.VariesBySegment ? target.Segment : null,
-                        fieldPath,
-                        open.Path,
-                        open.Target)),
+                CanSuggest = suggest.CanSuggest(
+                    described.EditorAlias,
+                    target.PropertyAlias,
+                    described.VariesByCulture ? target.Culture : null,
+                    described.VariesBySegment ? target.Segment : null,
+                    fieldPath),
                 Element = element,
                 TabAlias = described.TabAlias,
                 Path = described.Steps
@@ -266,33 +260,6 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             places,
             finding.HasOwnInstruction,
             finding.IsCriterion);
-    }
-
-    /// <summary>
-    /// What a place needs to know to say whether a suggestion is possible: whether a writer can be used
-    /// now (asked once per summary), and the open problems a suggestion can re-check.
-    /// </summary>
-    private sealed record SuggestContext(bool WriterAvailable, IReadOnlyList<OpenTarget> OpenTargets);
-
-    private sealed record OpenTarget(IReadOnlyList<ContentCheckLocationStep> Path, ContentCheckTarget Target);
-
-    // A field whose only open problems come from checks that read the saved page's HTML can't be
-    // re-checked on a suggested value, so nothing is suggested for it. One other open problem is enough.
-    // Whether a target names a field is the same rule the suggestion service uses.
-    private static IReadOnlyList<OpenTarget> ReCheckableTargets(IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check)> rows)
-    {
-        var open = new List<OpenTarget>();
-        foreach (var (stored, check) in rows.Where(x => x.Check.CheckType is not IMarkupContentCheck))
-        {
-            foreach (var finding in FindingsOf(stored, check).Where(f => ContentCheckLocations.IsOpen(f.Status)))
-            {
-                open.AddRange(finding.Targets
-                    .Where(t => !string.IsNullOrEmpty(t.PropertyAlias))
-                    .Select(t => new OpenTarget(finding.IsCriterion ? t.Path ?? stored.Path : stored.Path, t)));
-            }
-        }
-
-        return open;
     }
 
     private static (CheckSummaryRow Row, int LevelRank, IReadOnlyList<int>? Order) Merge(IGrouping<string, RowDraft> group)

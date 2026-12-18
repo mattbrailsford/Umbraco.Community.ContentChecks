@@ -127,27 +127,6 @@ public class FindingAFieldsOpenProblemsTests
 
         protected static void ResetCheckRuns() => TitleLengthCheck.Runs = 0;
 
-        /// <summary>Runs every check on the saved page and stores the results, as Run checks does.</summary>
-        protected async Task StoreResultsAsync()
-        {
-            var report = await EvaluationService.EvaluateAsync(Page);
-            var ranAtUtc = DateTime.UtcNow;
-            await GetRequiredService<IContentCheckResultService>().ReplaceForContentAsync(
-                Page.Key,
-                null,
-                null,
-                report.Entries.Select(e => new ContentCheckStoredResult
-                {
-                    ContentKey = Page.Key,
-                    ContentStamp = report.ContentStamp,
-                    Path = e.Path,
-                    CheckTypeAlias = e.Entry.CheckTypeAlias,
-                    CheckKey = e.Entry.CheckKey,
-                    Result = e.Entry.Result,
-                    RanAtUtc = ranAtUtc,
-                }).ToList());
-        }
-
         /// <summary>The page's saved top-level value of a property.</summary>
         protected string? SavedValue(string alias) => Page.GetValue<string>(alias);
 

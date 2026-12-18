@@ -96,6 +96,49 @@ internal sealed class ContainsTextCheck : PropertyContentCheckBase<ContainsTextC
     }
 }
 
+/// <summary>
+/// Like <see cref="ContainsTextCheck"/> but Metered, as a paid AI rubric is. Records each run with the
+/// text it was set to look for and the value it read.
+/// </summary>
+[ContentCheck(CheckAlias, "Metered contains text", Cost = ContentCheckCost.Metered)]
+internal sealed class MeteredContainsTextCheck : PropertyContentCheckBase<MeteredContainsTextCheck.Config>
+{
+    public const string CheckAlias = "test-metered-contains-text";
+
+    public MeteredContainsTextCheck(IContentCheckInfrastructure infrastructure)
+        : base(infrastructure)
+    {
+    }
+
+    public static System.Collections.Concurrent.ConcurrentQueue<(string Text, string Value)> Runs { get; } = new();
+
+    public override string Description => "Fails unless the property's value contains a word. Costs money to run.";
+
+    protected override Task<ContentCheckResult> EvaluateAsync(
+        ContentCheckContext context, Config config, CancellationToken cancellationToken)
+    {
+        var target = new ContentCheckTarget { PropertyAlias = config.PropertyAlias, Culture = context.Culture, Segment = context.Segment };
+        var value = context.Content.GetValue<string>(config.PropertyAlias, context.Culture, context.Segment) ?? string.Empty;
+        Runs.Enqueue((config.Text, value));
+        return Task.FromResult(value.Contains(config.Text, StringComparison.OrdinalIgnoreCase)
+            ? new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "Has the text.", Targets = [target] }
+            : new ContentCheckResult
+            {
+                Status = ContentCheckStatus.Fail,
+                Message = "Lacks the text.",
+                Instruction = $"Mention \"{config.Text}\"",
+                Targets = [target],
+            });
+    }
+
+    public sealed class Config
+    {
+        public string PropertyAlias { get; set; } = string.Empty;
+
+        public string Text { get; set; } = string.Empty;
+    }
+}
+
 /// <summary>Fails a property's value when it is longer than a limit. A Free check that names the property.</summary>
 [ContentCheck(CheckAlias, "At most characters")]
 internal sealed class AtMostCharactersCheck : PropertyContentCheckBase<AtMostCharactersCheck.Config>

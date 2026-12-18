@@ -53,28 +53,50 @@ internal sealed class ContentCheckOpenProblemFinder
         string? segment,
         CancellationToken cancellationToken)
     {
+        var stored = await _resultService.GetByContentKeyAsync(page.Key, culture, segment, cancellationToken);
+
         var problems = isSavedValue
-            ? await FromStoredResultsAsync(page, field, path, culture, segment, cancellationToken)
+            ? await FromStoredResultsAsync(page, field, path, stored, culture, segment, cancellationToken)
             : null;
 
-        // Never checked, or checked before the last save: stored results can't be trusted.
-        problems ??= (await TrialRunAsync(page, field, path, valueOverride, culture, segment, _ => true, cancellationToken)).ToList();
+        if (problems is null)
+        {
+            // Never checked, or checked before the last save: stored results can't be trusted, so the
+            // checks run on the value. A Metered check costs money, so only one that was failing on this
+            // field before runs again; a page-level rubric that never named the field stays quiet.
+            var failingBefore = stored
+                .Where(r => ContentCheckOpenFindings
+                    .Of(r.Path, r.CheckTypeAlias, null, null, r.Result)
+                    .Any(f => NamesField(field, path, f)))
+                .Select(r => r.CheckKey)
+                .ToHashSet();
+            problems = (await TrialRunAsync(
+                page, field, path, valueOverride, culture, segment, check => RunsAgain(check, failingBefore), cancellationToken)).ToList();
+        }
 
         return problems
             .OrderBy(p => ContentCheckLocations.LevelRank(p.RequirementLevel))
             .ToList();
     }
 
+    // Every Free check, plus the Metered checks that were failing before.
+    private static bool RunsAgain(ResolvedContentCheck check, IReadOnlySet<Guid> failingCheckKeys)
+        => check.CheckType.Cost == ContentCheckCost.Free || failingCheckKeys.Contains(check.CheckKey);
+
+    private static bool NamesField(ContentCheckLocatedField field, IReadOnlyList<ContentCheckLocationStep> fieldPath, ContentCheckOpenFinding finding)
+        => finding.Places.Any(p => ContentCheckLocations.NamesField(field.PropertyAlias, field.Culture, field.Segment, fieldPath, p.Path, p.Target));
+
     private async Task<List<ContentCheckOpenProblem>?> FromStoredResultsAsync(
         IContent page,
         ContentCheckLocatedField field,
         IReadOnlyList<ContentCheckLocationStep> path,
+        IReadOnlyList<ContentCheckStoredResult> allStored,
         string? culture,
         string? segment,
         CancellationToken cancellationToken)
     {
         var currentStamp = new ContentCheckSnapshot(page).ContentStamp;
-        var stored = (await _resultService.GetByContentKeyAsync(page.Key, culture, segment, cancellationToken))
+        var stored = allStored
             .Where(r => r.ContentStamp == currentStamp)
             .ToList();
         if (stored.Count == 0)
@@ -138,7 +160,7 @@ internal sealed class ContentCheckOpenProblemFinder
             valueOverride,
             culture,
             segment,
-            check => check.CheckType.Cost == ContentCheckCost.Free || failingCheckKeys.Contains(check.CheckKey),
+            check => RunsAgain(check, failingCheckKeys),
             cancellationToken);
 
     private async Task<IReadOnlyList<ContentCheckOpenProblem>> TrialRunAsync(
@@ -195,8 +217,6 @@ internal sealed class ContentCheckOpenProblemFinder
         return problems;
     }
 
-    // A result with criteria is one finding per criterion that isn't Pass or NotApplicable; one
-    // without is a single finding. A criterion's targets may name their own block path.
     private static IEnumerable<ContentCheckOpenProblem> ProblemsOf(
         ContentCheckLocatedField field,
         IReadOnlyList<ContentCheckLocationStep> fieldPath,
@@ -208,32 +228,12 @@ internal sealed class ContentCheckOpenProblemFinder
         string checkTypeName,
         ContentCheckResult result,
         bool isPageHtml)
-    {
-        if (result.Criteria is { } criteria)
-        {
-            foreach (var criterion in criteria.Where(c => ContentCheckLocations.IsOpen(c.Status)))
-            {
-                if (criterion.Targets.Any(t => ContentCheckLocations.NamesField(field.PropertyAlias, field.Culture, field.Segment, fieldPath, t.Path ?? resultPath, t)))
-                {
-                    var instruction = FirstNonBlank(criterion.Instruction, criterion.Name, criterion.Alias)!;
-                    yield return new ContentCheckOpenProblem(
-                        field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, instruction, level, fieldPath, isPageHtml, criterion.Alias);
-                }
-            }
-
-            yield break;
-        }
-
-        if (ContentCheckLocations.IsOpen(result.Status) && (result.Targets ?? []).Any(t => ContentCheckLocations.NamesField(field.PropertyAlias, field.Culture, field.Segment, fieldPath, resultPath, t)))
-        {
-            var instruction = FirstNonBlank(result.Instruction, checkName, checkTypeName, checkTypeAlias)!;
-            yield return new ContentCheckOpenProblem(
-                field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, instruction, level, fieldPath, isPageHtml);
-        }
-    }
+        => ContentCheckOpenFindings
+            .Of(resultPath, checkTypeAlias, checkName, checkTypeName, result)
+            .Where(f => NamesField(field, fieldPath, f))
+            .Select(f => new ContentCheckOpenProblem(
+                field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, f.Instruction, level, fieldPath, isPageHtml, f.CriterionAlias));
 
     private static bool IsPrefixOf(IReadOnlyList<ContentCheckLocationStep> prefix, IReadOnlyList<ContentCheckLocationStep> path)
         => prefix.Count <= path.Count && prefix.Select((step, i) => step.ElementKey == path[i].ElementKey).All(same => same);
-
-    private static string? FirstNonBlank(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 }

@@ -56,7 +56,7 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
     protected override void CustomTestSetup(IUmbracoBuilder builder)
     {
         builder.AddContentChecks();
-        builder.ContentChecks().Add<ContainsTextCheck>().Add<AtMostCharactersCheck>().Add<FakeImageAltTextCheck>();
+        builder.ContentChecks().Add<ContainsTextCheck>().Add<AtMostCharactersCheck>().Add<FakeImageAltTextCheck>().Add<MeteredContainsTextCheck>();
         if (RegisteredWriter is { } writer)
         {
             builder.Services.AddSingleton(writer);
@@ -84,6 +84,15 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
                 GetRequiredService<IContentCheckRunner>(),
                 GetRequiredService<IContentCheckResultService>()),
             writer);
+
+    /// <summary>A Metered check that fails unless the property's value contains <paramref name="text"/>.</summary>
+    protected static ContentCheckPolicyCheck MeteredContains(string propertyAlias, string text, RequirementLevel level = RequirementLevel.Recommended)
+        => new()
+        {
+            CheckTypeAlias = MeteredContainsTextCheck.CheckAlias,
+            Config = new ContentCheckConfig { Config = JsonSerializer.SerializeToElement(new { propertyAlias, text }) },
+            RequirementLevel = level,
+        };
 
     /// <summary>A check that fails unless the property's value contains <paramref name="text"/>.</summary>
     protected static ContentCheckPolicyCheck Contains(string propertyAlias, string text, RequirementLevel level = RequirementLevel.Recommended)
@@ -139,6 +148,27 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
         content.SetValue("title", title);
         ContentService.Save(content);
         Page = content;
+    }
+
+    /// <summary>Runs every check on the saved page and stores the results, as Run checks does.</summary>
+    protected async Task StoreResultsAsync()
+    {
+        var report = await EvaluationService.EvaluateAsync(Page);
+        var ranAtUtc = DateTime.UtcNow;
+        await GetRequiredService<IContentCheckResultService>().ReplaceForContentAsync(
+            Page.Key,
+            null,
+            null,
+            report.Entries.Select(e => new ContentCheckStoredResult
+            {
+                ContentKey = Page.Key,
+                ContentStamp = report.ContentStamp,
+                Path = e.Path,
+                CheckTypeAlias = e.Entry.CheckTypeAlias,
+                CheckKey = e.Entry.CheckKey,
+                Result = e.Entry.Result,
+                RanAtUtc = ranAtUtc,
+            }).ToList());
     }
 
     /// <summary>A required-property check on <paramref name="propertyAlias"/> at the given level.</summary>

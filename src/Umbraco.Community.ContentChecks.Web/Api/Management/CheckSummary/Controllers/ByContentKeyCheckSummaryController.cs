@@ -71,6 +71,16 @@ public class ByContentKeyCheckSummaryController : CheckSummaryControllerBase
         var summary = await _summaryBuilder.BuildAsync(content, culture, segment, currentUserKey, cancellationToken);
         var response = _umbracoMapper.Map<CheckSummaryResponseModel>(summary)!;
         response.CanRun = await ContentChecksRunAccess.CanStartAsync(_authorizationService, User, [contentKey]);
+
+        // Suggesting needs the same Update permission as running, so a reader never gets the offer.
+        if (!response.CanRun)
+        {
+            foreach (var place in response.MustFix.Concat(response.Suggestions).SelectMany(row => row.Places))
+            {
+                place.CanSuggest = false;
+            }
+        }
+
         return Ok(response);
     }
 }

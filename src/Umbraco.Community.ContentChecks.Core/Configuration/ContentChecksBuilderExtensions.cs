@@ -123,6 +123,7 @@ public static class ContentChecksBuilderExtensions
         builder.Services.AddSingleton<ContentCheckFieldLocator>();
         builder.Services.AddSingleton<ContentCheckOpenProblemFinder>();
         builder.Services.AddSingleton<IContentCheckSuggestionService, ContentCheckSuggestionService>();
+        builder.Services.AddSingleton<ContentCheckSuggestibility>();
 
         // Groundwork for markup-based checks -- the
         // IContentCheck/IMarkupContentCheck contract split itself isn't built yet, but the

@@ -56,6 +56,37 @@ public class SuggestFixApiTests
             contentService.Save(page);
         }
 
+        /// <summary>Runs every check on the saved page and stores the results, so the summary has rows.</summary>
+        protected async Task StoreResultsAsync()
+        {
+            var page = GetRequiredService<IContentService>().GetById(Document.Key)!;
+            var report = await GetRequiredService<IContentCheckEvaluationService>().EvaluateAsync(page);
+            await GetRequiredService<IContentCheckResultService>().ReplaceForContentAsync(
+                page.Key,
+                null,
+                null,
+                report.Entries.Select(e => new ContentCheckStoredResult
+                {
+                    ContentKey = page.Key,
+                    ContentStamp = report.ContentStamp,
+                    Path = e.Path,
+                    CheckTypeAlias = e.Entry.CheckTypeAlias,
+                    CheckKey = e.Entry.CheckKey,
+                    Result = e.Entry.Result,
+                    RanAtUtc = DateTime.UtcNow,
+                }).ToList());
+        }
+
+        /// <summary>The summary's Must fix places, as the editor's browser reads them.</summary>
+        protected async Task<List<bool>> MustFixPlacesCanSuggestAsync()
+        {
+            using var body = JsonDocument.Parse(await Client.GetStringAsync(SummaryUrl(Document.Key)));
+            return body.RootElement.GetProperty("mustFix").EnumerateArray()
+                .SelectMany(row => row.GetProperty("places").EnumerateArray())
+                .Select(place => place.GetProperty("canSuggest").GetBoolean())
+                .ToList();
+        }
+
         protected static object RequestFor(
             Guid contentKey,
             string propertyAlias = "title",
@@ -234,6 +265,50 @@ public class SuggestFixApiTests
         {
             var response = await PostSuggestionAsync();
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        }
+    }
+
+    // R15 on the summary: the button is only offered to someone who may use it
+    [TestFixture]
+    public class GivenTheSummaryRequestedByAnUpdaterWithAWriter : SuggestFixTestServer
+    {
+        protected override void RegisterSuggestionServices(IServiceCollection services)
+            => services.AddSingleton<IContentCheckSuggestionWriter>(ScriptedSuggestionWriter.Writing("A real title"));
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            EmptyTheTitle();
+            await StoreResultsAsync();
+            await AuthenticateUpdaterAsync();
+        }
+
+        [Test]
+        public async Task TheFailingPlaceCanBeSuggested()
+            => Assert.That(await MustFixPlacesCanSuggestAsync(), Is.EqualTo(new[] { true }));
+    }
+
+    [TestFixture]
+    public class GivenTheSummaryRequestedByABrowseOnlyUserWithAWriter : SuggestFixTestServer
+    {
+        protected override void RegisterSuggestionServices(IServiceCollection services)
+            => services.AddSingleton<IContentCheckSuggestionWriter>(ScriptedSuggestionWriter.Writing("A real title"));
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            EmptyTheTitle();
+            await StoreResultsAsync();
+            await AuthenticateBrowseOnlyAsync();
+        }
+
+        [Test]
+        public async Task NoPlaceCanBeSuggested()
+        {
+            var places = await MustFixPlacesCanSuggestAsync();
+            Assert.That(places, Is.Not.Empty.And.All.False);
         }
     }
 
