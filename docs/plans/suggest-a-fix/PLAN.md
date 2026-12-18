@@ -138,7 +138,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF6 AC1 to AC6 specs green.
   depends-on: T4. parallel-group: B
 
-- [ ] **T16** - **wire: suggestion endpoint and summary fields into the Management API.**
+- [x] **T16** - **wire: suggestion endpoint and summary fields into the Management API.**
   story: SF5 (AC1), SF6 (AC1). Start the demo site, run `npm run generate-client`, commit the
   regenerated `api/` client.
   Acceptance: on the running demo site, a real `POST suggestion` for Home's Search
