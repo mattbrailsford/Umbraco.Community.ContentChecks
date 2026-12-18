@@ -1,6 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Umbraco.AI.Core.PropertyValueOperations.Transformers;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Community.ContentChecks.AI.Suggestions;
 using Umbraco.Community.ContentChecks.AI.Tools;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
 
 namespace Umbraco.Community.ContentChecks.AI.Configuration;
 
@@ -23,6 +27,15 @@ public static class ContentChecksAIBuilderExtensions
         builder.Services.AddSingleton<IContentCheckAgentRoundTracker, InMemoryContentCheckAgentRoundTracker>();
         builder.Services.AddSingleton<IContentCheckAgentPublishAssessor, AgentPublishAssessor>();
         builder.Services.AddTransient<RunContentChecksEntryMapper>();
+
+        // Suggestions. The writer takes the Rich Text transformer by its own type. Umbraco.AI's transformer
+        // collection adds it too, after composers run; the later entry wins and both share one instance.
+        builder.Services.TryAddSingleton<RichTextSimplifiedPropertyValueTransformer>();
+        builder.Services.AddOptions<ContentChecksSuggestionOptions>()
+            .BindConfiguration(ContentChecksSuggestionOptions.SectionName);
+        builder.Services.AddSingleton<SuggestionProfileResolver>();
+        builder.Services.AddSingleton<SuggestionPromptBuilder>();
+        builder.Services.AddSingleton<IContentCheckSuggestionWriter, AIContentCheckSuggestionWriter>();
 
         return builder;
     }

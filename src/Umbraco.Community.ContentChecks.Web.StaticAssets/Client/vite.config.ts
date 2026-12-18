@@ -14,6 +14,8 @@ export default defineConfig({
         emptyOutDir: true,
         sourcemap: true,
         rollupOptions: {
+            // /^@umbraco/ also covers @umbraco-ai/core: Umbraco.AI is optional, so it is
+            // never bundled and only types come from it.
             external: [/^@umbraco/],
         },
     },

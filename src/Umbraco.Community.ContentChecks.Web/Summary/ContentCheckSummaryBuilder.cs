@@ -4,6 +4,7 @@ using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Checks.Examples;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
 
 namespace Umbraco.Community.ContentChecks.Web.Summary;
 
@@ -16,6 +17,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private readonly IContentTypeService _contentTypeService;
     private readonly IDataTypeService _dataTypeService;
     private readonly ContentCheckElementSourceCollection _elementSources;
+    private readonly ContentCheckSuggestibility _suggestibility;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckSummaryBuilder"/> class.
@@ -26,13 +28,15 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     /// <param name="contentTypeService">Looks up tab, property and element type names.</param>
     /// <param name="dataTypeService">Reads block label templates from block configuration.</param>
     /// <param name="elementSources">Reads blocks out of a block property's value.</param>
+    /// <param name="suggestibility">Says which places can get a suggestion.</param>
     public ContentCheckSummaryBuilder(
         IContentCheckResultService resultService,
         IContentCheckResolutionService resolutionService,
         IGuardResolutionService guardResolutionService,
         IContentTypeService contentTypeService,
         IDataTypeService dataTypeService,
-        ContentCheckElementSourceCollection elementSources)
+        ContentCheckElementSourceCollection elementSources,
+        ContentCheckSuggestibility suggestibility)
     {
         _resultService = resultService;
         _resolutionService = resolutionService;
@@ -40,6 +44,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         _contentTypeService = contentTypeService;
         _dataTypeService = dataTypeService;
         _elementSources = elementSources;
+        _suggestibility = suggestibility;
     }
 
     /// <inheritdoc />
@@ -89,8 +94,9 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             .ToList();
 
         var names = await ContentCheckLocationNames.CreateAsync(_contentTypeService, _dataTypeService, _elementSources, content);
-        var mustFix = await RowsForAsync(names, rows, ContentCheckLocations.IsMustFix);
-        var suggestions = await RowsForAsync(names, rows, ContentCheckLocations.IsSuggestion);
+        var suggest = await _suggestibility.EligibilityOfAsync(rows.Select(x => (x.Result, x.Check)), cancellationToken);
+        var mustFix = await RowsForAsync(names, rows, ContentCheckLocations.IsMustFix, suggest);
+        var suggestions = await RowsForAsync(names, rows, ContentCheckLocations.IsSuggestion, suggest);
 
         var (blocksSkipped, blocksNotEvaluated) = await BlocksPublishAsync(content, targets, storedResults, currentStamp, currentUserKey, cancellationToken);
         return new CheckSummary
@@ -118,7 +124,8 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
     private static async Task<List<CheckSummaryRow>> RowsForAsync(
         ContentCheckLocationNames names,
         IEnumerable<(ContentCheckStoredResult Result, ResolvedContentCheck Check, RequirementLevel Level)> rows,
-        Func<ContentCheckStatus, RequirementLevel, bool> belongsInList)
+        Func<ContentCheckStatus, RequirementLevel, bool> belongsInList,
+        ContentCheckSuggestionEligibility suggest)
     {
         var drafts = new List<RowDraft>();
         foreach (var (stored, check, level) in rows)
@@ -127,7 +134,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             // its criteria only warns, and that criterion's row belongs in Suggestions.
             foreach (var finding in FindingsOf(stored, check).Where(f => belongsInList(f.Status, level)))
             {
-                drafts.Add(await DraftForAsync(names, stored, finding, ContentCheckLocations.LevelRank(level)));
+                drafts.Add(await DraftForAsync(names, stored, finding, ContentCheckLocations.LevelRank(level), suggest));
             }
         }
 
@@ -192,7 +199,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
         => finding.IsCriterion ? target.Quote ?? target.Element?.Quote : null;
 
     private static async Task<RowDraft> DraftForAsync(
-        ContentCheckLocationNames names, ContentCheckStoredResult stored, Finding finding, int levelRank)
+        ContentCheckLocationNames names, ContentCheckStoredResult stored, Finding finding, int levelRank, ContentCheckSuggestionEligibility suggest)
     {
         // A target with no property says nothing about where; a result with none is about the page.
         var places = new List<PlaceDraft>();
@@ -205,7 +212,7 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             {
                 // A page-head element names no field: only the locator says where.
                 places.Add(new PlaceDraft(
-                    new CheckSummaryPlace { PropertyAlias = string.Empty, Culture = target.Culture, Element = element, Advice = finding.Advice, Quote = QuoteOf(finding, target) },
+                    new CheckSummaryPlace { PropertyAlias = string.Empty, Culture = target.Culture, Segment = target.Segment, Element = element, Advice = finding.Advice, Quote = QuoteOf(finding, target) },
                     [],
                     [int.MaxValue],
                     null));
@@ -213,11 +220,19 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
             }
 
             // A criterion target names its own block path; a result's path is where its check resolved.
-            var described = await names.DescribeAsync(finding.IsCriterion ? target.Path ?? stored.Path : stored.Path, target);
+            var fieldPath = finding.IsCriterion ? target.Path ?? stored.Path : stored.Path;
+            var described = await names.DescribeAsync(fieldPath, target);
             var place = new CheckSummaryPlace
             {
                 PropertyAlias = target.PropertyAlias,
                 Culture = target.Culture,
+                Segment = target.Segment,
+                CanSuggest = suggest.CanSuggest(
+                    described.EditorAlias,
+                    target.PropertyAlias,
+                    described.VariesByCulture ? target.Culture : null,
+                    described.VariesBySegment ? target.Segment : null,
+                    fieldPath),
                 Element = element,
                 TabAlias = described.TabAlias,
                 Path = described.Steps

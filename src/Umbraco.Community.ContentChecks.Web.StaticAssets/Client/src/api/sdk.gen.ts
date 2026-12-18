@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteFoldersByKeyData, DeleteFoldersByKeyErrors, DeleteFoldersByKeyResponses, DeleteGuardsByKeyData, DeleteGuardsByKeyErrors, DeleteGuardsByKeyResponses, DeletePoliciesByKeyData, DeletePoliciesByKeyErrors, DeletePoliciesByKeyResponses, GetApplicableChecksByContentKeyData, GetApplicableChecksByContentKeyErrors, GetApplicableChecksByContentKeyResponses, GetCheckResultsByContentKeyData, GetCheckResultsByContentKeyErrors, GetCheckResultsByContentKeyResponses, GetCheckSummaryByContentKeyData, GetCheckSummaryByContentKeyErrors, GetCheckSummaryByContentKeyResponses, GetCheckTypesData, GetCheckTypesErrors, GetCheckTypesResponses, GetEvaluationByRunIdData, GetEvaluationByRunIdErrors, GetEvaluationByRunIdResponses, GetFoldersByKeyData, GetFoldersByKeyErrors, GetFoldersByKeyResponses, GetGuardsByKeyData, GetGuardsByKeyErrors, GetGuardsByKeyResponses, GetGuardsData, GetGuardsErrors, GetGuardsResponses, GetPoliciesByKeyData, GetPoliciesByKeyErrors, GetPoliciesByKeyResponses, GetPoliciesData, GetPoliciesErrors, GetPoliciesResponses, GetTreeByKeyAncestorsData, GetTreeByKeyAncestorsErrors, GetTreeByKeyAncestorsResponses, GetTreeChildrenData, GetTreeChildrenErrors, GetTreeChildrenResponses, PostEvaluationData, PostEvaluationErrors, PostEvaluationResponses, PostFoldersData, PostFoldersErrors, PostFoldersResponses, PostGuardsData, PostGuardsErrors, PostGuardsResponses, PostPoliciesData, PostPoliciesErrors, PostPoliciesResponses, PutFoldersByKeyData, PutFoldersByKeyErrors, PutFoldersByKeyResponses, PutGuardsByKeyData, PutGuardsByKeyErrors, PutGuardsByKeyResponses, PutPoliciesByKeyData, PutPoliciesByKeyErrors, PutPoliciesByKeyResponses } from './types.gen';
+import type { DeleteFoldersByKeyData, DeleteFoldersByKeyErrors, DeleteFoldersByKeyResponses, DeleteGuardsByKeyData, DeleteGuardsByKeyErrors, DeleteGuardsByKeyResponses, DeletePoliciesByKeyData, DeletePoliciesByKeyErrors, DeletePoliciesByKeyResponses, GetApplicableChecksByContentKeyData, GetApplicableChecksByContentKeyErrors, GetApplicableChecksByContentKeyResponses, GetCheckResultsByContentKeyData, GetCheckResultsByContentKeyErrors, GetCheckResultsByContentKeyResponses, GetCheckSummaryByContentKeyData, GetCheckSummaryByContentKeyErrors, GetCheckSummaryByContentKeyResponses, GetCheckTypesData, GetCheckTypesErrors, GetCheckTypesResponses, GetEvaluationByRunIdData, GetEvaluationByRunIdErrors, GetEvaluationByRunIdResponses, GetFoldersByKeyData, GetFoldersByKeyErrors, GetFoldersByKeyResponses, GetGuardsByKeyData, GetGuardsByKeyErrors, GetGuardsByKeyResponses, GetGuardsData, GetGuardsErrors, GetGuardsResponses, GetPoliciesByKeyData, GetPoliciesByKeyErrors, GetPoliciesByKeyResponses, GetPoliciesData, GetPoliciesErrors, GetPoliciesResponses, GetTreeByKeyAncestorsData, GetTreeByKeyAncestorsErrors, GetTreeByKeyAncestorsResponses, GetTreeChildrenData, GetTreeChildrenErrors, GetTreeChildrenResponses, PostEvaluationData, PostEvaluationErrors, PostEvaluationResponses, PostFoldersData, PostFoldersErrors, PostFoldersResponses, PostGuardsData, PostGuardsErrors, PostGuardsResponses, PostPoliciesData, PostPoliciesErrors, PostPoliciesResponses, PostSuggestionData, PostSuggestionErrors, PostSuggestionResponses, PutFoldersByKeyData, PutFoldersByKeyErrors, PutFoldersByKeyResponses, PutGuardsByKeyData, PutGuardsByKeyErrors, PutGuardsByKeyResponses, PutPoliciesByKeyData, PutPoliciesByKeyErrors, PutPoliciesByKeyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -213,6 +213,20 @@ export class PoliciesService {
         return (options.client ?? client).put<PutPoliciesByKeyResponses, PutPoliciesByKeyErrors, ThrowOnError>({
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/umbraco/content-checks/management/api/v1/policies/{key}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class SuggestionService {
+    public static postSuggestion<ThrowOnError extends boolean = false>(options: Options<PostSuggestionData, ThrowOnError>) {
+        return (options.client ?? client).post<PostSuggestionResponses, PostSuggestionErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/umbraco/content-checks/management/api/v1/suggestion',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

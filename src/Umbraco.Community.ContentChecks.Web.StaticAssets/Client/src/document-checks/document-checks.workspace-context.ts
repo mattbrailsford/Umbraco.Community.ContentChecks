@@ -14,6 +14,7 @@ import { CcCheckSummaryServerDataSource } from "./document-checks-summary.server
 import type { CheckSummary } from "./document-checks-summary.types.js";
 import { badgeFromSummary } from "./document-checks-badge.js";
 import { CC_DOCUMENT_CHECKS_CONTEXT } from "./document-checks.context-token.js";
+import { placeKey, type CheckSummaryPlace } from "./document-checks-summary.types.js";
 import { CONTENT_CHECKS_DOCUMENT_CHECKS_WORKSPACE_VIEW_ALIAS } from "./constants.js";
 
 /**
@@ -23,6 +24,11 @@ import { CONTENT_CHECKS_DOCUMENT_CHECKS_WORKSPACE_VIEW_ALIAS } from "./constants
 const RUN_HUB_PATH = "/umbraco/content-checks/run-hub";
 
 const FAILURE_HINT_UNIQUE = "content-checks-failures";
+
+/** A suggestion applied to the open page: what the field held before, for Undo. */
+export interface AppliedSuggestion {
+    previousValue: unknown;
+}
 
 export type CheckSummaryStatus = "loading" | "loaded" | "failed";
 
@@ -52,6 +58,7 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
     #variesByCulture?: boolean;
     #isRunning = new UmbBasicState(false);
     #progress = new UmbBasicState<RunProgress | undefined>(undefined);
+    #applied = new UmbBasicState<ReadonlyMap<string, AppliedSuggestion>>(new Map());
 
     /** The latest summary for the open document; undefined until loaded, or if it couldn't be. */
     readonly summary = this.#summary.asObservable();
@@ -61,6 +68,8 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
     /** True while a run started from the Checks view is going. */
     readonly isRunning = this.#isRunning.asObservable();
     readonly progress = this.#progress.asObservable();
+    /** The suggestions applied to the open page and not saved yet, by place. Lasts until a save, a new run or leaving the page. */
+    readonly applied = this.#applied.asObservable();
 
     /** Umbraco passes its own extra arguments to a workspace context's constructor, so take only the host. */
     constructor(host: UmbControllerHost) {
@@ -77,6 +86,7 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
                     this.#hints?.removeOne(FAILURE_HINT_UNIQUE);
                     this.#contentKey = unique ?? undefined;
                     this.#lastPersisted = undefined;
+                    this.clearApplied();
                     this.#endRun();
                     this.#summary.setValue(undefined);
                     this.#status.setValue("loading");
@@ -110,6 +120,8 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
                 context?.persistedData,
                 (persisted) => {
                     const changed = this.#lastPersisted && persisted !== this.#lastPersisted;
+                    // Saved: what was applied is in the page now, and Undo no longer has anything to put back.
+                    if (changed) this.clearApplied();
                     // A new document's first save is the first time there is anything to read.
                     if (persisted && (changed || this.#status.getValue() === "failed")) void this.refresh();
                     this.#lastPersisted = persisted ?? undefined;
@@ -126,6 +138,7 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
 
         this.#isRunning.setValue(true);
         this.#progress.setValue(undefined);
+        this.clearApplied();
         const run = new CcCheckRun(this.#runDeps, {
             onProgress: (progress) => this.#progress.setValue(progress),
             onError: (message) => void this.#notifyError(message),
@@ -137,6 +150,25 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
         });
         this.#run = run;
         await run.start(contentKey);
+    }
+
+    /** Remembers that a suggestion was applied to the place, with the field's value from before. */
+    markApplied(place: CheckSummaryPlace, previousValue: unknown) {
+        this.#applied.setValue(new Map(this.#applied.getValue()).set(placeKey(place), { previousValue }));
+    }
+
+    getApplied(place: CheckSummaryPlace): AppliedSuggestion | undefined {
+        return this.#applied.getValue().get(placeKey(place));
+    }
+
+    /** Forgets one place's applied suggestion (Undo), or every one when no place is given. */
+    clearApplied(place?: CheckSummaryPlace) {
+        if (!place) {
+            if (this.#applied.getValue().size > 0) this.#applied.setValue(new Map());
+            return;
+        }
+        const next = new Map(this.#applied.getValue());
+        if (next.delete(placeKey(place))) this.#applied.setValue(next);
     }
 
     #endRun() {

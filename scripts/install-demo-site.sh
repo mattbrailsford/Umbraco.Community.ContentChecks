@@ -149,6 +149,18 @@ with open(path, 'w', encoding='utf-8') as f:
     f.write('\n')
 PY
 
+# Step 3.7.1: Add the Suggest a fix settings. An empty Profile uses Umbraco.AI's default chat profile.
+python3 - "$DEMO_SITE_DIR/appsettings.Development.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+with open(path, encoding='utf-8-sig') as f:
+    s = json.load(f)
+s.setdefault('ContentChecks', {}).setdefault('Suggestions', {}).setdefault('Profile', '')
+with open(path, 'w', encoding='utf-8') as f:
+    json.dump(s, f, indent=2)
+    f.write('\n')
+PY
+
 # Step 3.8: Give the Administrators group the Content Checks section on first startup.
 cp "$SCRIPT_DIR/templates/ContentChecksAdminSectionSeed.cs" "$DEMO_SITE_DIR/ContentChecksAdminSectionSeed.cs"
 

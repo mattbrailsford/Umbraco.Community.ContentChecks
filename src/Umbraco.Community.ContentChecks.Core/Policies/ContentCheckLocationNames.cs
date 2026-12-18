@@ -120,7 +120,15 @@ internal sealed class ContentCheckLocationNames
 
         order.Add(targetProperty?.SortOrder ?? int.MaxValue);
 
-        return new ContentCheckLocationDescription(tab?.Alias, steps, where, order, blockTypeName);
+        return new ContentCheckLocationDescription(
+            tab?.Alias,
+            steps,
+            where,
+            order,
+            blockTypeName,
+            targetProperty?.PropertyEditorAlias,
+            targetProperty?.VariesByCulture() ?? true,
+            targetProperty?.VariesBySegment() ?? true);
     }
 
     private async Task<IContentType?> ElementTypeAsync(Guid key)
@@ -307,12 +315,18 @@ internal sealed class ContentCheckLocationNames
 /// <param name="Where">The tab, property and block names from the page down. For display only.</param>
 /// <param name="Order">Where the place sits on the page, to compare step by step.</param>
 /// <param name="BlockTypeName">The innermost block's element type name, or <c>null</c> off a block or when unknown.</param>
+/// <param name="EditorAlias">The target property's editor alias, or <c>null</c> when the target names no property or it is unknown.</param>
+/// <param name="VariesByCulture">Whether the target property varies by culture (<c>true</c> when unknown).</param>
+/// <param name="VariesBySegment">Whether the target property varies by segment (<c>true</c> when unknown).</param>
 internal sealed record ContentCheckLocationDescription(
     string? TabAlias,
     IReadOnlyList<ContentCheckLocationDescriptionStep> Steps,
     IReadOnlyList<string> Where,
     IReadOnlyList<int> Order,
-    string? BlockTypeName);
+    string? BlockTypeName,
+    string? EditorAlias = null,
+    bool VariesByCulture = true,
+    bool VariesBySegment = true);
 
 /// <summary>
 /// One block on the way to a described place.

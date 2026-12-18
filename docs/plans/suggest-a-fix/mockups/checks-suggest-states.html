@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+  Suggest a fix modal states, one modal per state, stacked: writing, rich text with one
+  problem left, unsaved changes, AI declined, no passing value, AI call failed, rate limit.
+  Built from the modal-form.html starter (medium width).
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Mockup: Suggest a fix states</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@umbraco-ui/uui@2/dist/themes/light.css">
+	<link rel="stylesheet" href="_mockup.css">
+	<link rel="stylesheet" href="checks-results-redesign.css">
+	<link rel="stylesheet" href="suggest-a-fix.css">
+	<script type="module" src="_mockup.js"></script>
+</head>
+<body class="uui-font uui-text">
+	<aside class="modal-sidebar sf-states">
+<div class="cc-variant">Writing</div>
+	<div class="body-layout sf-sheet">
+			<div class="header"><h3 class="headline">Suggest a fix</h3></div>
+			<div class="main"><uui-box class="group" headline="SEO › Search description">
+					<div class="property">
+						<div><uui-label>To fix</uui-label></div>
+						<div><div class="sf-fixline"><span class="cc-dot danger"></span>Add a search description</div></div>
+					</div><div class="property">
+						<div><uui-label>Current</uui-label></div>
+						<div><div class="sf-value sf-old"><span class="sf-empty">Empty</span></div></div>
+					</div><div class="property">
+						<div><uui-label>Suggested</uui-label></div>
+						<div><div class="sf-status"><uui-loader-circle></uui-loader-circle> Writing a suggestion and checking it. This can take up to 20 seconds.</div></div>
+					</div>
+				</uui-box>
+				</div>
+			<div class="footer"><div class="actions"><uui-button label="Close">Close</uui-button>
+					<uui-button look="primary" color="positive" label="Apply" disabled>Apply</uui-button></div></div>
+	</div>
+<div class="cc-variant">Rich text: fixes one problem, one left. Links stay.</div>
+	<div class="body-layout sf-sheet">
+			<div class="header"><h3 class="headline">Suggest a fix</h3></div>
+			<div class="main"><uui-box class="group" headline="Content › Intro">
+					<div class="property">
+						<div><uui-label>To fix</uui-label></div>
+						<div><div class="sf-fixline"><span class="cc-dot warning"></span>Say what the product does and who it's for</div><div class="sf-fixline"><span class="cc-dot warning"></span>Mention a customer result with a number</div></div>
+					</div><div class="property">
+						<div><uui-label>Current</uui-label></div>
+						<div><div class="sf-value sf-old"><p>Welcome to <strong>Launchpad</strong>! We're so excited you're here. Our amazing platform is the best way to do more, faster.</p><p><a href="#">See pricing</a></p></div></div>
+					</div><div class="property">
+						<div><uui-label>Suggested</uui-label></div>
+						<div><div class="sf-value sf-new"><p><strong>Launchpad</strong> helps marketing teams plan, run and measure product launches in one place, from the first brief to the final report.</p><p><a href="#">See pricing</a></p></div></div>
+					</div><div class="property">
+						<div><uui-label>Checked</uui-label></div>
+						<div><div class="sf-outcome"><div class="sf-ok"><uui-icon name="icon-check"></uui-icon> Fixes: say what the product does and who it's for</div><div class="sf-left"><uui-icon name="icon-alert"></uui-icon> Still to fix: mention a customer result with a number. Add one you can stand behind.</div></div></div>
+					</div>
+				</uui-box>
+				<div class="sf-notice"><uui-icon name="icon-info"></uui-icon> Written by AI. Read it before you save.</div></div>
+			<div class="footer"><div class="actions"><uui-button label="Close">Close</uui-button>
+					<uui-button look="secondary" label="Try another">Try another</uui-button>
+					<uui-button look="primary" color="positive" label="Apply">Apply</uui-button></div></div>
+	</div>
+<div class="cc-variant">Based on unsaved changes</div>
+	<div class="body-layout sf-sheet">
+			<div class="header"><h3 class="headline">Suggest a fix</h3></div>
+			<div class="main"><uui-box class="group" headline="SEO › Page title">
+					<div class="property">
+						<div><uui-label>To fix</uui-label></div>
+						<div><div class="sf-fixline"><span class="cc-dot warning"></span>Shorten the page title to 60 characters</div></div>
+					</div><div class="property">
+						<div><uui-label>Current (not saved yet)</uui-label></div>
+						<div><div class="sf-value sf-old">Launchpad: the launch planning platform for marketing teams who want to ship faster</div></div>
+					</div><div class="property">
+						<div><uui-label>Suggested</uui-label></div>
+						<div><div class="sf-value sf-new">Launchpad: launch planning for marketing teams</div></div>
+					</div><div class="property">
+						<div><uui-label>Checked</uui-label></div>
+						<div><div class="sf-outcome"><div class="sf-ok"><uui-icon name="icon-check"></uui-icon> Fixes: shorten the page title to 60 characters (46)</div></div></div>
+					</div>
+				</uui-box>
+				<div class="sf-notice"><uui-icon name="icon-info"></uui-icon> Written by AI. Read it before you save.</div></div>
+			<div class="footer"><div class="actions"><uui-button label="Close">Close</uui-button>
+					<uui-button look="secondary" label="Try another">Try another</uui-button>
+					<uui-button look="primary" color="positive" label="Apply">Apply</uui-button></div></div>
+	</div>
+<div class="cc-variant">AI declined: the fix needs facts it doesn't have</div>
+	<div class="body-layout sf-sheet">
+			<div class="header"><h3 class="headline">Suggest a fix</h3></div>
+			<div class="main"><uui-box class="group" headline="Content › Content Rows › Testimonial › Author">
+					<div class="property">
+						<div><uui-label>To fix</uui-label></div>
+						<div><div class="sf-fixline"><span class="cc-dot danger"></span>Add who said the quote</div></div>
+					</div><div class="property">
+						<div><uui-label>Current</uui-label></div>
+						<div><div class="sf-value sf-old"><span class="sf-empty">Empty</span></div></div>
+					</div><div class="property">
+						<div><uui-label>Suggested</uui-label></div>
+						<div><div class="sf-status"><uui-icon name="icon-info"></uui-icon> No suggestion. This needs facts only you know: who said the quote.</div></div>
+					</div>
+				</uui-box>
+				</div>
+			<div class="footer"><div class="actions"><uui-button label="Close">Close</uui-button></div></div>
+	</div>
+<div class="cc-variant">No value found that passes</div>
+	<div class="body-layout sf-sheet">
+			<div class="header"><h3 class="headline">Suggest a fix</h3></div>
+			<div class="main"><uui-box class="group" headline="Content › Hero › Subtitle">
+					<div class="property">
+						<div><uui-label>To fix</uui-label></div>
+						<div><div class="sf-fixline"><span class="cc-dot warning"></span>Say what the product does and who it's for</div></div>
+					</div><div class="property">
+						<div><uui-label>Current</uui-label></div>
+						<div><div class="sf-value sf-old">The future of launches is here</div></div>
+					</div><div class="property">
+						<div><uui-label>Suggested</uui-label></div>
+						<div><div class="sf-status"><uui-icon name="icon-info"></uui-icon> Couldn't find a value that passes the checks for this field. Try again, or write this one yourself.</div></div>
+					</div>
+				</uui-box>
+				</div>
+			<div class="footer"><div class="actions"><uui-button label="Close">Close</uui-button>
+					<uui-button look="secondary" label="Try again">Try again</uui-button></div></div>
+	</div>
+<div class="cc-variant">AI call failed</div>
+	<div class="body-layout sf-sheet">
+			<div class="header"><h3 class="headline">Suggest a fix</h3></div>
+			<div class="main"><uui-box class="group" headline="SEO › Search description">
+					<div class="property">
+						<div><uui-label>To fix</uui-label></div>
+						<div><div class="sf-fixline"><span class="cc-dot danger"></span>Add a search description</div></div>
+					</div><div class="property">
+						<div><uui-label>Current</uui-label></div>
+						<div><div class="sf-value sf-old"><span class="sf-empty">Empty</span></div></div>
+					</div><div class="property">
+						<div><uui-label>Suggested</uui-label></div>
+						<div><div class="sf-status sf-error"><uui-icon name="icon-alert"></uui-icon> Couldn't write a suggestion. The AI service is busy.</div></div>
+					</div>
+				</uui-box>
+				</div>
+			<div class="footer"><div class="actions"><uui-button label="Close">Close</uui-button>
+					<uui-button look="secondary" label="Try again">Try again</uui-button></div></div>
+	</div>
+<div class="cc-variant">Rate limit reached</div>
+	<div class="body-layout sf-sheet">
+			<div class="header"><h3 class="headline">Suggest a fix</h3></div>
+			<div class="main"><uui-box class="group" headline="Content › Content Rows › FAQ: Pricing questions › Can I cancel any time? › Answer">
+					<div class="property">
+						<div><uui-label>To fix</uui-label></div>
+						<div><div class="sf-fixline"><span class="cc-dot danger"></span>Add an answer</div></div>
+					</div><div class="property">
+						<div><uui-label>Current</uui-label></div>
+						<div><div class="sf-value sf-old"><span class="sf-empty">Empty</span></div></div>
+					</div><div class="property">
+						<div><uui-label>Suggested</uui-label></div>
+						<div><div class="sf-status sf-error"><uui-icon name="icon-alert"></uui-icon> You've asked for 10 suggestions in the last minute. Try again in 40 seconds.</div></div>
+					</div>
+				</uui-box>
+				</div>
+			<div class="footer"><div class="actions"><uui-button label="Close">Close</uui-button></div></div>
+	</div>
+</aside>
+</body>
+</html>

@@ -23,6 +23,12 @@ export const documentChecksManifests: Array<UmbExtensionManifest> = [
         conditions: [{ alias: UMB_WORKSPACE_CONDITION_ALIAS, match: UMB_DOCUMENT_WORKSPACE_ALIAS }],
     },
     {
+        type: "modal",
+        alias: "ContentChecks.Modal.SuggestFix",
+        name: "Content Checks Suggest A Fix Modal",
+        element: () => import("./suggestions/suggest-fix-modal.element.js"),
+    },
+    {
         // Alive for the whole document workspace, unlike the workspaceView above -- so the tab's
         // failure badge shows immediately on open, not only after a user has visited the tab once.
         type: "workspaceContext",

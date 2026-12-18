@@ -17,6 +17,18 @@ public sealed class CheckSummaryPlace
     public string? Culture { get; init; }
 
     /// <summary>
+    /// Gets the segment the result was for, if any.
+    /// </summary>
+    public string? Segment { get; init; }
+
+    /// <summary>
+    /// Gets a value saying whether a fix can be suggested for the place: a writer is available, the
+    /// place names one Textbox, Textarea or Rich Text field, and at least one of that field's open
+    /// problems can be re-checked without saving (not only page-HTML ones).
+    /// </summary>
+    public bool CanSuggest { get; init; }
+
+    /// <summary>
     /// Gets the alias of the tab holding the top-level property, if it has one.
     /// </summary>
     public string? TabAlias { get; init; }

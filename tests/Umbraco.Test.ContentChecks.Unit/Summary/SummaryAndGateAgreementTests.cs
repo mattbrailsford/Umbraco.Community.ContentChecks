@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
 using Umbraco.Community.ContentChecks.Web.Summary;
 
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Summary;
@@ -62,7 +63,8 @@ public class SummaryAndGateAgreementTests
                 guard.Object,
                 new Mock<IContentTypeService>().Object,
                 new Mock<IDataTypeService>().Object,
-                new ContentCheckElementSourceCollection(() => []))
+                new ContentCheckElementSourceCollection(() => []),
+                new ContentCheckSuggestibility())
             .BuildAsync(content.Object, null, null, null, CancellationToken.None);
 
         Assert.Multiple(() =>

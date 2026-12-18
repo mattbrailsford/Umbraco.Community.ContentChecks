@@ -1,4 +1,12 @@
 export default {
+    contentChecksActions: {
+        suggestAFix: "Suggest a fix",
+        apply: "Apply",
+        tryAnother: "Try another",
+        tryAgain: "Try again",
+        replace: "Replace",
+        undo: "Undo",
+    },
     contentChecksLabels: {
         wholePage: "Whole page",
         result: "Result",
@@ -6,6 +14,45 @@ export default {
         check: "Check",
         where: "Where",
         checkResults: "Check results",
+        toFix: "To fix",
+        current: "Current",
+        currentNotSaved: "Current (not saved yet)",
+        suggested: "Suggested",
+        checked: "Checked",
+        empty: "Empty",
+    },
+    contentChecksSuggest: {
+        writing: "Writing a suggestion and checking it. This can take up to 20 seconds.",
+        fixes: (text: string) => `Fixes: ${text}`,
+        stillToFix: (text: string) => `Still to fix: ${text}`,
+        checkedAfterSave: (text: string) => `Checked after you save: ${text}`,
+        declined: (reason: string) =>
+            reason
+                ? `No suggestion. This needs facts only you know: ${reason}.`
+                : "No suggestion. This needs facts only you know.",
+        noPassingValue:
+            "Couldn't find a value that passes the checks for this field. Try again, or write this one yourself.",
+        nothingToFix: "This looks fixed already. Save and check again.",
+        unavailable: "Suggestions aren't available for this field.",
+        rateLimited: (seconds?: number) =>
+            seconds === undefined
+                ? "You've asked for 10 suggestions in the last minute. Try again shortly."
+                : `You've asked for 10 suggestions in the last minute. Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`,
+        failed: (reason: string) =>
+            reason ? `Couldn't write a suggestion. ${reason}` : "Couldn't write a suggestion.",
+        applied: "Applied. Save the page to keep it.",
+        applyFailed: "Couldn't apply the suggestion.",
+        undoFailed: "Couldn't undo the suggestion.",
+        replaceHeadline: "Replace your changes?",
+        replaceBody: (field: string) =>
+            `You changed ${field} after this suggestion was written. Applying it replaces what you typed.`,
+        replaceBodyUnnamed:
+            "You changed this field after this suggestion was written. Applying it replaces what you typed.",
+        failureTransient: "The AI service is busy.",
+        failureRateLimited: "The AI service is limiting requests. Try again in a moment.",
+        failureAuthentication: "The AI service isn't set up correctly. Ask an administrator to check it.",
+        failureBlocked: "The AI service wouldn't write this one.",
+        failureUnknown: "Something went wrong.",
     },
     contentChecksStatus: {
         pass: "Pass",

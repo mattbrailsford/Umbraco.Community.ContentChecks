@@ -1,0 +1,49 @@
+<!doctype html>
+<!--
+  Apply confirm: shown only when the field changed in the open page after the suggestion was
+  written. Built from the modal-dialog.html starter.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Mockup: Replace your changes?</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@umbraco-ui/uui@2/dist/themes/light.css">
+	<link rel="stylesheet" href="_mockup.css">
+	<script type="module" src="_mockup.js"></script>
+</head>
+<body class="uui-font uui-text">
+	<header class="app-header">
+		<span class="logo">Umbraco</span>
+		<uui-tab-group class="sections">
+			<uui-tab label="Content" active>Content</uui-tab>
+			<uui-tab label="Media">Media</uui-tab>
+			<uui-tab label="Settings">Settings</uui-tab>
+		</uui-tab-group>
+		<div class="apps">
+			<uui-button look="primary" compact label="User"><uui-avatar name="Matt Brailsford"></uui-avatar></uui-button>
+		</div>
+	</header>
+	<div class="section">
+		<nav class="section-sidebar">
+			<h3>Content</h3> <!-- mockup-ok: the starter tree heading, section renamed -->
+			<uui-menu-item label="Home" active>
+				<uui-icon slot="icon" name="icon-home"></uui-icon>
+			</uui-menu-item>
+		</nav>
+		<main class="section-main"></main>
+	</div>
+
+	<div class="modal-backdrop"></div>
+	<div class="modal-dialog">
+		<uui-dialog>
+			<uui-dialog-layout class="uui-text" headline="Replace your changes?">
+				<!-- Replace from here: the dialog's message. -->
+				<p>You changed <strong>Search description</strong> after this suggestion was written. Applying it replaces what you typed.</p>
+				<!-- Replace to here. -->
+				<uui-button slot="actions" label="Cancel">Cancel</uui-button>
+				<uui-button slot="actions" look="primary" color="danger" label="Replace">Replace</uui-button>
+			</uui-dialog-layout>
+		</uui-dialog>
+	</div>
+</body>
+</html>

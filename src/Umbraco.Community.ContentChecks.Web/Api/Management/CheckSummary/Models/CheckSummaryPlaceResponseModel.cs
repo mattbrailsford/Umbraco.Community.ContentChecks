@@ -20,6 +20,16 @@ public class CheckSummaryPlaceResponseModel
     public string? Culture { get; set; }
 
     /// <summary>
+    /// The segment the result was for, if any.
+    /// </summary>
+    public string? Segment { get; set; }
+
+    /// <summary>
+    /// Whether a fix can be suggested for this place.
+    /// </summary>
+    public bool CanSuggest { get; set; }
+
+    /// <summary>
     /// The alias of the tab holding the top-level property, if it has one.
     /// </summary>
     public string? TabAlias { get; set; }

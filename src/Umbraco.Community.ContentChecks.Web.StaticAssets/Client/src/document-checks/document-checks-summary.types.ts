@@ -13,6 +13,18 @@ export interface CheckSummaryPlace {
     advice?: string;
     /** Plain text naming the item the place is about (a heading's text, a link, an image's file name). */
     quote?: string;
+    /** The culture the place's value is in; null for an invariant field. */
+    culture?: string;
+    /** The segment the place's value is in; null for a field with no segment. */
+    segment?: string;
+    /** AI can suggest a fix for this place (the Suggest a fix button shows). */
+    canSuggest: boolean;
+}
+
+/** What a place is remembered under: its field, its blocks, its language and segment. */
+export function placeKey(place: CheckSummaryPlace): string {
+    const blocks = place.path.map((step) => `${step.propertyAlias}:${step.elementKey}`).join("/");
+    return [place.propertyAlias, blocks, place.culture ?? "", place.segment ?? ""].join("|");
 }
 
 /**

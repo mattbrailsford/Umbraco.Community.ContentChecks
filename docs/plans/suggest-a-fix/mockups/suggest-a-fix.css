@@ -1,0 +1,104 @@
+/* Styling for suggest-a-fix's own new parts: the Suggest button's place in a row, and the
+   values and outcome lines inside the Suggest a fix modal. New components, so nothing in the
+   product to copy from. UUI tokens only, spacing matched to the Checks view rows
+   (checks-results-redesign.css) and the property layout. */
+
+.sf-place { /* mockup-ok: new component, a place inside a merged row: text left, Suggest right, same grid as .cc-row */
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--uui-size-space-5);
+}
+
+.sf-applied { /* mockup-ok: new component, the place's second line once applied, in the positive colour */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-1);
+	color: var(--uui-color-positive);
+}
+
+.sf-fixline { /* mockup-ok: new component, one open problem with its level dot, as the Checks view headings */
+	display: flex;
+	align-items: center;
+	padding: var(--uui-size-space-1) 0;
+}
+
+.sf-value { /* mockup-ok: new component, the value itself, bordered like a read-only input */
+	padding: var(--uui-size-space-3) var(--uui-size-space-4);
+	border: 1px solid var(--uui-color-border);
+	border-radius: var(--uui-border-radius);
+	background: var(--uui-color-surface);
+}
+
+.sf-value.sf-old { /* mockup-ok: new component, the current value is quieter than the suggestion */
+	color: var(--uui-color-text-alt);
+	background: var(--uui-color-surface-alt);
+}
+
+.sf-value.sf-new { /* mockup-ok: new component, the suggestion gets the selected border colour */
+	border-color: var(--uui-color-selected);
+}
+
+.sf-value p { /* mockup-ok: new component, rich text paragraphs inside a value */
+	margin: 0 0 var(--uui-size-space-3);
+}
+
+.sf-value p:last-child { /* mockup-ok: new component */
+	margin-bottom: 0;
+}
+
+.sf-empty { /* mockup-ok: new component, "Empty" placeholder for a value with nothing in it */
+	font-style: italic;
+}
+
+.sf-outcome { /* mockup-ok: new component, what the suggestion fixes and what is left, one line each */
+	display: grid;
+	gap: var(--uui-size-space-2);
+}
+
+.sf-outcome div { /* mockup-ok: new component */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-2);
+}
+
+.sf-ok { /* mockup-ok: new component, tick in the positive colour, as .cc-check */
+	color: var(--uui-color-positive);
+}
+
+.sf-left { /* mockup-ok: new component, an open problem in the warning colour */
+	color: var(--uui-color-warning-standalone);
+}
+
+.sf-notice { /* mockup-ok: new component, subtle inline notice under the box, like Umbraco.AI's disclosure notice */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-2);
+	margin-top: var(--uui-size-space-4);
+	color: var(--uui-color-text-alt);
+	font-size: var(--uui-type-small-size);
+}
+
+.sf-status { /* mockup-ok: new component, one-line state (writing, applied, declined, failed) */
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-3);
+}
+
+.sf-status.sf-error { /* mockup-ok: new component, error line in the danger colour */
+	color: var(--uui-color-danger-standalone);
+}
+
+.sf-states { /* mockup-ok: states sheet only, modals stacked down the page instead of fixed to the edge */
+	position: static;
+	margin-left: auto;
+	box-shadow: none;
+	background: none;
+}
+
+.sf-sheet { /* mockup-ok: states sheet only, each stacked modal keeps the real modal's surface and shadow */
+	background: var(--uui-color-surface);
+	box-shadow: var(--uui-shadow-depth-5);
+	margin-bottom: var(--uui-size-layout-1);
+}

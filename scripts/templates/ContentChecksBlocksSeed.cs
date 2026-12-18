@@ -358,7 +358,8 @@ public class ContentChecksBlocksSeedHandler(
             null,
             ("Do you offer training?", "We run a free two-hour introduction for new editors every quarter. Sign up on the Meetups page."),
             ("What should I do if I find a mistake?", "Edit the page and publish it again. Visitors see the new version straight away."),
-            ("Where can I get help?", null)));
+            // Unanswered on purpose; the question must be answerable from general knowledge, as the AI declines to invent facts.
+            ("Is Umbraco open source?", null)));
         Add(Rich("<h2>Sponsors</h2><p>The community is supported by agencies and companies across Denmark and Europe. Thank you for keeping our events free to attend.</p>"));
         Add(Testimonial(
             "Our municipality publishes notices every week. Having clear checks means a new colleague can cover for me without breaking the rules we have agreed on.",

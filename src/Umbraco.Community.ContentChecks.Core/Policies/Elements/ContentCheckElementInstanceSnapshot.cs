@@ -15,6 +15,7 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
 {
     private readonly ContentCheckElementInstance _instance;
     private readonly string? _defaultCulture;
+    private readonly bool _isTrial;
     private readonly Lazy<IReadOnlyDictionary<string, IPropertyType>> _propertyTypes;
 
     /// <summary>
@@ -26,12 +27,16 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// loaded once per type by the resolution pass, so it is never fetched per block.</param>
     /// <param name="defaultCulture">The default language's ISO code, read for a culture-variant property
     /// when no culture is requested.</param>
+    /// <param name="isTrial">True when the instance comes from an in-memory trial value: the snapshot
+    /// then reports no <see cref="ContentStamp"/>, so no result for it is cached.</param>
     public ContentCheckElementInstanceSnapshot(
         ContentCheckElementInstance instance,
         int? rootVersionId,
         IContentTypeComposition? elementType = null,
-        string? defaultCulture = null)
+        string? defaultCulture = null,
+        bool isTrial = false)
     {
+        _isTrial = isTrial;
         _instance = instance;
         _defaultCulture = defaultCulture;
         _propertyTypes = new Lazy<IReadOnlyDictionary<string, IPropertyType>>(() => IndexPropertyTypes(elementType));
@@ -56,8 +61,9 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// matters most for exactly the case it's most expensive to get wrong: a Metered check on a
     /// component that appears many times (see the overview's cascading-cost open question).
     /// </remarks>
-    public string? ContentStamp => ContentCheckValueStamp.Compute(
-        _instance.Values.Select(v => (v.Alias, v.Culture, v.Segment, v.Value)));
+    public string? ContentStamp => _isTrial
+        ? null
+        : ContentCheckValueStamp.Compute(_instance.Values.Select(v => (v.Alias, v.Culture, v.Segment, v.Value)));
 
     /// <inheritdoc />
     public bool HasProperty(string alias)
