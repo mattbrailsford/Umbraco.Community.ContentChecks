@@ -1,0 +1,36 @@
+# Decision log: Suggest a fix
+
+- **18-12-2026:** v1 covers text fields on the page and inside blocks, for editors. Chosen over
+  page-only (only matches ProWorks) and over rule checks fixing themselves without AI first.
+  Working inside blocks is where we beat ProWorks.
+- **18-12-2026:** One suggestion per field, not one per failing check. Separate suggestions
+  for the same field can undo each other, and each would be its own paid AI call.
+- **18-12-2026:** Agents are left out. They already fix results through Umbraco.AI's edit
+  tools, using the field each result names.
+- **18-12-2026:** Rich text is in v1, alongside Textbox and Textarea. Asked for when reviewing
+  the brief. ProWorks supports it too.
+- **18-12-2026:** All 7 guesses in the brief confirmed as written.
+- **18-12-2026:** The endpoint is in Web, the AI call in the AI project behind an internal Core
+  seam. Rejected: putting the endpoint in the AI project, which would need it to reference Web
+  for auth and the generated client.
+- **18-12-2026:** The server finds a field's open problems itself, from stored results or by
+  running the field's checks. Rejected: trusting a problem list sent by the browser.
+- **18-12-2026:** Re-checks run without cache, storage or the report notification. A trial value
+  must never look like a real report to Automate or other listeners.
+- **18-12-2026:** Rich text uses Umbraco.AI's `RichTextSimplifiedPropertyValueTransformer`.
+  Rejected: parsing `umb-rte-block` tags ourselves.
+- **18-12-2026:** Apply stages the value in the open page instead of opening the block editor by
+  URL (the Fix spike's route), which the Checks tab doesn't need.
+- **18-12-2026:** Probe on the demo site confirmed live writes into top-level, nested block and rich text fields. Probe folder deleted.
+- **18-12-2026:** The suggestion profile comes from `appsettings.json` and falls back to Umbraco.AI's default chat profile. Chosen in review.
+- **18-12-2026:** Reuse what the Copilot sidebar uses: `IAIPropertyValueDispatcher` (server) to
+  place a value at a block path, and `PropertyValueOperationsService` plus
+  `UaiDocumentAdapter.applyValueChange` (client) to apply it. Replaces our own block JSON
+  writers on both sides, and adds the adapter's read-only field guard. Asked for in review.
+- **18-12-2026:** The suggestion shows in a medium sidebar modal, not a panel inside the row. Asked for in review. Opened without a URL: it edits nothing saved.
+- **18-12-2026:** The modal's box heading is the field's full where trail, not a separate line under the field name. Asked for in review.
+- **18-12-2026:** An applied row keeps its height: the applied note replaces its second line, and Undo replaces the Suggest button. Asked for in review.
+- **18-12-2026:** Spec and architecture approved; all 10 guesses confirmed as written. The @umbraco-ai/core import moves to when the modal opens, since the modal uses `uai-disclosure-notice`.
+- **18-12-2026:** Plan order: Core and AI first (both against a fake writer), endpoints next, the Checks tab last. The tab needs the regenerated client (T16), which needs the site to run with both endpoints.
+- **18-12-2026:** T10 waits for T11 because both write `AIContentCheckSuggestionWriter`; T11 creates it.
+- **18-12-2026:** The end-to-end test (T21) needs a real Umbraco.AI chat profile on the demo site; no fake writer ships in the package.
