@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Criteria;
@@ -42,6 +43,7 @@ internal sealed class TitleLengthCriterion : SearchAppearanceCriterionBase<Title
         /// Gets or sets the most characters a title should have.
         /// </summary>
         [ContentCheckField(Label = "Maximum length", Description = "Titles longer than this many characters are flagged.")]
+        [Range(1, 1000)]
         public int Max { get; set; } = 60;
     }
 }

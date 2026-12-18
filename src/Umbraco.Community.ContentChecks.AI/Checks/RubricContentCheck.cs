@@ -1,4 +1,5 @@
 #pragma warning disable UMBRACOAI_DECISION // Decision capability is experimental.
+using System.ComponentModel.DataAnnotations;
 using Umbraco.AI.Core.Decision;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
@@ -38,6 +39,7 @@ public class RubricContentCheckConfig
         Label = "Threshold",
         Description = "Minimum score to pass, from 0 to 1.",
         SortOrder = 3)]
+    [Range(0.0, 1.0)]
     public double Threshold { get; set; } = 0.7;
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
@@ -53,6 +54,7 @@ internal sealed partial class TitleNotRepetitiveCriterion : SearchAppearanceCrit
         /// Gets or sets how many times a word may appear.
         /// </summary>
         [ContentCheckField(Label = "Most repeats", Description = "A word appearing more than this many times in the title is flagged.")]
+        [Range(1, 100)]
         public int MaxRepeats { get; set; } = 2;
     }
 }

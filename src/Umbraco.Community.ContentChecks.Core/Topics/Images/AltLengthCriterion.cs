@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Criteria;
@@ -41,12 +42,14 @@ internal sealed class AltLengthCriterion : ImageCriterionBase<AltLengthCriterion
         /// Gets or sets the fewest characters alt text should have.
         /// </summary>
         [ContentCheckField(Label = "Minimum length", Description = "Alt text shorter than this many characters is flagged.")]
+        [Range(1, 1000)]
         public int Min { get; set; } = 10;
 
         /// <summary>
         /// Gets or sets the most characters alt text should have.
         /// </summary>
         [ContentCheckField(Label = "Maximum length", Description = "Alt text longer than this many characters is flagged.")]
+        [Range(1, 1000)]
         public int Max { get; set; } = 150;
     }
 }

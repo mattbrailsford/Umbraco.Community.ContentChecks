@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Criteria;
@@ -46,6 +47,7 @@ internal sealed class NoFakeHeadingsCriterion : HeadingCriterionBase<NoFakeHeadi
         /// Gets or sets the most characters a bold-only paragraph can have and still be flagged.
         /// </summary>
         [ContentCheckField(Label = "Maximum length", Description = "Bold-only paragraphs of this many characters or fewer are flagged.")]
+        [Range(1, 1000)]
         public int Max { get; set; } = 80;
     }
 }

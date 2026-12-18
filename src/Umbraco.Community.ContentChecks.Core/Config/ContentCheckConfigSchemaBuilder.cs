@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Umbraco.Community.ContentChecks.Core.Criteria;
 
 namespace Umbraco.Community.ContentChecks.Core.Config;
@@ -105,14 +106,50 @@ internal sealed class ContentCheckConfigSchemaBuilder : IContentCheckConfigSchem
             Label = attr?.Label ?? $"#ccFields_{checkKey}{property.Name}Label",
             Description = attr?.Description ?? $"#ccFields_{checkKey}{property.Name}Description",
             EditorUiAlias = attr?.EditorUiAlias ?? InferEditorUiAlias(property.PropertyType),
-            EditorConfig = attr?.EditorConfig is { Length: > 0 } editorConfig
-                ? JsonSerializer.Deserialize<JsonElement>(editorConfig, JsonSerializerOptions.Web)
-                : null,
+            EditorConfig = BuildEditorConfig(property, attr),
             DefaultValue = defaultValue,
             ValidationRules = InferValidationAttributes(property),
             SortOrder = attr?.SortOrder ?? 0,
             Group = string.IsNullOrWhiteSpace(attr?.Group) ? null : ToGroupKey(attr.Group),
         };
+    }
+
+    /// <summary>
+    /// The editor config for a field: the attribute's own config, plus <c>min</c> and <c>max</c>
+    /// from a <see cref="RangeAttribute"/>, so the number input enforces the same limits the
+    /// server does. A value the attribute sets itself wins.
+    /// </summary>
+    private static JsonElement? BuildEditorConfig(PropertyInfo property, ContentCheckFieldAttribute? attr)
+    {
+        var entries = new List<JsonObject>();
+        if (attr?.EditorConfig is { Length: > 0 } editorConfig)
+        {
+            var parsed = JsonSerializer.Deserialize<JsonElement>(editorConfig, JsonSerializerOptions.Web);
+            if (parsed.ValueKind != JsonValueKind.Array)
+            {
+                return parsed;
+            }
+
+            entries.AddRange(parsed.EnumerateArray().Select(e => JsonNode.Parse(e.GetRawText())!.AsObject()));
+        }
+
+        if (property.GetCustomAttribute<RangeAttribute>() is { } range)
+        {
+            AddIfMissing(entries, "min", range.Minimum);
+            AddIfMissing(entries, "max", range.Maximum);
+        }
+
+        return entries.Count == 0
+            ? null
+            : JsonSerializer.SerializeToElement(entries, JsonSerializerOptions.Web);
+    }
+
+    private static void AddIfMissing(List<JsonObject> entries, string alias, object value)
+    {
+        if (!entries.Any(e => e["alias"]?.GetValue<string>() == alias))
+        {
+            entries.Add(new JsonObject { ["alias"] = alias, ["value"] = JsonValue.Create(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture)) });
+        }
     }
 
     /// <summary>

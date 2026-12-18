@@ -74,7 +74,22 @@ public class PolicyConfigValidationApiIntegrationTests : UmbracoTestServerTestBa
         Assert.That(stored!.Checks.Single().Config.Config!.Value.GetProperty("propertyAlias").GetString(), Is.EqualTo("title"));
     }
 
-    private static object Request(Guid key, string alias, string configJson) => new
+    [Test]
+    public async Task Create_CriterionNumberOutsideItsRange_Returns400NamingCriterionAndStoresNothing()
+    {
+        var key = Guid.NewGuid();
+
+        var response = await Client.PostAsJsonAsync(
+            PoliciesUrl,
+            Request(key, "delta", """{ "criteria": { "alt-length": { "enabled": true, "min": 10, "max": 5000 } } }""", "images"));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await response.Content.ReadAsStringAsync());
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.That(problem!.Detail, Does.Contain("Maximum length").And.Contain("between 1 and 1000"));
+        Assert.That(await PolicyService.GetPolicyAsync(key), Is.Null);
+    }
+
+    private static object Request(Guid key, string alias, string configJson, string checkTypeAlias = "required-property") => new
     {
         key,
         alias,
@@ -85,7 +100,7 @@ public class PolicyConfigValidationApiIntegrationTests : UmbracoTestServerTestBa
             new
             {
                 key = Guid.NewGuid(),
-                checkTypeAlias = "required-property",
+                checkTypeAlias,
                 config = JsonDocument.Parse(configJson).RootElement.Clone(),
             },
         },

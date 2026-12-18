@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Criteria;
@@ -51,12 +52,14 @@ internal sealed class DescriptionLengthCriterion : SearchAppearanceCriterionBase
         /// Gets or sets the fewest characters a description should have.
         /// </summary>
         [ContentCheckField(Label = "Minimum length", Description = "Descriptions shorter than this many characters are flagged.")]
+        [Range(1, 1000)]
         public int Min { get; set; } = 70;
 
         /// <summary>
         /// Gets or sets the most characters a description should have.
         /// </summary>
         [ContentCheckField(Label = "Maximum length", Description = "Descriptions longer than this many characters are flagged.")]
+        [Range(1, 1000)]
         public int Max { get; set; } = 160;
     }
 }

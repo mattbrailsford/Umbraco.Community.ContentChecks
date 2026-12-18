@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Config;
 using Umbraco.Community.ContentChecks.Core.Criteria;
@@ -40,6 +41,7 @@ internal sealed class NotTooLongCriterion : LinkCriterionBase<NotTooLongCriterio
         /// Gets or sets the most words link text should have.
         /// </summary>
         [ContentCheckField(Label = "Maximum words", Description = "Link text with more words than this is flagged.")]
+        [Range(1, 100)]
         public int MaxWords { get; set; } = 15;
     }
 }
