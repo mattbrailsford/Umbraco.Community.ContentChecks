@@ -73,7 +73,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
 
 ## AI
 
-- [ ] **T8** - story: SF4 (AC1, AC2, AC9, AC10). Add `ContentChecksSuggestionOptions`
+- [x] **T8** - story: SF4 (AC1, AC2, AC9, AC10). Add `ContentChecksSuggestionOptions`
   (`AI/Suggestions/`, section `ContentChecks:Suggestions`, `Profile`). `IsAvailableAsync`
   resolves the profile: the alias when set (must exist and be a Chat profile, else a warning
   naming it and off), else Umbraco.AI's default Chat profile through `IAIProfileService`.
