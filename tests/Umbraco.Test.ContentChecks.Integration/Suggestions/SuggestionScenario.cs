@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.DependencyInjection;
@@ -55,7 +56,17 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
     {
         builder.AddContentChecks();
         builder.ContentChecks().Add<ContainsTextCheck>().Add<AtMostCharactersCheck>().Add<FakeImageAltTextCheck>();
+        if (RegisteredWriter is { } writer)
+        {
+            builder.Services.AddSingleton(writer);
+        }
     }
+
+    /// <summary>
+    /// The writer to register in the booted site, as a site's own package would. None by default, as
+    /// Core registers none.
+    /// </summary>
+    private protected virtual IContentCheckSuggestionWriter? RegisteredWriter => null;
 
     /// <summary>
     /// The suggestion service with the given writer (or none), built from the booted site's services
