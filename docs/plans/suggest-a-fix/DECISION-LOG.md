@@ -62,3 +62,4 @@
 - **18-12-2026** Rich Text stored form is detected by a JSON object with a markup property; other values, even JSON-looking text, go in as a string (T11, feature-build, agent)
 - **18-12-2026** Wiring spec lives in the Unit project: referencing the AI project from Integration hung the full suite (feature-build, task T12, agent)
 - **18-12-2026** RichTextSimplifiedPropertyValueTransformer also TryAdd-registered; Umbraco.AI's collection adds it too, last entry wins, one shared instance (feature-build, task T12, agent)
+- **18-12-2026** Rate limiter userKey is a plain string and window/limit are constants, not options; T14 chooses the key (feature-build, task 13, agent)

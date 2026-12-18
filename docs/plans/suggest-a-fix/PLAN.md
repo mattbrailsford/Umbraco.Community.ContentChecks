@@ -115,7 +115,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
 
 ## Management API
 
-- [ ] **T13** - story: SF5 (AC6). Add `ContentCheckSuggestionRateLimiter`
+- [x] **T13** - story: SF5 (AC6). Add `ContentCheckSuggestionRateLimiter`
   (`Web/Suggestions/`): 10 requests a minute per user key, sliding window, in memory, gives the
   seconds until the next free slot.
   Acceptance: SF5 AC6 limiter spec green.
