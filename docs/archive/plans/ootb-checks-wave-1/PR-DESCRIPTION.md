@@ -181,10 +181,11 @@ Settings and front end:
 
 </details>
 
-**Before merge:** once you've tested this, run `/pr-ready` to archive its plan and mark this ready for review.
+**Plan archived:** the plan folder moves to `docs/archive/plans/ootb-checks-wave-1/` in this PR. The move needs no review; what it saved in `.claude/memory/topics-and-criteria-decision.md` and `.claude/memory/markup-attribution-decision.md` does.
 
 <!-- described-at: c615db6cd85e55eb9913682cf233f8e1cea2c415 -->
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01V2t3ckBvGqh6k7YLL6NG2v
+

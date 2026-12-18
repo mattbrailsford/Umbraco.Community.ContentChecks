@@ -1,6 +1,6 @@
 # Out-of-the-box checks, Wave 1
 
-> **Status:** Shipped in #6 into `v18/dev`. Follow-ups listed in the PR thread, not filed.
+> **Status:** Shipped in #6 into `v18/dev`. Follow-ups were listed in chat, not filed.
 
 | File | In one line | Needs you |
 |---|---|---|
