@@ -1,23 +1,21 @@
 // SF7: See a Suggest button on a failing field
-import { expect, fixture, html } from "@open-wc/testing";
+import { expect, fixture, html, waitUntil } from "@open-wc/testing";
 import "./checks-row.element.js";
 import type { CcChecksRowElement } from "./checks-row.element.js";
 import type { CheckSummaryItem, CheckSummaryPlace } from "../document-checks-summary.types.js";
+import { umbLocalizationManager } from "@umbraco-cms/backoffice/localization-api";
 import { findButtons } from "../../test-utils/find-button.js";
 import { loadTranslations } from "../../test-utils/load-translations.js";
 
-// T17 keeps culture, segment and canSuggest on each place.
-type SuggestablePlace = CheckSummaryPlace & { culture: string | null; segment: string | null; canSuggest: boolean };
-
-const place = (canSuggest: boolean, elementKey?: string): SuggestablePlace => ({
+const place = (canSuggest: boolean, elementKey?: string): CheckSummaryPlace => ({
     propertyAlias: elementKey ? "answer" : "metaDescription",
     path: elementKey ? [{ propertyAlias: "contentRows", elementKey, fallbackLabel: `FAQ ${elementKey}` }] : [],
-    culture: null,
-    segment: null,
+    culture: undefined,
+    segment: undefined,
     canSuggest,
 });
 
-const row = (places: SuggestablePlace[]): CheckSummaryItem => ({
+const row = (places: CheckSummaryPlace[]): CheckSummaryItem => ({
     key: "row",
     instruction: "Shorten the search description to 160 characters",
     where: ["SEO", "Search description"],
@@ -29,7 +27,11 @@ const row = (places: SuggestablePlace[]): CheckSummaryItem => ({
 const suggestButtons = (element: CcChecksRowElement) => findButtons(element.shadowRoot!, "Suggest a fix");
 
 describe("Feature: a Suggest button on a failing field", () => {
-    before(loadTranslations);
+    before(async () => {
+        await loadTranslations();
+        // The strings reach the localization manager a moment after loadLanguage resolves.
+        await waitUntil(() => umbLocalizationManager.localizations.get("en")?.["contentChecks_suggestAFix"]);
+    });
 
     describe("Scenario: a one-place row whose place can be suggested", () => {
         let element: CcChecksRowElement;
@@ -40,7 +42,7 @@ describe("Feature: a Suggest button on a failing field", () => {
             );
         });
 
-        it.skip("pending: the row has a Suggest a fix button", () => {
+        it("the row has a Suggest a fix button", () => {
             expect(suggestButtons(element)).to.have.length(1);
         });
     });
@@ -56,7 +58,7 @@ describe("Feature: a Suggest button on a failing field", () => {
             await element.updateComplete;
         });
 
-        it.skip("pending: each place has its own Suggest a fix button", () => {
+        it("each place has its own Suggest a fix button", () => {
             expect(suggestButtons(element)).to.have.length(2);
         });
     });
@@ -71,7 +73,7 @@ describe("Feature: a Suggest button on a failing field", () => {
                 );
             });
 
-            it.skip("pending: it has no Suggest a fix button", () => {
+            it("it has no Suggest a fix button", () => {
                 expect(suggestButtons(element)).to.have.length(0);
             });
         });

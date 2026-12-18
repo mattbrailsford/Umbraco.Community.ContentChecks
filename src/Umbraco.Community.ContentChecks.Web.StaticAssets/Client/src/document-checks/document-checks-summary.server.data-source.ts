@@ -17,6 +17,9 @@ function toItem(item: CheckSummaryItemResponseModel): CheckSummaryItem {
             tabAlias: place.tabAlias ?? undefined,
             advice: place.advice ?? undefined,
             quote: place.quote ?? undefined,
+            culture: place.culture ?? undefined,
+            segment: place.segment ?? undefined,
+            canSuggest: place.canSuggest,
             path: place.path.map((step) => ({
                 propertyAlias: step.propertyAlias,
                 elementKey: step.elementKey,

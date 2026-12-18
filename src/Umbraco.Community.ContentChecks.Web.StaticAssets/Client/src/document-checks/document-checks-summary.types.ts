@@ -13,6 +13,12 @@ export interface CheckSummaryPlace {
     advice?: string;
     /** Plain text naming the item the place is about (a heading's text, a link, an image's file name). */
     quote?: string;
+    /** The culture the place's value is in; null for an invariant field. */
+    culture?: string;
+    /** The segment the place's value is in; null for a field with no segment. */
+    segment?: string;
+    /** AI can suggest a fix for this place (the Suggest a fix button shows). */
+    canSuggest: boolean;
 }
 
 /**

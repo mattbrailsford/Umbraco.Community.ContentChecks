@@ -5,6 +5,12 @@ import type { CheckSummaryItem, CheckSummaryPlace } from "../document-checks-sum
 import "./block-label.element.js";
 import { isRowOpen, setRowOpen } from "./open-rows.js";
 
+/** Detail of the `cc-suggest-fix` event: the place the editor wants a suggestion for. */
+export interface CcSuggestFixRequest {
+    item: CheckSummaryItem;
+    place: CheckSummaryPlace;
+}
+
 /**
  * One to-do row: what to do, and where underneath it. A row with 2+ places opens in place to list
  * them (whole row clickable, Enter and Space work), and a row with guidance has a separate
@@ -111,6 +117,30 @@ export class CcChecksRowElement extends UmbLitElement {
         )}`;
     }
 
+    /** Tells the view this place wants a suggestion; the view opens the suggest modal (a later task). */
+    #onSuggest(event: Event, item: CheckSummaryItem, place: CheckSummaryPlace) {
+        event.stopPropagation();
+        this.dispatchEvent(
+            new CustomEvent<CcSuggestFixRequest>("cc-suggest-fix", {
+                detail: { item, place },
+                bubbles: true,
+                composed: true,
+            }),
+        );
+    }
+
+    #renderSuggestButton(item: CheckSummaryItem, place?: CheckSummaryPlace) {
+        if (!place?.canSuggest) return nothing;
+        const label = this.localize.term("contentChecks_suggestAFix");
+        return html`<uui-button
+            look="secondary"
+            compact
+            label=${label}
+            @click=${(event: Event) => this.#onSuggest(event, item, place)}>
+            <uui-icon name="icon-wand"></uui-icon> ${label}
+        </uui-button>`;
+    }
+
     /** The item a place is about, as plain text (never markup), in the muted meta style. */
     #renderQuote(place?: CheckSummaryPlace) {
         return place?.quote ? html`<div class="meta quote">${place.quote}</div>` : nothing;
@@ -137,6 +167,7 @@ export class CcChecksRowElement extends UmbLitElement {
                             ${item.isWholePage ? this.localize.term("contentChecksLabels_wholePage") : this.#renderWhere(item)}
                         </div>
                     </div>
+                    ${expandable ? nothing : this.#renderSuggestButton(item, item.places.length === 1 ? item.places[0] : undefined)}
                     ${
                         expandable
                             ? html`<span class="meta toggle"
@@ -164,9 +195,12 @@ export class CcChecksRowElement extends UmbLitElement {
                               ${item.places.map(
                                   (place) =>
                                       html`<div class="place">
-                                          <div>${this.#renderPlaceName(item, place)}</div>
-                                          ${this.#renderQuote(place)}
-                                          ${place.advice ? html`<div class="meta">${place.advice}</div>` : nothing}
+                                          <div>
+                                              <div>${this.#renderPlaceName(item, place)}</div>
+                                              ${this.#renderQuote(place)}
+                                              ${place.advice ? html`<div class="meta">${place.advice}</div>` : nothing}
+                                          </div>
+                                          ${this.#renderSuggestButton(item, place)}
                                       </div>`,
                               )}
                           </div>`
@@ -221,6 +255,12 @@ export class CcChecksRowElement extends UmbLitElement {
             }
             .guidance {
                 margin-top: var(--uui-size-space-2);
+            }
+            .place {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                gap: var(--uui-size-space-5);
             }
             .places {
                 margin: var(--uui-size-space-3) 0 0;

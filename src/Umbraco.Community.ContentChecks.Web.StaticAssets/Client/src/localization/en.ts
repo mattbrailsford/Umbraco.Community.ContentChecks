@@ -1,4 +1,7 @@
 export default {
+    contentChecks: {
+        suggestAFix: "Suggest a fix",
+    },
     contentChecksLabels: {
         wholePage: "Whole page",
         result: "Result",
