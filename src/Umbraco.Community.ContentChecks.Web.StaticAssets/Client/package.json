@@ -19,6 +19,7 @@
         "@eslint/js": "^10.0.1",
         "@hey-api/openapi-ts": "^0.96.0",
         "@open-wc/testing": "^5.0.0",
+        "@umbraco-ai/core": "^18.9.0",
         "@web/dev-server-esbuild": "^2.0.1",
         "@web/test-runner": "^1.0.1",
         "@web/test-runner-commands": "^1.1.0",
