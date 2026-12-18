@@ -60,3 +60,5 @@
 - **18-12-2026** PlaceAsync takes culture and segment (required, before the token) so nested variant properties are written for the right variant; the plan's signature lacked them (T11, feature-build, agent)
 - **18-12-2026** A dispatcher error logs a warning and PlaceAsync returns null; the re-check then fails the missing field, instead of throwing a 500 (T11, feature-build, agent)
 - **18-12-2026** Rich Text stored form is detected by a JSON object with a markup property; other values, even JSON-looking text, go in as a string (T11, feature-build, agent)
+- **18-12-2026** Wiring spec lives in the Unit project: referencing the AI project from Integration hung the full suite (feature-build, task T12, agent)
+- **18-12-2026** RichTextSimplifiedPropertyValueTransformer also TryAdd-registered; Umbraco.AI's collection adds it too, last entry wins, one shared instance (feature-build, task T12, agent)

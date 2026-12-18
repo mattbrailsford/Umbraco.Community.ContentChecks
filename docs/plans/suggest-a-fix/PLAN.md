@@ -106,7 +106,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF4 AC8 spec green against a real two-level Block List value.
   depends-on: T4. parallel-group: B
 
-- [ ] **T12** - **wire: AI suggestion writer into the AI composer.** story: SF4 (AC1, AC2).
+- [x] **T12** - **wire: AI suggestion writer into the AI composer.** story: SF4 (AC1, AC2).
   Register the writer and bind the options in `Configuration/ContentChecksAIBuilderExtensions.cs`.
   Add a `ContentChecks:Suggestions` example to the demo site's settings (no key in it).
   Acceptance: on the running demo site, `IContentCheckSuggestionWriter` resolves to the AI
