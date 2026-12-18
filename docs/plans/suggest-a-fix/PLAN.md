@@ -163,7 +163,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   `@umbraco-ai/core`.
   depends-on: none. parallel-group: B
 
-- [ ] **T19** - story: SF8 (AC1 to AC15). Add `suggest-fix.modal-token.ts`,
+- [x] **T19** - story: SF8 (AC1 to AC15). Add `suggest-fix.modal-token.ts`,
   `suggest-fix-modal.element.ts` and `suggestion.repository.ts` under
   `document-checks/suggestions/`, register the modal in `document-checks/manifests.ts`, and
   open it with `umbOpenModal` from the button. The modal sends the request on open with the

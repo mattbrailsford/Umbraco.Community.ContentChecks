@@ -69,3 +69,7 @@
 - **18-12-2026** CanSuggest false for fields whose only open problems are page-HTML ones; true for mixed fields (SPEC R4b, user decision at task 6) (feature-build, task 15, user)
 - **18-12-2026** ContentCheckLocationDescription gained VariesByCulture/VariesBySegment so the summary matches invariant fields like the suggestion service (feature-build, task 15, agent)
 - **18-12-2026** Installed @umbraco-ai/core with --force because backoffice 18.4 peers conflict with the existing openapi-ts pin; lockfile pinned to the 18.9.0 floor, range ^18.9.0 (feature-build, task 18, agent)
+- **18-12-2026** Disclosure notice wording is Umbraco.AI's uai-disclosure-notice ('Responses are AI-generated and may be inaccurate'), not the mockup's 'Written by AI' line (feature-build, task 19, agent)
+- **18-12-2026** To fix shows only the row's instruction with a level dot from mustFix/suggestions; inner block field name is the alias in words, block names use server fallbackLabel (feature-build, task 19, agent)
+- **18-12-2026** Server 429 problem details now also carry retryAfterSeconds because the CMS interceptor drops Retry-After; client reads body then header (feature-build, task 19, agent)
+- **18-12-2026** Apply in the modal only submits {suggestion} and closes; placing, basedOn check and refusal are T20 (feature-build, task 19, agent)
