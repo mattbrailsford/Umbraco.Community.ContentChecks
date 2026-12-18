@@ -23,7 +23,7 @@ Base path: `/umbraco/content-checks/management/api/v1`
 
   ```ts
   {
-    status: "Suggested" | "Declined" | "NoPassingValue" | "NothingToFix";
+    status: "Suggested" | "Declined" | "NoPassingValue" | "NothingToFix" | "NotReCheckable";
     value: unknown | null;           // the field's new value, set for Suggested
     basedOn: unknown | null;         // the field's value the suggestion was written from
     displayValue: string | null;     // plain text, or HTML for rich text
@@ -73,6 +73,7 @@ and turns suggestions off; it doesn't fall back.
   segment, on the field's own page or block, plus page-level topic checks whose criteria
   target it.
 - **R4** No open problems gives `NothingToFix`, with no AI call.
+- **R4b** A field whose only open problems are page-HTML ones gives `NotReCheckable`, with no AI call (the AI keeps links and images as they are, so it cannot fix them). `canSuggest` should be false for such a place; if it is true the modal shows "Checked after you save: ..." with Close only. Mixed fields still get a suggestion, with the page-HTML problems in `notReChecked`.
 - **R5** The AI gets the problems in this order: Mandatory, then Recommended, then Optional.
 - **R6** A value counts as passing a check when the re-check gives Pass or NotApplicable for
   every target on that field.

@@ -47,3 +47,6 @@
 - **18-12-2026** Open problem = Warn or Fail status, level from live policy; stale stored results fall back to a trial run on the saved value (feature-build, task 5, agent)
 - **18-12-2026** ContentCheckOpenProblemFinder takes concrete ContentCheckResolutionService; T7 must register it as one instance with the interface forwarded (feature-build, task 5, agent)
 - **18-12-2026** SuggestAsync returns stub WriterUnavailable outcome when problems exist until T6 (feature-build, task 5, agent)
+- **18-12-2026** A field whose only open problems are page-HTML ones gets status NotReCheckable with no writer call; mixed fields still get a suggestion with page-HTML problems in notReChecked. T15 canSuggest and T14 status mapping must agree (feature-build, task 6, user)
+- **18-12-2026** Retry request gets synthesized Mandatory instructions for maxLength and dropped rich text block; checks matched before/after by check key plus criterion alias (feature-build, task 6, agent)
+- **18-12-2026** A placement that loses the field counts as failing; writer failure returns NoPassingValue with FailureCategory/FailureDetails (feature-build, task 6, agent)

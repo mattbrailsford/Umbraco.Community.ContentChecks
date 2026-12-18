@@ -54,7 +54,7 @@ so the smoke test can make real AI calls. Without one, T21's smoke test stops at
   Acceptance: SF1 AC1 to AC8 specs green.
   depends-on: T1, T2, T3, T4
 
-- [ ] **T6** - story: SF2 (AC4, AC5, AC9), SF3 (AC1 to AC9). The service's write and re-check
+- [x] **T6** - story: SF2 (AC4, AC5, AC9), SF3 (AC1 to AC9). The service's write and re-check
   loop: call the writer, place the value with `PlaceAsync`, re-check the field's Free checks
   plus the failing Metered ones on the new top-level value, apply `maxLength` and the
   "drops a rich text block" rule, list page-HTML problems as `notReChecked`. `Suggested` needs
