@@ -32,3 +32,4 @@ PR: https://github.com/mattbrailsford/Umbraco.Community.ContentChecks/pull/7
 ## Follow-up rounds
 
 - **G1** 1cd336c: request size limits (512 KB rootValue, 5 earlier suggestions, 20,000 chars each, 400), 1-minute profile cache with one warning per alias, one retry of unreadable AI replies, explicit status switch, rate limiter clamp and sharper specs, extra writer specs; Unit 737, Integration 181, PersistenceIntegration 6; 1 review round PASS; smoke: oversize earlierSuggestions gave 400, suggest-fix e2e passed
+- **G2** 123ac9e: finder uses IContentCheckResolutionService (+ internal override interface, one instance); rich text by editor alias in one helper, PlaceAsync takes alias; CanSuggest and service share the culture rule; IsPrefixOf fixed; SuggestionProfileChoice replaces Attempt; Unit 750, Integration 191; 2 review rounds (1 FAIL then PASS); e2e smoke PASS
