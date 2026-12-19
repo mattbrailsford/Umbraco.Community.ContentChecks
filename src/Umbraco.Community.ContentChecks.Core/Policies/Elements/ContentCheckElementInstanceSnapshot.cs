@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Extensions;
@@ -112,7 +114,23 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
             segment,
             _defaultCulture);
 
-        return match?.Value is TValue typed ? typed : default;
+        return match?.Value is TValue typed ? typed : AsText<TValue>(match?.Value);
+    }
+
+    // Umbraco reads a block's Rich Text (and other JSON) value as a JSON node or element, where the saved
+    // page gives its text. Text is asked for as its JSON text, or the string it holds.
+    private static TValue? AsText<TValue>(object? value)
+    {
+        var text = value switch
+        {
+            JsonValue node when node.TryGetValue<string>(out var inner) => inner,
+            JsonNode node => node.ToJsonString(),
+            JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+            JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined } => null,
+            JsonElement element => element.GetRawText(),
+            _ => null,
+        };
+        return text is TValue converted ? converted : default;
     }
 
     /// <summary>

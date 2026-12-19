@@ -16,6 +16,7 @@ namespace Umbraco.Community.ContentChecks.Core.Suggestions;
 /// <param name="Path">The blocks the check ran in, outermost first. Empty for the page itself.</param>
 /// <param name="IsPageHtml">True when the check reads the saved page's HTML, so it can't judge a value that isn't saved.</param>
 /// <param name="CriterionAlias">The alias of the criterion that failed, or null when the check has no criteria.</param>
+/// <param name="Guidance">What the check requires, in its own words (a rubric, say), or null.</param>
 internal sealed record ContentCheckOpenProblem(
     string PropertyAlias,
     string? Culture,
@@ -26,7 +27,8 @@ internal sealed record ContentCheckOpenProblem(
     RequirementLevel RequirementLevel,
     IReadOnlyList<ContentCheckLocationStep> Path,
     bool IsPageHtml = false,
-    string? CriterionAlias = null)
+    string? CriterionAlias = null,
+    string? Guidance = null)
 {
     /// <summary>
     /// Gets what identifies the finding across two runs: the check, and its criterion when it has
@@ -38,5 +40,5 @@ internal sealed record ContentCheckOpenProblem(
     /// Turns the finding into what a writer is asked to fix. The one place that mapping lives.
     /// </summary>
     /// <returns>The problem for a writer request.</returns>
-    public ContentCheckSuggestionProblem ToSuggestionProblem() => new(Instruction, RequirementLevel);
+    public ContentCheckSuggestionProblem ToSuggestionProblem() => new(Instruction, RequirementLevel, Guidance);
 }

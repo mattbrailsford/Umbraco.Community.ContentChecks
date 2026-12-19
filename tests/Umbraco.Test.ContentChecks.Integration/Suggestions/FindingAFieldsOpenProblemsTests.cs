@@ -27,6 +27,7 @@ namespace Umbraco.Community.ContentChecks.Tests.Integration.Suggestions;
 public class FindingAFieldsOpenProblemsTests
 {
     private const string TitleLengthAlias = "title-length-test";
+    private const string TitleGuidance = "A page title is short and says what the page is about.";
 
     private static readonly Guid _faqKey = Guid.Parse("00000000-0000-0000-0000-0000000000f1");
 
@@ -55,6 +56,7 @@ public class FindingAFieldsOpenProblemsTests
                     Status = ContentCheckStatus.Fail,
                     Message = "The title is too long.",
                     Instruction = "Shorten the page title to 60 characters",
+                    Guidance = TitleGuidance,
                     Targets = [target],
                 }
                 : new ContentCheckResult { Status = ContentCheckStatus.Pass, Message = "The title fits.", Targets = [target] });
@@ -215,6 +217,49 @@ public class FindingAFieldsOpenProblemsTests
 
         [Test]
         public void TheChecksRanOnTheNewValue() => Assert.That(CheckRuns, Is.GreaterThan(0));
+    }
+
+    // A check's guidance (a rubric, say) is what the writer needs to know what the check requires.
+    [TestFixture]
+    private class GivenAStoredFailingResultThatCarriesGuidance : FindingScenario
+    {
+        private IReadOnlyList<ContentCheckOpenProblem> _problems = null!;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreatePageAsync(new string('a', 85), TitleLength());
+            await StoreResultsAsync();
+
+            _problems = await FindProblemsAsync("title", SavedValue("title"));
+        }
+
+        [Test]
+        public void TheProblemCarriesTheGuidance()
+            => Assert.That(_problems.Select(p => p.Guidance), Is.EqualTo(new[] { TitleGuidance }));
+
+        [Test]
+        public void TheGuidanceReachesTheWriterRequest()
+            => Assert.That(_problems.Select(p => p.ToSuggestionProblem().Guidance), Is.EqualTo(new[] { TitleGuidance }));
+    }
+
+    [TestFixture]
+    private class GivenAnUnsavedValueFailingACheckThatCarriesGuidance : FindingScenario
+    {
+        private IReadOnlyList<ContentCheckOpenProblem> _problems = null!;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreatePageAsync(new string('a', 40), TitleLength());
+            await StoreResultsAsync();
+
+            _problems = await FindProblemsAsync("title", new string('a', 85));
+        }
+
+        [Test]
+        public void TheProblemCarriesTheGuidance()
+            => Assert.That(_problems.Select(p => p.Guidance), Is.EqualTo(new[] { TitleGuidance }));
     }
 
     // AC4

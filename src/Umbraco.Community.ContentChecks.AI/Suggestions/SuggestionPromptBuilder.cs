@@ -58,6 +58,10 @@ internal sealed partial class SuggestionPromptBuilder
         {
             var problem = request.Problems[i];
             user.AppendLine($"{i + 1}. [{problem.RequirementLevel}] {problem.Instruction}");
+            if (!string.IsNullOrWhiteSpace(problem.Guidance))
+            {
+                user.AppendLine($"   What the check requires: {Whitespace().Replace(problem.Guidance, " ").Trim()}");
+            }
         }
 
         user.AppendLine();

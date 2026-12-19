@@ -9,10 +9,12 @@ namespace Umbraco.Community.ContentChecks.Core.Suggestions;
 /// <param name="Instruction">What to do about it.</param>
 /// <param name="CriterionAlias">The criterion that failed, or null when the check has no criteria.</param>
 /// <param name="Places">Each target with the blocks it sits in.</param>
+/// <param name="Guidance">What the check requires, in its own words, or null.</param>
 internal sealed record ContentCheckOpenFinding(
     string Instruction,
     string? CriterionAlias,
-    IReadOnlyList<(IReadOnlyList<ContentCheckLocationStep> Path, ContentCheckTarget Target)> Places);
+    IReadOnlyList<(IReadOnlyList<ContentCheckLocationStep> Path, ContentCheckTarget Target)> Places,
+    string? Guidance = null);
 
 /// <summary>
 /// The one rule for reading a result's open findings that name a field. A result with criteria is one
@@ -55,7 +57,8 @@ internal static class ContentCheckOpenFindings
             yield return new ContentCheckOpenFinding(
                 FirstNonBlank(result.Instruction, checkName, checkTypeName, checkTypeAlias)!,
                 null,
-                (result.Targets ?? []).Select(t => (resultPath, t)).ToList());
+                (result.Targets ?? []).Select(t => (resultPath, t)).ToList(),
+                string.IsNullOrWhiteSpace(result.Guidance) ? null : result.Guidance);
         }
     }
 

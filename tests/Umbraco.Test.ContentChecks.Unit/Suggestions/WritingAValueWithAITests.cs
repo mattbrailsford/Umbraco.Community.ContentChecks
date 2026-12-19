@@ -311,6 +311,39 @@ public class WritingAValueWithAITests
         }
     }
 
+    // A check that carries what it requires (a rubric) has that sent to the model with its problem
+    [TestFixture]
+    public class GivenAProblemFromACheckThatCarriesARubric
+    {
+        private SuggestionPrompt _prompt = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var request = SuggestionPrompts.Request() with
+            {
+                Problems =
+                [
+                    new ContentCheckSuggestionProblem("Rewrite this to meet the rubric below.", RequirementLevel.Mandatory, "Starts\nwith a verb.   Under six words."),
+                    new ContentCheckSuggestionProblem("Too long", RequirementLevel.Recommended),
+                ],
+            };
+            _prompt = new SuggestionPromptBuilder().Build(request);
+        }
+
+        [Test]
+        public void TheRubricIsInThePromptUnderItsProblem()
+            => Assert.That(_prompt.UserMessage, Does.Contain("1. [Mandatory] Rewrite this to meet the rubric below.\n   What the check requires: Starts with a verb. Under six words.\n2. [Recommended] Too long"));
+    }
+
+    [TestFixture]
+    public class GivenAProblemWithoutGuidance
+    {
+        [Test]
+        public void ThePromptHasNoWhatTheCheckRequiresLine()
+            => Assert.That(new SuggestionPromptBuilder().Build(SuggestionPrompts.Request()).UserMessage, Does.Not.Contain("What the check requires"));
+    }
+
     // SF4 prompt: earlier values
     [TestFixture]
     public class GivenAnEarlierSuggestion

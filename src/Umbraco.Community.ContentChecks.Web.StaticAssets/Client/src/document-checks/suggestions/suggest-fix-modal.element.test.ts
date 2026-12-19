@@ -1,5 +1,5 @@
 // SF8: Read a suggestion in a modal
-import { expect, fixture, html } from "@open-wc/testing";
+import { expect, fixture, html, waitUntil } from "@open-wc/testing";
 import { umbExtensionsRegistry } from "@umbraco-cms/backoffice/extension-registry";
 import { UmbModalManagerContext } from "@umbraco-cms/backoffice/modal";
 import "../components/checks-row.element.js";
@@ -100,6 +100,10 @@ async function openModal(
     });
     host.appendChild(modal);
     await modal.updateComplete;
+    // The request goes out once the modal has read the page's structure; a modal that can't ask shows why.
+    await waitUntil(
+        () => repository.requests.length > 0 || !modal.shadowRoot?.textContent?.includes("Writing a suggestion"),
+    );
     return { modal, repository, modalContext };
 }
 
@@ -364,7 +368,7 @@ describe("Feature: read a suggestion in a modal", () => {
             opened = await openModal();
             await answer(opened, { data: suggested() });
             (button(opened, "Try another") as HTMLElement).click();
-            await opened.modal.updateComplete;
+            await waitUntil(() => opened.repository.requests.length === 2);
         });
 
         it("a new request is sent with the shown suggestion in earlierSuggestions", () => {
@@ -422,6 +426,58 @@ describe("Feature: read a suggestion in a modal", () => {
 
             it('Suggested reads "No suggestion. This needs facts only you know: who said the quote."', () => {
                 expect(text(opened)).to.contain("No suggestion. This needs facts only you know: who said the quote.");
+            });
+        });
+
+        for (const [ending, reason] of [
+            ["a question mark", "Who is the author?"],
+            ["an exclamation mark", "The author is missing!"],
+            ["an ellipsis", "The author is missing..."],
+        ]) {
+            describe(`Scenario: the AI declines with a reason that ends in ${ending}`, () => {
+                let opened: Opened;
+
+                beforeEach(async () => {
+                    opened = await openModal();
+                    await answer(opened, {
+                        data: suggested({ status: "Declined", value: null, displayValue: null, fixed: [], reason }),
+                    });
+                });
+
+                it("the reason is shown as written, with nothing added", () => {
+                    expect(text(opened).replace(/\s+/g, " ")).to.contain(`know: ${reason} `);
+                });
+            });
+        }
+
+        describe("Scenario: the AI declines with a reason that ends in a full stop", () => {
+            let opened: Opened;
+
+            beforeEach(async () => {
+                opened = await openModal();
+                await answer(opened, {
+                    data: suggested({
+                        status: "Declined",
+                        value: null,
+                        displayValue: null,
+                        fixed: [],
+                        reason: "Please provide the author's name.",
+                    }),
+                });
+            });
+
+            it("the reason ends in one full stop", () => {
+                const line = text(opened).replace(/\s+/g, " ");
+                expect(line).to.contain("Please provide the author's name.");
+                expect(line).to.not.contain("..");
+            });
+
+            it("the info icon is not shrunk by a long line", () => {
+                const rules = [...opened.modal.shadowRoot!.adoptedStyleSheets].flatMap((sheet) =>
+                    [...sheet.cssRules].filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule),
+                );
+                const rule = rules.find((r) => r.selectorText.includes(".status uui-icon"));
+                expect(rule?.style.getPropertyValue("flex-shrink")).to.equal("0");
             });
         });
 

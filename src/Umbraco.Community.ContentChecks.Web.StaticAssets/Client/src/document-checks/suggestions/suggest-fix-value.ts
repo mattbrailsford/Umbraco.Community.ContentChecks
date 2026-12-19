@@ -65,18 +65,31 @@ export function sameValue(a: unknown, b: unknown): boolean {
     return JSON.stringify(normalize(a ?? null)) === JSON.stringify(normalize(b ?? null));
 }
 
+/** The part of the document workspace's content type structure the variant lookup reads. */
+interface PropertyStructure {
+    getPropertyStructureByAlias(
+        alias: string,
+    ): Promise<{ variesByCulture: boolean; variesBySegment: boolean } | undefined>;
+    getVariesByCulture(): boolean | undefined;
+    getVariesBySegment(): boolean | undefined;
+}
+
 /**
  * The variant the page holds the place's top-level property on. A field inside a block can be a Danish one
  * while the Block List that holds it is shared by every language, which the page stores on the invariant
- * variant; asking for it by the field's language reads nothing. Only a field inside a block can tell: its
- * block list must have a value, so a missing one means the property doesn't vary the way the field does.
+ * variant; asking for it by the field's language reads nothing. The property type says how it varies (and
+ * only when its content type varies too), the same rule the CMS uses to store a value. When the structure
+ * can't be read, the field's own variant is used.
  */
-export function topVariantOf(
-    workspace: { getPropertyValue(alias: string, variantId?: UmbVariantId): unknown },
+export async function topVariantOf(
+    workspace: { structure?: PropertyStructure },
     place: CheckSummaryPlace,
-): UmbVariantId {
-    const wanted = new UmbVariantId(place.culture ?? null, place.segment ?? null);
-    const topAlias = place.path[0]?.propertyAlias;
-    if (!topAlias || workspace.getPropertyValue(topAlias, wanted) !== undefined) return wanted;
-    return UmbVariantId.CreateInvariant();
+): Promise<UmbVariantId> {
+    const structure = workspace.structure;
+    const topAlias = place.path[0]?.propertyAlias ?? place.propertyAlias;
+    const property = await structure?.getPropertyStructureByAlias(topAlias);
+    if (!structure || !property) return new UmbVariantId(place.culture ?? null, place.segment ?? null);
+    const byCulture = !!structure.getVariesByCulture() && property.variesByCulture;
+    const bySegment = !!structure.getVariesBySegment() && property.variesBySegment;
+    return new UmbVariantId(byCulture ? (place.culture ?? null) : null, bySegment ? (place.segment ?? null) : null);
 }

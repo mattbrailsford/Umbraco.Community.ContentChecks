@@ -67,16 +67,21 @@ export class FakeSuggestionRepository {
     readonly requests: FakeSuggestFixRequest[] = [];
     readonly signals: AbortSignal[] = [];
     #pending: Array<(result: FakeSuggestionResult) => void> = [];
+    #early: FakeSuggestionResult[] = [];
 
     suggest(request: FakeSuggestFixRequest, signal?: AbortSignal): Promise<FakeSuggestionResult> {
         this.requests.push(request);
         if (signal) this.signals.push(signal);
+        const early = this.#early.shift();
+        if (early) return Promise.resolve(early);
         return new Promise((resolve) => this.#pending.push(resolve));
     }
 
-    /** Answers the oldest open request. */
+    /** Answers the oldest open request; an answer given before the request is sent waits for it. */
     respond(result: FakeSuggestionResult) {
-        this.#pending.shift()?.(result);
+        const pending = this.#pending.shift();
+        if (pending) pending(result);
+        else this.#early.push(result);
     }
 }
 
@@ -203,10 +208,23 @@ export class FakeDocumentWorkspace extends UmbContextBase {
         this.#saved.set(alias, structuredClone(saved));
     }
 
-    /** Stores a property on one language only (null: the invariant variant), as the CMS does; others read undefined. */
+    /**
+     * Stores a property on one language only (null: the invariant variant), as the CMS does; others read
+     * undefined. The content type structure reports the property as varying by culture when a language is given.
+     */
     storeOn(alias: string, culture: string | null) {
         this.#storedFor.set(alias, culture);
     }
+
+    /** The content type structure: only a property given a variant with `storeOn` is known to it. */
+    readonly structure = {
+        getVariesByCulture: () => true,
+        getVariesBySegment: () => false,
+        getPropertyStructureByAlias: async (alias: string) =>
+            this.#storedFor.has(alias)
+                ? { variesByCulture: this.#storedFor.get(alias) !== null, variesBySegment: false }
+                : undefined,
+    };
 
     getPropertyValue<ReturnType = unknown>(
         alias: string,

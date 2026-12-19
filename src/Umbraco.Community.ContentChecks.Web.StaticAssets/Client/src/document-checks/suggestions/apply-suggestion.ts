@@ -87,8 +87,9 @@ function operationPath(request: PlaceValueRequest) {
 
 /**
  * The value endpoint's request body. The variant is the field's own, and the document's variants list names
- * only that one: Umbraco.AI reads the first variant as the one being edited, so a split view with both
- * languages open must not make the two disagree.
+ * only that one: Umbraco.AI takes the variants list as the variants the page has open, and its adapter stages
+ * the change on the variant named in `variant`, so a split view with both languages open must not make the
+ * two disagree.
  */
 export function placeValueRequestBody(request: PlaceValueRequest) {
     const workspace = request.workspace as unknown as WorkspaceMetadata;
@@ -157,8 +158,8 @@ function topAliasOf(place: CheckSummaryPlace) {
 }
 
 /** The top-level value and the field's own value in the open page, read now. */
-function readField(workspace: DocumentContext, place: CheckSummaryPlace) {
-    const variantId = topVariantOf(workspace, place);
+async function readField(workspace: DocumentContext, place: CheckSummaryPlace) {
+    const variantId = await topVariantOf(workspace, place);
     const rootValue = workspace.getPropertyValue(topAliasOf(place), variantId);
     return { rootValue, variantId, fieldValue: valueAt(rootValue, place.path, place.propertyAlias) };
 }
@@ -177,7 +178,7 @@ async function writeField(
         const workspace = await host.getContext(UMB_DOCUMENT_WORKSPACE_CONTEXT);
         if (!workspace) return { ok: false, message: localize.term("contentChecksSuggest_applyFailed") };
 
-        const { rootValue, variantId, fieldValue } = readField(workspace, place);
+        const { rootValue, variantId, fieldValue } = await readField(workspace, place);
         const newRoot = await tools.placeValue({
             host,
             workspace,
@@ -197,7 +198,7 @@ async function writeField(
             return { ok: false, message: staged.error || localize.term("contentChecksSuggest_applyFailed") };
         }
         // Read back what the page holds now, so Undo can tell a later edit from what Apply left.
-        return { ok: true, previousValue: fieldValue, appliedValue: readField(workspace, place).fieldValue };
+        return { ok: true, previousValue: fieldValue, appliedValue: (await readField(workspace, place)).fieldValue };
     } catch (error) {
         // Placing failed (the endpoint refused, or Umbraco.AI isn't there): the editor reads why.
         console.warn("Content Checks: the suggestion could not be placed.", error);
@@ -246,7 +247,7 @@ export async function applySuggestion(
 ): Promise<ApplyResult> {
     const workspace = await host.getContext(UMB_DOCUMENT_WORKSPACE_CONTEXT);
     if (workspace) {
-        const { fieldValue } = readField(workspace, request.place);
+        const { fieldValue } = await readField(workspace, request.place);
         if (!matchesBasis(fieldValue, request.basedOn) && !(await confirmReplace(host, "apply", request.fieldName))) {
             return { applied: false, reason: "cancelled" };
         }
@@ -268,7 +269,7 @@ export async function undoSuggestion(
 ): Promise<UndoResult> {
     const workspace = await host.getContext(UMB_DOCUMENT_WORKSPACE_CONTEXT);
     if (workspace) {
-        const { fieldValue } = readField(workspace, request.place);
+        const { fieldValue } = await readField(workspace, request.place);
         if (
             !matchesBasis(fieldValue, request.appliedValue) &&
             !(await confirmReplace(host, "undo", request.fieldName))

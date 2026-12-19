@@ -102,7 +102,8 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
 
         const { place } = data;
         const topAlias = place.path[0]?.propertyAlias ?? place.propertyAlias;
-        const variantId = topVariantOf(context, place);
+        const variantId = await topVariantOf(context, place);
+        if (request.signal.aborted) return;
         const rootValue = context.getPropertyValue(topAlias, variantId);
         const saved = context
             .getPersistedData()
@@ -456,8 +457,12 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
             }
             .status {
                 display: flex;
-                align-items: center;
+                align-items: flex-start;
                 gap: var(--uui-size-space-3);
+            }
+            .status uui-icon,
+            .status uui-loader-circle {
+                flex: none;
             }
             .apply-error {
                 margin-top: var(--uui-size-space-3);

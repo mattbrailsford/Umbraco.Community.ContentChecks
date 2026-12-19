@@ -28,10 +28,12 @@ export default {
         fixes: (text: string) => `Fixes: ${text}`,
         stillToFix: (text: string) => `Still to fix: ${text}`,
         checkedAfterSave: (text: string) => `Checked after you save: ${text}`,
-        declined: (reason: string) =>
-            reason
-                ? `No suggestion. This needs facts only you know: ${reason}.`
-                : "No suggestion. This needs facts only you know.",
+        // The AI's reason often ends in its own punctuation, so a full stop is added only when it doesn't.
+        declined: (reason: string) => {
+            const trimmed = reason.trim();
+            if (!trimmed) return "No suggestion. This needs facts only you know.";
+            return `No suggestion. This needs facts only you know: ${/[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`}`;
+        },
         noPassingValue:
             "Couldn't find a value that passes the checks for this field. Try again, or write this one yourself.",
         nothingToFix: "This looks fixed already. Save and check again.",

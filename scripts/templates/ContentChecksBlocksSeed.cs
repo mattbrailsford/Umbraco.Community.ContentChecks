@@ -6,6 +6,12 @@
 // results: some blocks share the same missing field, some nested items fail, and some pass.
 // It needs no AI keys. It only runs once (tracked in Umbraco's key-value store, separate from the
 // Home page policy seed), so deleting or changing the content or policies by hand sticks.
+// Small patches also run once each on a database seeded earlier: the unanswered FAQ question; a rich
+// text row whose text still holds "lorem ipsum" (fails "Leftover placeholder text", with real
+// sentences beside it, so a rich text suggestion can be tried); and plain pricing facts in Home's
+// subtitle (the pricing rubric on the title needs them: a suggestion is written from the page's
+// other Text string, Textarea and Rich Text fields, not from its blocks, tags or block text).
+// A patch saves Home's draft, and publishes it again only when it had no unpublished edits.
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -43,6 +49,13 @@ public class ContentChecksBlocksSeedHandler(
     : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
     private const string DoneKey = "ContentChecks.Demo.BlocksSeeded";
+    private const string PlaceholderRichTextDoneKey = "ContentChecks.Demo.PlaceholderRichTextRowSeeded";
+    private const string EmptyRichTextFilledKey = "ContentChecks.Demo.PlaceholderRichTextRowFacts";
+    private const string PricingFactsDoneKey = "ContentChecks.Demo.HomePricingFactsInSubtitle";
+    private const string OldPricingFactsInKeywords = "Pricing: Starter 9 EUR per month, Team 29 EUR per month, Business 79 EUR per month. All plans are billed monthly and can be cancelled at any time.";
+    private const string PricingFacts = "Pricing: Starter 9 EUR per month, Team 29 EUR per month, Business 79 EUR per month. All plans are billed monthly and can be cancelled at any time.";
+    private const string PlaceholderText = "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
+    private const string PlaceholderRichTextHtml = "<h2>Our monthly meetup</h2><p>We meet on the first Thursday of every month at 17:00 in Copenhagen. Anyone is welcome, and you can bring a colleague along. " + PlaceholderText + "</p>";
     private const string OldUnansweredQuestion = "Where can I get help?";
     private const string NewUnansweredQuestion = "Is Umbraco open source?";
     private const string HomeAlias = "home";
@@ -69,6 +82,9 @@ public class ContentChecksBlocksSeedHandler(
             {
                 // Older demo databases were seeded with another unanswered question; fix it in place.
                 PatchOlderUnansweredQuestion();
+                RewritePlaceholderRichTextRow();
+                AddPlaceholderRichTextRow();
+                AddHomePricingFacts();
                 return;
             }
 
@@ -108,6 +124,8 @@ public class ContentChecksBlocksSeedHandler(
 
             keyValueService.SetValue(DoneKey, "true");
             logger.LogInformation("Seeded the demo Home page blocks and block checks.");
+            AddPlaceholderRichTextRow();
+            AddHomePricingFacts();
         }
         catch (Exception ex)
         {
@@ -153,19 +171,187 @@ public class ContentChecksBlocksSeedHandler(
                 return;
             }
 
-            var wasPublished = home.Published;
-            home.SetValue(BlocksPropertyAlias, rows.ToJsonString());
-            contentService.Save(home);
-            if (wasPublished)
-            {
-                contentService.Publish(home, ["*"]);
-            }
+            SaveBlocks(home, rows);
 
             logger.LogInformation("Updated the unanswered demo FAQ question to '{Question}'.", NewUnansweredQuestion);
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Could not update the older demo FAQ question.");
+        }
+    }
+
+    // Adds one rich text row to the end of Home's blocks, once, with two real sentences and a "lorem
+    // ipsum" one, so "Leftover placeholder text" fails on its rich text. Does nothing when a row
+    // already holds placeholder text, or when the rich text row type or the blocks aren't there yet
+    // (it tries again next start). Never throws.
+    private void AddPlaceholderRichTextRow()
+    {
+        try
+        {
+            if (keyValueService.GetValue(PlaceholderRichTextDoneKey) is not null)
+            {
+                return;
+            }
+
+            var richTextRow = contentTypeService.Get("richTextRow");
+            var home = contentService.GetRootContent().FirstOrDefault(c => c.ContentType.Alias == HomeAlias);
+            if (richTextRow is null || home is null || home.GetValue<string>(BlocksPropertyAlias) is not { Length: > 0 } json
+                || JsonNode.Parse(json) is not JsonObject rows
+                || rows["contentData"] is not JsonArray contentData
+                || rows["expose"] is not JsonArray expose
+                || rows["layout"]?[BlockListEditorAlias] is not JsonArray layout)
+            {
+                return;
+            }
+
+            if (!contentData.OfType<JsonObject>().Any(b => RichContentOf(b, richTextRow.Key) is { } rc && HoldsPlaceholder(rc)))
+            {
+                var block = Block(richTextRow.Key, ("richContent", RichTextEditorAlias, RichTextValue(PlaceholderRichTextHtml)));
+                var key = block["key"]!.GetValue<string>();
+                contentData.Add(block);
+                expose.Add(new JsonObject { ["contentKey"] = key, ["culture"] = null, ["segment"] = null });
+                layout.Add(new JsonObject { ["contentKey"] = key });
+                SaveBlocks(home, rows);
+                logger.LogInformation("Added a rich text row with placeholder text to the demo Home page.");
+            }
+
+            keyValueService.SetValue(PlaceholderRichTextDoneKey, "true");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not add the demo rich text row with placeholder text.");
+        }
+    }
+
+    // Earlier seeds added a rich text row with no text, or with too few facts for the AI to fix the
+    // placeholder from. Rewrites it to the text AddPlaceholderRichTextRow uses. Once; leaves rows that
+    // hold other text alone.
+    private void RewritePlaceholderRichTextRow()
+    {
+        try
+        {
+            if (keyValueService.GetValue(EmptyRichTextFilledKey) is not null)
+            {
+                return;
+            }
+
+            var richTextRow = contentTypeService.Get("richTextRow");
+            var home = contentService.GetRootContent().FirstOrDefault(c => c.ContentType.Alias == HomeAlias);
+            if (richTextRow is null || home is null || home.GetValue<string>(BlocksPropertyAlias) is not { Length: > 0 } json
+                || JsonNode.Parse(json) is not JsonObject rows)
+            {
+                return;
+            }
+
+            var changed = false;
+            foreach (var block in (rows["contentData"] as JsonArray ?? []).OfType<JsonObject>())
+            {
+                if (RichContentOf(block, richTextRow.Key) is { } richContent && (HoldsNoText(richContent) || HoldsPlaceholder(richContent))
+                    && StoredMarkup(richContent) != PlaceholderRichTextHtml)
+                {
+                    richContent["value"] = RichTextValue(PlaceholderRichTextHtml);
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                SaveBlocks(home, rows);
+                logger.LogInformation("Rewrote the demo rich text row with placeholder text.");
+            }
+
+            keyValueService.SetValue(EmptyRichTextFilledKey, "true");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not rewrite the demo rich text row.");
+        }
+    }
+
+    private static JsonObject? RichContentOf(JsonObject block, Guid richTextRowKey)
+        => block["contentTypeKey"]?.GetValue<string>() == richTextRowKey.ToString()
+            ? (block["values"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(v => v["alias"]?.GetValue<string>() == "richContent")
+            : null;
+
+    private static string? StoredMarkup(JsonObject richContent)
+    {
+        if (richContent["value"] is not JsonValue text || !text.TryGetValue<string>(out var stored))
+        {
+            return null;
+        }
+
+        return stored.StartsWith('{') && JsonNode.Parse(stored) is JsonObject rich ? rich["markup"]?.GetValue<string>() : stored;
+    }
+
+    private static bool HoldsNoText(JsonObject richContent) => string.IsNullOrWhiteSpace(StoredMarkup(richContent));
+
+    private static bool HoldsPlaceholder(JsonObject richContent)
+        => StoredMarkup(richContent)?.Contains(PlaceholderText, StringComparison.OrdinalIgnoreCase) == true;
+
+    // Puts plain pricing facts in Home's subtitle, once, so the pricing rubric on the title can be met.
+    // An earlier seed put them in Meta keywords, a Tags property the suggestion never reads: they are
+    // taken out of there again. Does nothing when the page has no such properties. Never throws.
+    private void AddHomePricingFacts()
+    {
+        try
+        {
+            if (keyValueService.GetValue(PricingFactsDoneKey) is not null)
+            {
+                return;
+            }
+
+            var home = contentService.GetRootContent().FirstOrDefault(c => c.ContentType.Alias == HomeAlias);
+            if (home is null || !home.HasProperty("subtitle"))
+            {
+                return;
+            }
+
+            var keywords = home.GetValue<string>("metaKeywords");
+            var subtitle = home.GetValue<string>("subtitle");
+            var fixKeywords = keywords is not null && keywords.Contains(OldPricingFactsInKeywords, StringComparison.Ordinal);
+            var addToSubtitle = subtitle is null || !subtitle.Contains(PricingFacts, StringComparison.Ordinal);
+
+            // Nothing to change means no save, so no extra page version.
+            if (fixKeywords || addToSubtitle)
+            {
+                SaveHome(home, () =>
+                {
+                    if (fixKeywords)
+                    {
+                        var restored = keywords!.Replace(" | " + OldPricingFactsInKeywords, string.Empty).Replace(OldPricingFactsInKeywords, string.Empty).Trim();
+                        home.SetValue("metaKeywords", restored.Length == 0 ? null : restored);
+                    }
+
+                    if (addToSubtitle)
+                    {
+                        home.SetValue("subtitle", string.IsNullOrWhiteSpace(subtitle) ? PricingFacts : $"{subtitle!.TrimEnd('.', ' ')}. {PricingFacts}");
+                    }
+                });
+                logger.LogInformation("Added pricing facts to the demo Home page subtitle.");
+            }
+
+            keyValueService.SetValue(PricingFactsDoneKey, "true");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not add pricing facts to the demo Home page.");
+        }
+    }
+
+    // Saves Home's blocks as a draft. Publishes again only when the published page matched the draft
+    // before, so a patch never publishes someone's unrelated unpublished edits.
+    private void SaveBlocks(IContent home, JsonObject rows)
+        => SaveHome(home, () => home.SetValue(BlocksPropertyAlias, rows.ToJsonString()));
+
+    private void SaveHome(IContent home, Action change)
+    {
+        var publishAgain = home.Published && !home.Edited;
+        change();
+        contentService.Save(home);
+        if (publishAgain)
+        {
+            contentService.Publish(home, ["*"]);
         }
     }
 

@@ -236,5 +236,5 @@ internal sealed class ContentCheckOpenProblemFinder
             .Of(resultPath, checkTypeAlias, checkName, checkTypeName, result)
             .Where(f => NamesField(field, fieldPath, f))
             .Select(f => new ContentCheckOpenProblem(
-                field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, f.Instruction, level, fieldPath, isPageHtml, f.CriterionAlias));
+                field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, f.Instruction, level, fieldPath, isPageHtml, f.CriterionAlias, f.Guidance));
 }
