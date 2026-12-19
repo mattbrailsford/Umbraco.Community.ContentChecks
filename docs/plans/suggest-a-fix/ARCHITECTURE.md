@@ -71,11 +71,28 @@ the ones the Copilot sidebar uses, to put the value into the open page. Nothing 
   that isn't saved. Their problems still go to the AI, and the modal says they will be
   checked after Save.
 - **The AI gets the page name, the field's name and current value, its open problems, its
-  limits, and the other text fields of the same page or block**, cut to 4,000 characters in
-  all. Enough context for a good value, with a cap on how much page text reaches the
-  provider.
-- **At most 2 AI tries per request.** If the first value fails the re-check, the writer gets
-  one more try with what's still failing.
+  limits, and the other text fields of the same page or block.** Only the other text, under
+  "Other text on the page:", is cut to 4,000 characters. Enough context for a good value, with
+  a cap on how much page text reaches the provider.
+- **A problem from a check that states what it requires carries that too.** An AI rubric check
+  puts its rubric in the result's guidance, and the prompt lists it under the problem as "What
+  the check requires". Without it the AI only sees "Rewrite this to meet the rubric below" and
+  has nothing to go on.
+- **At most 2 AI tries per request** at the re-check level: if the first value fails the
+  re-check, the writer gets one more try with what's still failing.
+- **The writer also retries once on its own when the AI's reply can't be read** as a
+  suggestion (up to 2 chat calls per writer call). The retry sits in the writer, so the
+  caller's count of tries doesn't change.
+- **The request is size-limited**: `rootValue` at most 512 KB, at most 5 earlier suggestions of
+  at most 20,000 characters each. Over a limit is 400, before any paid AI call.
+- **The profile lookup is cached for a minute**, and a profile alias that doesn't exist is
+  warned about once, not on every ask or Checks tab load.
+- **Field names come from the server.** A summary place carries `tabName` and `fieldName`, and
+  each path step `propertyName`, read from the content types the builder already loads; the
+  client falls back to the row's names, then the alias in words.
+- **The client reads how a top-level property varies from the document's content type
+  structure**, to know which variant holds a block list's value (a block field can be Danish
+  while the block list is shared by every language). It does not guess from a missing value.
 - **The writer seam (`IContentCheckSuggestionWriter`) is internal for v1.** Only the AI project
   implements it. Making it public later (for example, a rule check that trims a title itself)
   is an additive change.

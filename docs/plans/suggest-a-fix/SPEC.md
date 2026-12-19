@@ -33,7 +33,8 @@ Base path: `/umbraco/content-checks/management/api/v1`
     reason: string | null;           // Declined: what the AI needs to know
   }
   ```
-- **400** the field isn't Textbox, Textarea or Rich Text
+- **400** the field isn't Textbox, Textarea or Rich Text, or the request is over a limit:
+  `rootValue` over 512 KB, more than 5 `earlierSuggestions`, or one over 20,000 characters
 - **403** no Update permission on the page
 - **404** no such page, block or field (a path that doesn't match the page or `rootValue` too)
 - **409** no suggestion writer, or no chat profile found
@@ -92,6 +93,10 @@ and turns suggestions off; it doesn't fall back.
   sees only the plain message.
 - **R15** Requests need Update on the page, the same as starting a check.
 - **R16** A request gives up after 60 seconds and returns 502 with category `Transient`.
+- **R17** When the AI's reply can't be read as a suggestion, the writer asks once more before
+  giving up with 502.
+- **R18** A problem from a check that states what it requires (an AI rubric's rubric) is sent
+  to the AI with that text, so the AI can judge what to write.
 
 ## Checks tab: Suggest buttons
 
@@ -105,7 +110,8 @@ Each row or place that names one text or rich text field gets a **Suggest a fix*
   expanded.
 - After Apply, the row's or place's second line becomes "Applied. Save the page to keep it."
   in the positive colour, and an Undo button takes the Suggest button's place. The row keeps
-  its usual height and spacing. This lasts until the checks run again; it is not marked fixed.
+  its usual height and spacing. This lasts until the editor saves the page, leaves it, or runs the
+  checks again; it is not marked fixed.
 - Undo puts the old value back. It works until the editor saves, leaves the page, or runs the
   checks again; then the Undo button goes away.
 - Readers without Update on the page don't see the button.
@@ -158,7 +164,7 @@ A medium sidebar modal, opened from a Suggest a fix button.
 
 | When | Suggested shows | Buttons |
 |---|---|---|
-| `Declined` | "No suggestion. This needs facts only you know: …" | Close |
+| `Declined` | "No suggestion. This needs facts only you know: …" (the AI's reason, with one closing full stop) | Close |
 | `NoPassingValue` | "Couldn't find a value that passes" | Close, Try again |
 | `NothingToFix` | "This looks fixed already. Save and check again." | Close |
 | 502 | "Couldn't write a suggestion", the category's message | Close, Try again |
@@ -166,7 +172,12 @@ A medium sidebar modal, opened from a Suggest a fix button.
 | 409, 400, 404 | "Suggestions aren't available for this field." | Close |
 
 - `stillOpen` items show in the warning colour under the fixes in Checked.
-- `notReChecked` items show as an info line in Checked: "Checked after you save: …"
+- `notReChecked` items show as an info line in Checked: "Checked after you save: …". When a
+  field varies by language and no language was sent, nothing waits for Save, so the modal says
+  that instead: "This field is different in each language, and no language was given to check a
+  suggestion in. Open the page in a language and try again."
+- The tab, field and block names in the modal and rows are the content type's own names, from the
+  summary (`tabName`, `fieldName`, path step `propertyName`).
 
 ## Replace your changes?
 
