@@ -52,9 +52,9 @@ public class ContentChecksBlocksSeedHandler(
     private const string PlaceholderRichTextDoneKey = "ContentChecks.Demo.PlaceholderRichTextRowSeeded";
     private const string EmptyRichTextFilledKey = "ContentChecks.Demo.PlaceholderRichTextRowFacts";
     private const string PricingFactsDoneKey = "ContentChecks.Demo.HomePricingFactsInSubtitle";
-    private const string OldPricingFactsInKeywords = "Pricing: Starter 9 EUR per month, Team 29 EUR per month, Business 79 EUR per month. All plans are billed monthly and can be cancelled at any time.";
     private const string PricingFacts = "Pricing: Starter 9 EUR per month, Team 29 EUR per month, Business 79 EUR per month. All plans are billed monthly and can be cancelled at any time.";
     private const string PlaceholderText = "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
+    private const string OldPlaceholderRichTextHtml = "<h2>Our monthly meetup</h2><p>We meet every first Thursday of the month and bring a colleague along. " + PlaceholderText + "</p>";
     private const string PlaceholderRichTextHtml = "<h2>Our monthly meetup</h2><p>We meet on the first Thursday of every month at 17:00 in Copenhagen. Anyone is welcome, and you can bring a colleague along. " + PlaceholderText + "</p>";
     private const string OldUnansweredQuestion = "Where can I get help?";
     private const string NewUnansweredQuestion = "Is Umbraco open source?";
@@ -125,6 +125,7 @@ public class ContentChecksBlocksSeedHandler(
             keyValueService.SetValue(DoneKey, "true");
             logger.LogInformation("Seeded the demo Home page blocks and block checks.");
             AddPlaceholderRichTextRow();
+            keyValueService.SetValue(EmptyRichTextFilledKey, "true");
             AddHomePricingFacts();
         }
         catch (Exception ex)
@@ -225,8 +226,8 @@ public class ContentChecksBlocksSeedHandler(
     }
 
     // Earlier seeds added a rich text row with no text, or with too few facts for the AI to fix the
-    // placeholder from. Rewrites it to the text AddPlaceholderRichTextRow uses. Once; leaves rows that
-    // hold other text alone.
+    // placeholder from. Rewrites only such a row (empty, or holding exactly the old text) to the text
+    // AddPlaceholderRichTextRow uses. Once; leaves every other row alone.
     private void RewritePlaceholderRichTextRow()
     {
         try
@@ -247,8 +248,7 @@ public class ContentChecksBlocksSeedHandler(
             var changed = false;
             foreach (var block in (rows["contentData"] as JsonArray ?? []).OfType<JsonObject>())
             {
-                if (RichContentOf(block, richTextRow.Key) is { } richContent && (HoldsNoText(richContent) || HoldsPlaceholder(richContent))
-                    && StoredMarkup(richContent) != PlaceholderRichTextHtml)
+                if (RichContentOf(block, richTextRow.Key) is { } richContent && (HoldsNoText(richContent) || StoredMarkup(richContent) == OldPlaceholderRichTextHtml))
                 {
                     richContent["value"] = RichTextValue(PlaceholderRichTextHtml);
                     changed = true;
@@ -290,8 +290,8 @@ public class ContentChecksBlocksSeedHandler(
         => StoredMarkup(richContent)?.Contains(PlaceholderText, StringComparison.OrdinalIgnoreCase) == true;
 
     // Puts plain pricing facts in Home's subtitle, once, so the pricing rubric on the title can be met.
-    // An earlier seed put them in Meta keywords, a Tags property the suggestion never reads: they are
-    // taken out of there again. Does nothing when the page has no such properties. Never throws.
+    // A suggestion is written from the page's Text string, Textarea and Rich Text fields, so this is a
+    // Text string. Does nothing when the page has no such property. Never throws.
     private void AddHomePricingFacts()
     {
         try
@@ -307,27 +307,14 @@ public class ContentChecksBlocksSeedHandler(
                 return;
             }
 
-            var keywords = home.GetValue<string>("metaKeywords");
             var subtitle = home.GetValue<string>("subtitle");
-            var fixKeywords = keywords is not null && keywords.Contains(OldPricingFactsInKeywords, StringComparison.Ordinal);
-            var addToSubtitle = subtitle is null || !subtitle.Contains(PricingFacts, StringComparison.Ordinal);
 
             // Nothing to change means no save, so no extra page version.
-            if (fixKeywords || addToSubtitle)
+            if (subtitle is null || !subtitle.Contains(PricingFacts, StringComparison.Ordinal))
             {
-                SaveHome(home, () =>
-                {
-                    if (fixKeywords)
-                    {
-                        var restored = keywords!.Replace(" | " + OldPricingFactsInKeywords, string.Empty).Replace(OldPricingFactsInKeywords, string.Empty).Trim();
-                        home.SetValue("metaKeywords", restored.Length == 0 ? null : restored);
-                    }
-
-                    if (addToSubtitle)
-                    {
-                        home.SetValue("subtitle", string.IsNullOrWhiteSpace(subtitle) ? PricingFacts : $"{subtitle!.TrimEnd('.', ' ')}. {PricingFacts}");
-                    }
-                });
+                SaveHome(home, () => home.SetValue(
+                    "subtitle",
+                    string.IsNullOrWhiteSpace(subtitle) ? PricingFacts : $"{subtitle.TrimEnd('.', ' ')}. {PricingFacts}"));
                 logger.LogInformation("Added pricing facts to the demo Home page subtitle.");
             }
 
