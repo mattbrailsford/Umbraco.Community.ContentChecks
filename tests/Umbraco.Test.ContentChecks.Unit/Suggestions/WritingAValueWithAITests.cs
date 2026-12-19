@@ -37,26 +37,26 @@ public class WritingAValueWithAITests
     [TestFixture]
     public class GivenAConfiguredChatProfile
     {
-        private Attempt<string?> _resolved;
+        private SuggestionProfileChoice _resolved;
 
         [SetUp]
         public async Task SetUp()
         {
             var profiles = SuggestionProfiles.With(SuggestionProfiles.Profile("content-suggestions", AICapability.Chat));
             _resolved = await SuggestionProfiles.Resolver(profiles, "content-suggestions", new Mock<ILogger<SuggestionProfileResolver>>())
-                .ResolveProfileAliasAsync(CancellationToken.None);
+                .ResolveProfileAsync(CancellationToken.None);
         }
 
         [Test]
         public void TheChatCallUsesThatProfile()
-            => Assert.That(_resolved.Result, Is.EqualTo("content-suggestions"));
+            => Assert.That(_resolved.Alias, Is.EqualTo("content-suggestions"));
     }
 
     // AC2 (T8)
     [TestFixture]
     public class GivenNoProfileSetting
     {
-        private Attempt<string?> _resolved;
+        private SuggestionProfileChoice _resolved;
 
         [SetUp]
         public async Task SetUp()
@@ -65,19 +65,19 @@ public class WritingAValueWithAITests
             profiles.Setup(p => p.HasDefaultProfileAsync(AICapability.Chat, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(true);
             _resolved = await SuggestionProfiles.Resolver(profiles, null, new Mock<ILogger<SuggestionProfileResolver>>())
-                .ResolveProfileAliasAsync(CancellationToken.None);
+                .ResolveProfileAsync(CancellationToken.None);
         }
 
         [Test]
         public void TheChatCallIsMadeWithoutAProfile()
-            => Assert.That((_resolved.Success, _resolved.Result), Is.EqualTo((true, (string?)null)));
+            => Assert.That((_resolved.IsAvailable, _resolved.Alias), Is.EqualTo((true, (string?)null)));
     }
 
     // No profile setting and no default chat profile either
     [TestFixture]
     public class GivenNoProfileSettingAndNoDefaultChatProfile
     {
-        private Attempt<string?> _resolved;
+        private SuggestionProfileChoice _resolved;
 
         [SetUp]
         public async Task SetUp()
@@ -86,19 +86,19 @@ public class WritingAValueWithAITests
             profiles.Setup(p => p.HasDefaultProfileAsync(AICapability.Chat, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(false);
             _resolved = await SuggestionProfiles.Resolver(profiles, null, new Mock<ILogger<SuggestionProfileResolver>>())
-                .ResolveProfileAliasAsync(CancellationToken.None);
+                .ResolveProfileAsync(CancellationToken.None);
         }
 
         [Test]
         public void SuggestionsAreOff()
-            => Assert.That(_resolved.Success, Is.False);
+            => Assert.That(_resolved.IsAvailable, Is.False);
     }
 
     // A profile alias that doesn't exist
     [TestFixture]
     public class GivenAProfileThatDoesNotExist
     {
-        private Attempt<string?> _resolved;
+        private SuggestionProfileChoice _resolved;
         private Mock<ILogger<SuggestionProfileResolver>> _logger = null!;
 
         [SetUp]
@@ -106,12 +106,12 @@ public class WritingAValueWithAITests
         {
             _logger = new Mock<ILogger<SuggestionProfileResolver>>();
             _resolved = await SuggestionProfiles.Resolver(SuggestionProfiles.With(), "missing", _logger)
-                .ResolveProfileAliasAsync(CancellationToken.None);
+                .ResolveProfileAsync(CancellationToken.None);
         }
 
         [Test]
         public void SuggestionsAreOff()
-            => Assert.That(_resolved.Success, Is.False);
+            => Assert.That(_resolved.IsAvailable, Is.False);
 
         [Test]
         public void AWarningNamingTheProfileIsLogged()
@@ -257,27 +257,6 @@ public class WritingAValueWithAITests
             => Assert.That(SuggestionPrompts.PageTextOf(_prompt.UserMessage).Length, Is.GreaterThan(3000));
     }
 
-    // Rich Text siblings arrive as JSON
-    [TestFixture]
-    public class GivenARichTextSiblingField
-    {
-        private SuggestionPrompt _prompt = null!;
-
-        [SetUp]
-        public void SetUp()
-        {
-            var others = new List<KeyValuePair<string, string>>
-            {
-                new("Intro", "{\"markup\":\"<p>Hello <strong>world</strong></p>\",\"blocks\":{}}"),
-            };
-            _prompt = new SuggestionPromptBuilder().Build(SuggestionPrompts.Request(otherFields: others));
-        }
-
-        [Test]
-        public void ThePromptHoldsItsTextWithoutMarkupOrJson()
-            => Assert.That(SuggestionPrompts.PageTextOf(_prompt.UserMessage), Is.EqualTo("- Intro: Hello world"));
-    }
-
     // SF4 prompt: problems
     [TestFixture]
     public class GivenTwoProblems
@@ -416,7 +395,7 @@ public class WritingAValueWithAITests
         {
             var writer = SuggestionWriters.WithDispatcher(_blocks.Dispatcher).Writer;
             _placed = await writer.PlaceAsync(
-                _blocks.Page, _blocks.RootValue, _blocks.Path, "answer", "Yes, any time.", null, null, CancellationToken.None);
+                _blocks.Page, _blocks.RootValue, _blocks.Path, "answer", "Umbraco.TextBox", "Yes, any time.", null, null, CancellationToken.None);
         }
 
         [Test]
@@ -439,7 +418,7 @@ public class WritingAValueWithAITests
             var path = new[] { blocks.Path[0], new ContentCheckLocationStep { PropertyAlias = "items", ElementKey = Guid.NewGuid() } };
             var writer = SuggestionWriters.WithDispatcher(blocks.Dispatcher).Writer;
 
-            var placed = await writer.PlaceAsync(blocks.Page, blocks.RootValue, path, "answer", "Yes.", null, null, CancellationToken.None);
+            var placed = await writer.PlaceAsync(blocks.Page, blocks.RootValue, path, "answer", "Umbraco.TextBox", "Yes.", null, null, CancellationToken.None);
 
             Assert.That(placed, Is.Null);
         }
@@ -460,7 +439,7 @@ public class WritingAValueWithAITests
                 .ReturnsAsync(AIPropertyValueDispatchResult.Ok(new JsonObject()));
             var writer = SuggestionWriters.WithDispatcher(dispatcher.Object).Writer;
 
-            await writer.PlaceAsync(blocks.Page, blocks.RootValue, blocks.Path, "answer", "Yes.", "da-DK", "mobile", CancellationToken.None);
+            await writer.PlaceAsync(blocks.Page, blocks.RootValue, blocks.Path, "answer", "Umbraco.TextBox", "Yes.", "da-DK", "mobile", CancellationToken.None);
 
             Assert.That(sent?.Variant, Is.EqualTo(new AIVariantId("da-DK", "mobile")));
         }
@@ -477,9 +456,27 @@ public class WritingAValueWithAITests
             var stored = "{\"markup\":\"<p>Yes.</p>\",\"blocks\":{}}";
             var writer = SuggestionWriters.WithDispatcher(blocks.Dispatcher).Writer;
 
-            var placed = await writer.PlaceAsync(blocks.Page, blocks.RootValue, blocks.Path, "answer", stored, null, null, CancellationToken.None);
+            var placed = await writer.PlaceAsync(blocks.Page, blocks.RootValue, blocks.Path, "answer", Umbraco.Cms.Core.Constants.PropertyEditors.Aliases.RichText, stored, null, null, CancellationToken.None);
 
             Assert.That(blocks.AnswerNodeIn(placed)?["markup"]?.GetValue<string>(), Is.EqualTo("<p>Yes.</p>"));
+        }
+    }
+
+    // The editor alias, not the shape of the value, says it is Rich Text
+    [TestFixture]
+    public class GivenATextboxValueThatLooksLikeRichTextJson
+    {
+        [Test]
+        public async Task ItIsPlacedAsAString()
+        {
+            var blocks = new NestedBlockList();
+            var stored = "{\"markup\":\"<p>Yes.</p>\",\"blocks\":{}}";
+            var writer = SuggestionWriters.WithDispatcher(blocks.Dispatcher).Writer;
+
+            var placed = await writer.PlaceAsync(
+                blocks.Page, blocks.RootValue, blocks.Path, "answer", "Umbraco.TextBox", stored, null, null, CancellationToken.None);
+
+            Assert.That(blocks.AnswerNodeIn(placed), Is.InstanceOf<System.Text.Json.Nodes.JsonValue>());
         }
     }
 
@@ -489,19 +486,19 @@ public class WritingAValueWithAITests
     [TestFixture]
     public class GivenAProfileWhoseCapabilityIsDecisionWhenCheckingAvailability
     {
-        private Attempt<string?> _resolved;
+        private SuggestionProfileChoice _resolved;
 
         [SetUp]
         public async Task SetUp()
         {
             var profiles = SuggestionProfiles.With(SuggestionProfiles.Profile("decider", AICapability.Decision));
             _resolved = await SuggestionProfiles.Resolver(profiles, "decider", new Mock<ILogger<SuggestionProfileResolver>>())
-                .ResolveProfileAliasAsync(CancellationToken.None);
+                .ResolveProfileAsync(CancellationToken.None);
         }
 
         [Test]
         public void SuggestionsAreOff()
-            => Assert.That(_resolved.Success, Is.False);
+            => Assert.That(_resolved.IsAvailable, Is.False);
     }
 
     // AC10 (T8)
@@ -515,7 +512,7 @@ public class WritingAValueWithAITests
         {
             _logger = new Mock<ILogger<SuggestionProfileResolver>>();
             var profiles = SuggestionProfiles.With(SuggestionProfiles.Profile("decider", AICapability.Decision));
-            await SuggestionProfiles.Resolver(profiles, "decider", _logger).ResolveProfileAliasAsync(CancellationToken.None);
+            await SuggestionProfiles.Resolver(profiles, "decider", _logger).ResolveProfileAsync(CancellationToken.None);
         }
 
         [Test]
@@ -735,9 +732,9 @@ public class WritingAValueWithAITests
             _logger = new Mock<ILogger<SuggestionProfileResolver>>();
             _clock = new ManualTimeProvider();
             _resolver = SuggestionProfiles.Resolver(_profiles, "missing", _logger, _clock);
-            await _resolver.ResolveProfileAliasAsync(CancellationToken.None);
+            await _resolver.ResolveProfileAsync(CancellationToken.None);
             _clock.Advance(TimeSpan.FromSeconds(30));
-            await _resolver.ResolveProfileAliasAsync(CancellationToken.None);
+            await _resolver.ResolveProfileAsync(CancellationToken.None);
         }
 
         [Test]
@@ -752,7 +749,7 @@ public class WritingAValueWithAITests
         public async Task AfterAMinuteTheProfileIsLookedUpAgainButNotWarnedAboutAgain()
         {
             _clock.Advance(TimeSpan.FromSeconds(31));
-            await _resolver.ResolveProfileAliasAsync(CancellationToken.None);
+            await _resolver.ResolveProfileAsync(CancellationToken.None);
 
             _profiles.Verify(p => p.GetProfileByAliasAsync("missing", It.IsAny<CancellationToken>()), Times.Exactly(2));
             SuggestionProfiles.VerifyWarning(_logger, "missing");

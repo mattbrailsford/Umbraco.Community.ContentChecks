@@ -80,6 +80,7 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
                 GetRequiredService<IPropertyEditorSchemaService>(),
                 GetRequiredService<ILanguageService>()),
             new ContentCheckOpenProblemFinder(
+                GetRequiredService<IContentCheckResolutionService>(),
                 ResolutionService,
                 GetRequiredService<IContentCheckRunner>(),
                 GetRequiredService<IContentCheckResultService>()),
@@ -150,14 +151,51 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
         Page = content;
     }
 
-    /// <summary>Runs every check on the saved page and stores the results, as Run checks does.</summary>
-    protected async Task StoreResultsAsync()
+    /// <summary>
+    /// A saved "Home" page of a culture-variant copy of the simple page type (every property varies by
+    /// culture), with en-US and da-DK each holding the given title, and one policy holding the given checks.
+    /// </summary>
+    protected async Task CreateVariantPageAsync(string? title, params ContentCheckPolicyCheck[] checks)
     {
-        var report = await EvaluationService.EvaluateAsync(Page);
+        var created = await GetRequiredService<ILanguageService>()
+            .CreateAsync(new LanguageBuilder().WithCultureInfo("da-DK").Build(), Constants.Security.SuperUserKey);
+        Assert.That(created.Success, Is.True, "Setup failed: the language wasn't created.");
+
+        var pageType = ContentTypeBuilder.CreateSimpleContentType("variantPage", "Variant page");
+        pageType.Variations = ContentVariation.Culture;
+        foreach (var propertyType in pageType.PropertyTypes)
+        {
+            propertyType.Variations = ContentVariation.Culture;
+        }
+
+        var createdType = await ContentTypeService.CreateAsync(pageType, Constants.Security.SuperUserKey);
+        Assert.That(createdType.Success, Is.True, "Setup failed: the page type wasn't created.");
+
+        await PolicyService.SavePolicyAsync(new ContentCheckPolicy
+        {
+            Alias = "variant-policy",
+            Name = "Variant policy",
+            ContentTypeKey = pageType.Key,
+            Checks = checks,
+        });
+
+        var content = ContentBuilder.CreateSimpleContent(pageType, "Home", culture: "en-US");
+        content.SetCultureName("Home", "en-US");
+        content.SetCultureName("Hjem", "da-DK");
+        content.SetValue("title", title, "en-US");
+        content.SetValue("title", title, "da-DK");
+        ContentService.Save(content);
+        Page = content;
+    }
+
+    /// <summary>Runs every check on the saved page and stores the results, as Run checks does.</summary>
+    protected async Task StoreResultsAsync(string? culture = null)
+    {
+        var report = await EvaluationService.EvaluateAsync(Page, culture);
         var ranAtUtc = DateTime.UtcNow;
         await GetRequiredService<IContentCheckResultService>().ReplaceForContentAsync(
             Page.Key,
-            null,
+            culture,
             null,
             report.Entries.Select(e => new ContentCheckStoredResult
             {

@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.AI.Core.Models;
 using Umbraco.AI.Core.Profiles;
-using Umbraco.Cms.Core;
 
 namespace Umbraco.Community.ContentChecks.AI.Suggestions;
 
@@ -21,7 +20,7 @@ internal sealed class SuggestionProfileResolver
     private static readonly TimeSpan _cacheFor = TimeSpan.FromMinutes(1);
     private readonly object _lock = new();
     private readonly HashSet<string> _warned = new(StringComparer.Ordinal);
-    private (string? Alias, DateTimeOffset Expires, Attempt<string?> Answer)? _cached;
+    private (string? Alias, DateTimeOffset Expires, SuggestionProfileChoice Answer)? _cached;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SuggestionProfileResolver"/> class.
@@ -47,11 +46,10 @@ internal sealed class SuggestionProfileResolver
     /// </summary>
     /// <param name="cancellationToken">Cancels the call.</param>
     /// <returns>
-    /// A successful attempt holding the configured profile alias, or null when Umbraco.AI's default chat
-    /// profile is to be used (the call is then made without a profile). A failed attempt when no chat
-    /// profile can be found.
+    /// The configured profile, Umbraco.AI's default chat profile when none is configured (the call is
+    /// then made without a profile), or unavailable when no chat profile can be found.
     /// </returns>
-    public async Task<Attempt<string?>> ResolveProfileAliasAsync(CancellationToken cancellationToken)
+    public async Task<SuggestionProfileChoice> ResolveProfileAsync(CancellationToken cancellationToken)
     {
         var alias = _options.CurrentValue.Profile;
         var now = _timeProvider.GetUtcNow();
@@ -72,12 +70,12 @@ internal sealed class SuggestionProfileResolver
         return answer;
     }
 
-    private async Task<Attempt<string?>> LookUpAsync(string? alias, CancellationToken cancellationToken)
+    private async Task<SuggestionProfileChoice> LookUpAsync(string? alias, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(alias))
         {
             var hasDefault = await _profileService.HasDefaultProfileAsync(AICapability.Chat, cancellationToken);
-            return hasDefault ? Attempt<string?>.Succeed(null) : Attempt<string?>.Fail();
+            return hasDefault ? SuggestionProfileChoice.Default : SuggestionProfileChoice.Unavailable;
         }
 
         var profile = await _profileService.GetProfileByAliasAsync(alias, cancellationToken);
@@ -88,7 +86,7 @@ internal sealed class SuggestionProfileResolver
                 "Content check suggestions are off: the AI profile '{ProfileAlias}' in {Section}:Profile does not exist.",
                 alias,
                 ContentChecksSuggestionOptions.SectionName);
-            return Attempt<string?>.Fail();
+            return SuggestionProfileChoice.Unavailable;
         }
 
         if (profile.Capability != AICapability.Chat)
@@ -99,10 +97,10 @@ internal sealed class SuggestionProfileResolver
                 alias,
                 ContentChecksSuggestionOptions.SectionName,
                 profile.Capability);
-            return Attempt<string?>.Fail();
+            return SuggestionProfileChoice.Unavailable;
         }
 
-        return Attempt<string?>.Succeed(profile.Alias);
+        return SuggestionProfileChoice.Named(profile.Alias);
     }
 
     private void WarnOnce(string key, string message, params object?[] args)

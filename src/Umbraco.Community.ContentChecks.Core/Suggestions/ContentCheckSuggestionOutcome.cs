@@ -14,6 +14,7 @@ namespace Umbraco.Community.ContentChecks.Core.Suggestions;
 /// <param name="FailureCategory">Why the writer failed. Set only on the outcome of an attempt that ended
 /// <see cref="ContentCheckSuggestionOperationStatus.WriterFailed"/>, which has no suggestion to report.</param>
 /// <param name="FailureDetails">Technical detail about the failure, for logging only. Never put it in a response.</param>
+/// <param name="ValueIsJson">Whether the value and what it is based on are JSON text because the field is Rich Text; any other field's are plain text, even when they look like JSON.</param>
 internal sealed record ContentCheckSuggestionOutcome(
     ContentCheckSuggestionStatus Status,
     string? Value,
@@ -24,7 +25,8 @@ internal sealed record ContentCheckSuggestionOutcome(
     IReadOnlyList<string> NotReChecked,
     string? Reason,
     ContentCheckSuggestionFailureCategory? FailureCategory = null,
-    string? FailureDetails = null)
+    string? FailureDetails = null,
+    bool ValueIsJson = false)
 {
     /// <summary>
     /// Creates the outcome of an attempt whose writer failed. It has no suggestion to report.

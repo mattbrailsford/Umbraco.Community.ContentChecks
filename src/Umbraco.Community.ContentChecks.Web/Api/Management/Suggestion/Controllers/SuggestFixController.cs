@@ -161,8 +161,8 @@ public class SuggestFixController : ContentChecksApiControllerBase
             ContentCheckSuggestionStatus.NotReCheckable => SuggestFixStatus.NotReCheckable,
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome.Status, "The outcome status has no API status."),
         },
-        Value = ToJsonValue(outcome.Value),
-        BasedOn = ToJsonValue(outcome.BasedOn),
+        Value = ToResponseValue(outcome.Value, outcome.ValueIsJson),
+        BasedOn = ToResponseValue(outcome.BasedOn, outcome.ValueIsJson),
         DisplayValue = outcome.DisplayValue,
         Fixed = outcome.Fixed,
         StillOpen = outcome.StillOpen,
@@ -202,30 +202,9 @@ public class SuggestFixController : ContentChecksApiControllerBase
         _ => rootValue.ToString(),
     };
 
-    // Rich text and block values are stored as JSON text; send them as JSON. Plain text that
-    // happens to start with a bracket and isn't JSON stays a string.
-    private static object? ToJsonValue(string? stored)
-    {
-        if (stored is null)
-        {
-            return null;
-        }
-
-        var trimmed = stored.TrimStart();
-        if (trimmed.StartsWith('{') || trimmed.StartsWith('['))
-        {
-            try
-            {
-                return JsonNode.Parse(stored);
-            }
-            catch (JsonException)
-            {
-                // Not JSON after all: plain text.
-            }
-        }
-
-        return stored;
-    }
+    // A Rich Text value is stored as JSON text and goes out as JSON; any other field's value goes out as the string it is.
+    private static object? ToResponseValue(string? stored, bool isJson)
+        => isJson ? ContentCheckRichTextValue.ParseOrNull(stored) ?? stored : stored;
 
     private IActionResult ProviderFailed(ContentCheckSuggestionFailureCategory category, string? details = null)
     {

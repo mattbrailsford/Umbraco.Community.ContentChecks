@@ -202,6 +202,7 @@ public class SuggestFixApiTests
             string? rootValue,
             IReadOnlyList<ContentCheckLocationStep> path,
             string fieldAlias,
+            string editorAlias,
             string value,
             string? culture,
             string? segment,
@@ -245,6 +246,32 @@ public class SuggestFixApiTests
                 (response.StatusCode, await JsonStringAsync(response, "status")),
                 Is.EqualTo((HttpStatusCode.OK, "Suggested")),
                 await response.Content.ReadAsStringAsync());
+        }
+    }
+
+    // A Textbox value is text even when it is valid JSON: only Rich Text goes out as JSON.
+    [TestFixture]
+    public class GivenATextboxSuggestionThatIsValidJsonText : SuggestFixTestServer
+    {
+        private readonly ScriptedSuggestionWriter _writer = ScriptedSuggestionWriter.Writing("{\"a\":1}");
+
+        protected override void RegisterSuggestionServices(IServiceCollection services)
+            => services.AddSingleton<IContentCheckSuggestionWriter>(_writer);
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            EmptyTheTitle();
+            await AuthenticateUpdaterAsync();
+        }
+
+        [Test]
+        public async Task TheValueIsReturnedAsAString()
+        {
+            var response = await PostSuggestionAsync();
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.That(json.RootElement.GetProperty("value").ValueKind, Is.EqualTo(JsonValueKind.String), json.RootElement.ToString());
         }
     }
 

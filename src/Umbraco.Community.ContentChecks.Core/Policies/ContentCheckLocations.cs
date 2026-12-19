@@ -50,6 +50,16 @@ internal static class ContentCheckLocations
         string.Join('/', path.Select(step => $"{step.PropertyAlias}:{step.ElementKey}"));
 
     /// <summary>
+    /// Whether the blocks in <paramref name="prefix"/> are the first blocks of <paramref name="path"/>,
+    /// comparing each step's property and element, not the element alone.
+    /// </summary>
+    /// <param name="prefix">The shorter path.</param>
+    /// <param name="path">The longer path.</param>
+    /// <returns>True when <paramref name="path"/> starts with <paramref name="prefix"/>.</returns>
+    public static bool IsPrefixOf(IReadOnlyList<ContentCheckLocationStep> prefix, IReadOnlyList<ContentCheckLocationStep> path)
+        => prefix.Count <= path.Count && PathKey(prefix) == PathKey(path.Take(prefix.Count));
+
+    /// <summary>
     /// The live checks by (path key, check key). A check reached through more than one policy match
     /// at one location collapses to the one with the highest <see cref="RequirementLevel"/>, ranked
     /// by <see cref="LevelRank"/> and not by the enum's underlying values.

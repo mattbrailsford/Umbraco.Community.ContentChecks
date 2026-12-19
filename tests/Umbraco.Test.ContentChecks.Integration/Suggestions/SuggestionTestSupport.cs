@@ -48,6 +48,7 @@ internal sealed class ScriptedSuggestionWriter : IContentCheckSuggestionWriter
         string? rootValue,
         IReadOnlyList<ContentCheckLocationStep> path,
         string fieldAlias,
+        string editorAlias,
         string value,
         string? culture,
         string? segment,

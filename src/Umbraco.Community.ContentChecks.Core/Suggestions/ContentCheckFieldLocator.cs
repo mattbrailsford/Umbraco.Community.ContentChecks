@@ -98,10 +98,12 @@ internal sealed class ContentCheckFieldLocator
                     && _supportedEditors.Contains(p.PropertyType.PropertyEditorAlias))
                 .Select(p => KeyValuePair.Create(
                     p.PropertyType.Name,
-                    page.GetValue<string>(
-                        p.Alias,
-                        p.PropertyType.VariesByCulture() ? culture : null,
-                        p.PropertyType.VariesBySegment() ? segment : null)))
+                    SiblingText(
+                        p.PropertyType.PropertyEditorAlias,
+                        page.GetValue<string>(
+                            p.Alias,
+                            p.PropertyType.VariesByCulture() ? culture : null,
+                            p.PropertyType.VariesBySegment() ? segment : null))))
                 .Where(p => !string.IsNullOrWhiteSpace(p.Value))
                 .Select(p => KeyValuePair.Create(p.Key, p.Value!))
                 .ToList();
@@ -149,7 +151,9 @@ internal sealed class ContentCheckFieldLocator
         foreach (var other in elementType!.CompositionPropertyTypes.Where(p =>
             !string.Equals(p.Alias, fieldAlias, StringComparison.OrdinalIgnoreCase) && _supportedEditors.Contains(p.PropertyEditorAlias)))
         {
-            var otherValue = ToStoredString((await ReadPropertyAsync(element, other.Alias, culture, segment, defaultCulture, elementType))?.Value);
+            var otherValue = SiblingText(
+                other.PropertyEditorAlias,
+                ToStoredString((await ReadPropertyAsync(element, other.Alias, culture, segment, defaultCulture, elementType))?.Value));
             if (!string.IsNullOrWhiteSpace(otherValue))
             {
                 blockSiblings.Add(KeyValuePair.Create(other.Name, otherValue));
@@ -173,6 +177,10 @@ internal sealed class ContentCheckFieldLocator
         propertyTypes.TryGetValue(alias, out var propertyType);
         return ContentCheckElementInstanceSnapshot.SelectValue(candidates, propertyType, culture, segment, defaultCulture);
     }
+
+    // A sibling goes to the writer as text: a Rich Text one is its markup's text, any other is kept as it is.
+    private static string? SiblingText(string editorAlias, string? stored)
+        => ContentCheckRichTextValue.IsRichText(editorAlias) ? ContentCheckRichTextValue.PlainTextOf(stored) : stored;
 
     // A block's rich text value is read as a JSON object; a field's stored form is its JSON text.
     private static string? ToStoredString(object? value)
@@ -210,6 +218,6 @@ internal sealed class ContentCheckFieldLocator
         }
 
         return ContentCheckFieldLookupResult.Found(new ContentCheckLocatedField(
-            propertyType.Alias, value, culture, segment, editorAlias, propertyType.DataTypeKey, maxLength, propertyType.Name, otherFields));
+            propertyType.Alias, value, culture, segment, editorAlias, propertyType.DataTypeKey, maxLength, propertyType.Name, otherFields, propertyType.VariesByCulture()));
     }
 }

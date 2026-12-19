@@ -63,14 +63,14 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
 
     /// <inheritdoc />
     public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken)
-        => (await _profileResolver.ResolveProfileAliasAsync(cancellationToken)).Success;
+        => (await _profileResolver.ResolveProfileAsync(cancellationToken)).IsAvailable;
 
     /// <inheritdoc />
     public async Task<ContentCheckSuggestionWriteResult> WriteAsync(
         ContentCheckSuggestionWriteRequest request, CancellationToken cancellationToken)
     {
-        var profile = await _profileResolver.ResolveProfileAliasAsync(cancellationToken);
-        if (!profile.Success)
+        var profile = await _profileResolver.ResolveProfileAsync(cancellationToken);
+        if (!profile.IsAvailable)
         {
             return ContentCheckSuggestionWriteResult.Failed(
                 ContentCheckSuggestionFailureCategory.Unknown, "No chat profile is available.");
@@ -92,9 +92,9 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
                     chat =>
                     {
                         chat.WithAlias(ChatAlias).WithOutputSchema(AIOutputSchema.FromType<SuggestionReply>());
-                        if (profile.Result is not null)
+                        if (profile.Alias is not null)
                         {
-                            chat.WithProfile(profile.Result);
+                            chat.WithProfile(profile.Alias);
                         }
                     },
                     [new ChatMessage(ChatRole.System, prompt.SystemMessage), new ChatMessage(ChatRole.User, prompt.UserMessage)],
@@ -138,15 +138,13 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
                 ContentCheckSuggestionFailureCategory.Unknown, "The reply held no value and did not decline.");
         }
 
-        var isRichText = string.Equals(
-            request.Field.EditorAlias, Constants.PropertyEditors.Aliases.RichText, StringComparison.OrdinalIgnoreCase);
-        if (!isRichText)
+        if (!ContentCheckRichTextValue.IsRichText(request.Field.EditorAlias))
         {
             return ContentCheckSuggestionWriteResult.Written(reply.Value);
         }
 
         // The field's existing blocks are kept: the transformer reads them from the current stored value.
-        var current = (request.Field.Value is { } stored ? ParseOrNull(stored) : null) ?? new JsonObject();
+        var current = ContentCheckRichTextValue.ParseOrNull(request.Field.Value) ?? new JsonObject();
         var wrapped = await _richTextTransformer.TransformToWriteValueAsync(
             JsonValue.Create(reply.Value), current, request.Field.DataTypeKey, cancellationToken);
         return wrapped is null
@@ -161,6 +159,7 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
         string? rootValue,
         IReadOnlyList<ContentCheckLocationStep> path,
         string fieldAlias,
+        string editorAlias,
         string value,
         string? culture,
         string? segment,
@@ -186,8 +185,8 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
         var request = new AIPropertyValueDispatchRequest(
             segments,
             AIPropertyOperation.SetValue,
-            new JsonObject { ["value"] = StoredValueToNode(value) },
-            rootValue is null ? null : ParseOrNull(rootValue),
+            new JsonObject { ["value"] = StoredValueToNode(editorAlias, value) },
+            ContentCheckRichTextValue.ParseOrNull(rootValue),
             new AIDocumentMetadata(page.ContentType.Key, [variant], variations.VariesByCulture(), variations.VariesBySegment(), page.Name))
         {
             Variant = variant,
@@ -209,23 +208,11 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
     }
 
     // A Rich Text stored value is JSON text with a "markup" property and goes in as that object;
-    // anything else (plain text, which may itself look like JSON) goes in as a string.
-    private static JsonNode? StoredValueToNode(string value)
-        => ParseOrNull(value) is JsonObject obj && obj.ContainsKey("markup") ? obj : JsonValue.Create(value);
-
-    private static JsonNode? ParseOrNull(string stored)
-    {
-        try
-        {
-            return JsonNode.Parse(stored);
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            // Not JSON (a plain text value, or a stored value that is not yet JSON): the caller
-            // treats null as "nothing to build on", so no exception is needed.
-            return null;
-        }
-    }
+    // any other field's value (plain text, which may itself look like JSON) goes in as a string.
+    private static JsonNode? StoredValueToNode(string editorAlias, string value)
+        => ContentCheckRichTextValue.IsRichText(editorAlias) && ContentCheckRichTextValue.ParseOrNull(value) is JsonObject obj
+            ? obj
+            : JsonValue.Create(value);
 
     private static ContentCheckSuggestionFailureCategory CategoryOf(AIProviderErrorCategory category)
         => category switch

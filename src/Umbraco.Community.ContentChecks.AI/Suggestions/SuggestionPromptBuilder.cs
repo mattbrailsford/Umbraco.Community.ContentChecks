@@ -1,8 +1,6 @@
-using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Umbraco.Community.ContentChecks.Core.Suggestions;
-using Constants = Umbraco.Cms.Core.Constants;
 
 namespace Umbraco.Community.ContentChecks.AI.Suggestions;
 
@@ -44,7 +42,7 @@ internal sealed partial class SuggestionPromptBuilder
     public SuggestionPrompt Build(ContentCheckSuggestionWriteRequest request)
     {
         var field = request.Field;
-        var isRichText = string.Equals(field.EditorAlias, Constants.PropertyEditors.Aliases.RichText, StringComparison.OrdinalIgnoreCase);
+        var isRichText = ContentCheckRichTextValue.IsRichText(field.EditorAlias);
         var current = isRichText ? ContentCheckRichTextValue.MarkupOf(field.Value) : field.Value;
 
         var user = new StringBuilder();
@@ -92,9 +90,9 @@ internal sealed partial class SuggestionPromptBuilder
     private static string PageText(IReadOnlyList<KeyValuePair<string, string>> otherFields)
     {
         var text = new StringBuilder();
-        foreach (var (name, stored) in otherFields)
+        foreach (var (name, value) in otherFields)
         {
-            var line = $"- {name}: {PlainText(stored)}";
+            var line = $"- {name}: {Whitespace().Replace(value, " ").Trim()}";
             var room = MaxPageTextLength - text.Length;
             if (room <= 0)
             {
@@ -112,19 +110,6 @@ internal sealed partial class SuggestionPromptBuilder
 
         return text.ToString();
     }
-
-    // Other fields are stored values. Rich Text arrives as { markup, blocks } JSON: read its markup and drop the tags.
-    // Any other field is plain text and is kept as it is, so a "<brand>" typed in a textbox survives.
-    private static string PlainText(string stored)
-    {
-        var markup = ContentCheckRichTextValue.MarkupOf(stored) ?? string.Empty;
-        var isRichText = markup != stored;
-        var text = isRichText ? WebUtility.HtmlDecode(HtmlTag().Replace(markup, " ")) : stored;
-        return Whitespace().Replace(text, " ").Trim();
-    }
-
-    [GeneratedRegex("<[^>]*>")]
-    private static partial Regex HtmlTag();
 
     [GeneratedRegex("\\s+")]
     private static partial Regex Whitespace();

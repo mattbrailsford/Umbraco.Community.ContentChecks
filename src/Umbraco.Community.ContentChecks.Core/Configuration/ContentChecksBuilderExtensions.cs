@@ -115,6 +115,7 @@ public static class ContentChecksBuilderExtensions
 
         builder.Services.AddSingleton<ContentCheckResolutionService>();
         builder.Services.AddSingleton<IContentCheckResolutionService>(sp => sp.GetRequiredService<ContentCheckResolutionService>());
+        builder.Services.AddSingleton<IContentCheckOverrideResolutionService>(sp => sp.GetRequiredService<ContentCheckResolutionService>());
         builder.Services.AddSingleton<IContentCheckEffectiveChecksService, ContentCheckEffectiveChecksService>();
         builder.Services.AddSingleton<IContentCheckEvaluationService, ContentCheckEvaluationService>();
 

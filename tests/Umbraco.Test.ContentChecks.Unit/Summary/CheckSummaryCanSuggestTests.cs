@@ -1,6 +1,7 @@
 // SF6 — Know which places can be suggested
 using Moq;
 using NUnit.Framework;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Suggestions;
@@ -251,5 +252,51 @@ public class CheckSummaryCanSuggestTests
         {
             Assert.That(Summary.MustFix.SelectMany(r => r.Places), Has.Exactly(2).Matches<CheckSummaryPlace>(p => p.CanSuggest));
         }
+    }
+
+    // A culture-variant field needs a culture to say which value is meant: the service would answer
+    // NotReCheckable for a place with none, so the summary doesn't offer it.
+    [TestFixture]
+    public class GivenAVariantFieldWithAPlaceThatHasACulture : FieldScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            WriterIsAvailable();
+            var property = NamedPropertyType("title", "Title");
+            property.SetupGet(p => p.Variations).Returns(ContentVariation.Culture);
+            RootType(NamedContentType("Page", [property]));
+            var check = Check(RequirementLevel.Mandatory);
+            Arrange(
+                [Target(Root, [], check)],
+                [StoredFor(check, ContentCheckStatus.Fail, targets: [new ContentCheckTarget { PropertyAlias = "title", Culture = "da-DK" }])]);
+        }
+
+        [Test]
+        public void ItCanBeSuggested()
+            => Assert.That(Summary.MustFix.Single().Places.Single().CanSuggest, Is.True);
+    }
+
+    [TestFixture]
+    public class GivenAVariantFieldWithAPlaceThatHasNoCulture : FieldScenario
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            NewDocument();
+            WriterIsAvailable();
+            var property = NamedPropertyType("title", "Title");
+            property.SetupGet(p => p.Variations).Returns(ContentVariation.Culture);
+            RootType(NamedContentType("Page", [property]));
+            var check = Check(RequirementLevel.Mandatory);
+            Arrange(
+                [Target(Root, [], check)],
+                [StoredFor(check, ContentCheckStatus.Fail, propertyAlias: "title")]);
+        }
+
+        [Test]
+        public void ItCannotBeSuggested()
+            => Assert.That(Summary.MustFix.Single().Places.Single().CanSuggest, Is.False);
     }
 }

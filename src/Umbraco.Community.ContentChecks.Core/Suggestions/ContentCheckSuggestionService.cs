@@ -53,6 +53,14 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
                 new ContentCheckSuggestionOutcome(ContentCheckSuggestionStatus.NothingToFix, null, null, null, [], [], [], null));
         }
 
+        // The summary asks the same question before it offers a suggestion.
+        if (!ContentCheckSuggestibility.HasTheCultureItNeeds(located.Field.VariesByCulture, culture))
+        {
+            return Attempt.SucceedWithStatus(
+                ContentCheckSuggestionOperationStatus.Success,
+                new ContentCheckSuggestionOutcome(ContentCheckSuggestionStatus.NotReCheckable, null, located.Field.Value, null, [], [], [], null, ValueIsJson: ContentCheckRichTextValue.IsRichText(located.Field.EditorAlias)));
+        }
+
         var problems = await FindOpenProblemsAsync(page, located.Field, path, topLevelValue, culture, segment, cancellationToken);
         if (problems.Count == 0)
         {
@@ -75,7 +83,8 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
                     [],
                     [],
                     problems.Select(p => p.Instruction).Distinct().ToList(),
-                    null));
+                    null,
+                    ValueIsJson: ContentCheckRichTextValue.IsRichText(located.Field.EditorAlias)));
         }
 
         if (_writer is null || !await _writer.IsAvailableAsync(cancellationToken))
@@ -175,7 +184,7 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
                 return Attempt.SucceedWithStatus(
                     ContentCheckSuggestionOperationStatus.Success,
                     new ContentCheckSuggestionOutcome(
-                        ContentCheckSuggestionStatus.Declined, null, field.Value, null, [], stillOpen, notReChecked, written.Reason));
+                        ContentCheckSuggestionStatus.Declined, null, field.Value, null, [], stillOpen, notReChecked, written.Reason, ValueIsJson: ContentCheckRichTextValue.IsRichText(field.EditorAlias)));
             }
 
             if (written.Status == ContentCheckSuggestionWriteStatus.Failed)
@@ -187,7 +196,7 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
             }
 
             var value = written.Value!;
-            var newTopLevel = await writer.PlaceAsync(page, topLevelValue, path, field.PropertyAlias, value, culture, segment, cancellationToken);
+            var newTopLevel = await writer.PlaceAsync(page, topLevelValue, path, field.PropertyAlias, field.EditorAlias, value, culture, segment, cancellationToken);
             var review = await ReCheckAsync(
                 page, field, path, newTopLevel, culture, segment, reCheckable, cancellationToken);
 
@@ -204,7 +213,8 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
                         Instructions(review.Fixed),
                         Instructions(review.StillOpen),
                         notReChecked,
-                        null));
+                        null,
+                        ValueIsJson: ContentCheckRichTextValue.IsRichText(field.EditorAlias)));
             }
 
             // One more try: what is still open, what this value broke, and what it must keep to.
@@ -221,7 +231,7 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
         return Attempt.SucceedWithStatus(
             ContentCheckSuggestionOperationStatus.Success,
             new ContentCheckSuggestionOutcome(
-                ContentCheckSuggestionStatus.NoPassingValue, null, field.Value, null, [], stillOpen, notReChecked, null));
+                ContentCheckSuggestionStatus.NoPassingValue, null, field.Value, null, [], stillOpen, notReChecked, null, ValueIsJson: ContentCheckRichTextValue.IsRichText(field.EditorAlias)));
     }
 
     // Re-checks one written value in memory: what it fixes, what is still open, what it newly breaks,
@@ -270,7 +280,7 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
             violations.Add(new ContentCheckSuggestionProblem($"Keep it to {maxLength} characters or fewer", RequirementLevel.Mandatory));
         }
 
-        if (string.Equals(field.EditorAlias, Constants.PropertyEditors.Aliases.RichText, StringComparison.OrdinalIgnoreCase)
+        if (ContentCheckRichTextValue.IsRichText(field.EditorAlias)
             && !ContentCheckRichTextValue.BlockKeysOf(newField.Value).IsSupersetOf(ContentCheckRichTextValue.BlockKeysOf(field.Value)))
         {
             violations.Add(new ContentCheckSuggestionProblem("Keep every block that is in the rich text", RequirementLevel.Mandatory));
@@ -284,7 +294,7 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
     }
 
     private static string? DisplayValueOf(ContentCheckLocatedField field, string value)
-        => string.Equals(field.EditorAlias, Constants.PropertyEditors.Aliases.RichText, StringComparison.OrdinalIgnoreCase)
+        => ContentCheckRichTextValue.IsRichText(field.EditorAlias)
             ? ContentCheckRichTextValue.MarkupOf(value)
             : value;
 

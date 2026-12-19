@@ -13,7 +13,8 @@ namespace Umbraco.Community.ContentChecks.Core.Suggestions;
 /// (and always null for Rich Text).</param>
 /// <param name="FieldName">The field's display name.</param>
 /// <param name="OtherFields">The other text fields of the same page or block that have a value, as name and
-/// stored value pairs.</param>
+/// text pairs. A Rich Text field's text has its tags dropped.</param>
+/// <param name="VariesByCulture">Whether the field's property varies by culture, so a suggestion needs a culture.</param>
 internal sealed record ContentCheckLocatedField(
     string PropertyAlias,
     string? Value,
@@ -23,4 +24,5 @@ internal sealed record ContentCheckLocatedField(
     Guid DataTypeKey,
     int? MaxLength,
     string FieldName = "",
-    IReadOnlyList<KeyValuePair<string, string>>? OtherFields = null);
+    IReadOnlyList<KeyValuePair<string, string>>? OtherFields = null,
+    bool VariesByCulture = false);

@@ -18,6 +18,15 @@ internal sealed class ContentCheckSuggestibility
     public ContentCheckSuggestibility(IContentCheckSuggestionWriter? writer = null) => _writer = writer;
 
     /// <summary>
+    /// Whether a field can be suggested for in the culture asked for. A culture-variant field needs a
+    /// culture to say which of its values is meant. The summary and the service both ask this.
+    /// </summary>
+    /// <param name="variesByCulture">Whether the field's property varies by culture.</param>
+    /// <param name="culture">The culture asked for, or null.</param>
+    /// <returns>True when the field has the culture it needs.</returns>
+    public static bool HasTheCultureItNeeds(bool variesByCulture, string? culture) => !variesByCulture || culture is not null;
+
+    /// <summary>
     /// Works out what a summary's stored results allow. Asks the writer whether it can be used at most once.
     /// </summary>
     /// <param name="results">The stored results with their live checks.</param>
@@ -67,17 +76,21 @@ internal sealed class ContentCheckSuggestionEligibility
     /// </summary>
     /// <param name="editorAlias">The field's property editor alias.</param>
     /// <param name="propertyAlias">The field's property alias.</param>
-    /// <param name="fieldCulture">The field's culture, or null when it is invariant.</param>
+    /// <param name="variesByCulture">Whether the field's property varies by culture.</param>
+    /// <param name="targetCulture">The culture the place was reported for, or null.</param>
     /// <param name="fieldSegment">The field's segment, or null when it has none.</param>
     /// <param name="fieldPath">The blocks leading to the field, outermost first.</param>
     /// <returns>True when the place can get a suggestion.</returns>
     public bool CanSuggest(
         string? editorAlias,
         string propertyAlias,
-        string? fieldCulture,
+        bool variesByCulture,
+        string? targetCulture,
         string? fieldSegment,
         IReadOnlyList<ContentCheckLocationStep> fieldPath)
         => _writerAvailable
             && ContentCheckFieldLocator.IsSupportedEditor(editorAlias)
-            && _open.Any(o => ContentCheckLocations.NamesField(propertyAlias, fieldCulture, fieldSegment, fieldPath, o.Path, o.Target));
+            && ContentCheckSuggestibility.HasTheCultureItNeeds(variesByCulture, targetCulture)
+            && _open.Any(o => ContentCheckLocations.NamesField(
+                propertyAlias, variesByCulture ? targetCulture : null, fieldSegment, fieldPath, o.Path, o.Target));
 }

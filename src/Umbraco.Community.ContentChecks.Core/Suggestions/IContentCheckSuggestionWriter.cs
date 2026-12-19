@@ -31,6 +31,7 @@ internal interface IContentCheckSuggestionWriter
     /// <param name="rootValue">The value of the page's top-level property, or null when it has none.</param>
     /// <param name="path">The blocks leading to the field, outermost first. Empty when the field is on the page.</param>
     /// <param name="fieldAlias">The field's property alias.</param>
+    /// <param name="editorAlias">The alias of the field's property editor, which says how the value is stored.</param>
     /// <param name="value">The value to put there, in the field's stored form.</param>
     /// <param name="culture">The culture being edited, or null when invariant.</param>
     /// <param name="segment">The segment being edited, or null.</param>
@@ -41,6 +42,7 @@ internal interface IContentCheckSuggestionWriter
         string? rootValue,
         IReadOnlyList<ContentCheckLocationStep> path,
         string fieldAlias,
+        string editorAlias,
         string value,
         string? culture,
         string? segment,

@@ -51,4 +51,34 @@ public class ContentCheckLocationsTests
             Assert.That(reconciled.IsSkipped, Is.False);
         });
     }
+
+    private static ContentCheckLocationStep Step(string alias, Guid key) => new() { PropertyAlias = alias, ElementKey = key };
+
+    [Test]
+    public void IsPrefixOf_IsTrueWhenEveryStepMatchesInPropertyAndElement()
+    {
+        var key = Guid.NewGuid();
+
+        Assert.That(ContentCheckLocations.IsPrefixOf([Step("rows", key)], [Step("rows", key), Step("items", Guid.NewGuid())]), Is.True);
+    }
+
+    [Test]
+    public void IsPrefixOf_IsFalseWhenTheElementMatchesUnderAnotherProperty()
+    {
+        var key = Guid.NewGuid();
+
+        Assert.That(ContentCheckLocations.IsPrefixOf([Step("sidebar", key)], [Step("rows", key)]), Is.False);
+    }
+
+    [Test]
+    public void IsPrefixOf_IsFalseWhenThePrefixIsLonger()
+    {
+        var key = Guid.NewGuid();
+
+        Assert.That(ContentCheckLocations.IsPrefixOf([Step("rows", key), Step("items", key)], [Step("rows", key)]), Is.False);
+    }
+
+    [Test]
+    public void IsPrefixOf_IsTrueForTheEmptyPrefix()
+        => Assert.That(ContentCheckLocations.IsPrefixOf([], [Step("rows", Guid.NewGuid())]), Is.True);
 }

@@ -11,22 +11,26 @@ namespace Umbraco.Community.ContentChecks.Core.Suggestions;
 /// </summary>
 internal sealed class ContentCheckOpenProblemFinder
 {
-    private readonly ContentCheckResolutionService _resolutionService;
+    private readonly IContentCheckResolutionService _resolutionService;
+    private readonly IContentCheckOverrideResolutionService _overrideResolutionService;
     private readonly IContentCheckRunner _runner;
     private readonly IContentCheckResultService _resultService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentCheckOpenProblemFinder"/> class.
     /// </summary>
-    /// <param name="resolutionService">Resolves the page's checks, with or without a value override.</param>
+    /// <param name="resolutionService">Resolves the page's checks as saved. A site's own replacement is used here.</param>
+    /// <param name="overrideResolutionService">Resolves the page's checks with a value override, for a value that isn't saved.</param>
     /// <param name="runner">Runs the checks.</param>
     /// <param name="resultService">Reads the stored results.</param>
     public ContentCheckOpenProblemFinder(
-        ContentCheckResolutionService resolutionService,
+        IContentCheckResolutionService resolutionService,
+        IContentCheckOverrideResolutionService overrideResolutionService,
         IContentCheckRunner runner,
         IContentCheckResultService resultService)
     {
         _resolutionService = resolutionService;
+        _overrideResolutionService = overrideResolutionService;
         _runner = runner;
         _resultService = resultService;
     }
@@ -173,14 +177,14 @@ internal sealed class ContentCheckOpenProblemFinder
         Func<ResolvedContentCheck, bool> include,
         CancellationToken cancellationToken)
     {
-        var targets = await _resolutionService.ResolveWithOverrideAsync(page, valueOverride, culture, segment, cancellationToken);
+        var targets = await _overrideResolutionService.ResolveWithOverrideAsync(page, valueOverride, culture, segment, cancellationToken);
 
         var problems = new List<ContentCheckOpenProblem>();
         foreach (var target in targets)
         {
             // Only the page, the blocks above the field and the field's own block can name it; a
             // page-level criterion can reach into a block, a sibling block never can.
-            if (!IsPrefixOf(target.Path, path))
+            if (!ContentCheckLocations.IsPrefixOf(target.Path, path))
             {
                 continue;
             }
@@ -233,7 +237,4 @@ internal sealed class ContentCheckOpenProblemFinder
             .Where(f => NamesField(field, fieldPath, f))
             .Select(f => new ContentCheckOpenProblem(
                 field.PropertyAlias, field.Culture, field.Segment, checkKey, checkTypeAlias, f.Instruction, level, fieldPath, isPageHtml, f.CriterionAlias));
-
-    private static bool IsPrefixOf(IReadOnlyList<ContentCheckLocationStep> prefix, IReadOnlyList<ContentCheckLocationStep> path)
-        => prefix.Count <= path.Count && prefix.Select((step, i) => step.ElementKey == path[i].ElementKey).All(same => same);
 }

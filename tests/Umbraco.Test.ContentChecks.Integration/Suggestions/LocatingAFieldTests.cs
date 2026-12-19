@@ -254,6 +254,121 @@ public class LocatingAFieldTests
     }
 
     [TestFixture]
+    private class GivenARichTextSiblingFieldOnThePage : LocatorScenario
+    {
+        private ContentCheckFieldLookupResult _result = null!;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreatePageAsync("A title");
+            Page.SetValue("bodyText", "{\"markup\":\"<p>Hello <strong>world</strong></p>\",\"blocks\":{}}");
+            Page.SetValue("author", "Use <brand> here");
+            ContentService.Save(Page);
+
+            _result = await Locator.FindFieldAsync(Page, "title", [], "A title", null, null);
+        }
+
+        [Test]
+        public void ItsTextHasNoMarkupOrJson()
+            => Assert.That(_result.Field!.OtherFields!.Select(f => (f.Key, f.Value)), Does.Contain(("Body text", "Hello world")));
+
+        [Test]
+        public void ATextboxSiblingKeepsItsAngleBrackets()
+            => Assert.That(_result.Field!.OtherFields!.Select(f => (f.Key, f.Value)), Does.Contain(("Author", "Use <brand> here")));
+    }
+
+    [TestFixture]
+    private class GivenARichTextSiblingInsideABlock : LocatorScenario
+    {
+        private static readonly Guid _noteKey = Guid.Parse("00000000-0000-0000-0000-0000000000a2");
+        private ContentCheckFieldLookupResult _result = null!;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            var noteType = new ContentTypeBuilder()
+                .WithAlias("note")
+                .WithName("Note")
+                .WithIsElement(true)
+                .AddPropertyType()
+                .WithAlias("heading")
+                .WithName("Heading")
+                .WithDataTypeId(Constants.DataTypes.Textbox)
+                .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
+                .WithValueStorageType(ValueStorageType.Nvarchar)
+                .Done()
+                .AddPropertyType()
+                .WithAlias("body")
+                .WithName("Body")
+                .WithDataTypeId(Constants.DataTypes.RichtextEditor)
+                .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.RichText)
+                .WithValueStorageType(ValueStorageType.Ntext)
+                .Done()
+                .Build();
+            await ContentTypeService.CreateAsync(noteType, Constants.Security.SuperUserKey);
+
+            var listType = new DataType(
+                GetRequiredService<PropertyEditorCollection>()[Constants.PropertyEditors.Aliases.BlockList],
+                GetRequiredService<IConfigurationEditorJsonSerializer>())
+            {
+                ConfigurationData = new Dictionary<string, object>
+                {
+                    ["blocks"] = new BlockListConfiguration.BlockConfiguration[] { new() { ContentElementTypeKey = noteType.Key } },
+                },
+                Name = "Notes",
+                DatabaseType = ValueStorageType.Ntext,
+                ParentId = Constants.System.Root,
+                CreateDate = DateTime.UtcNow,
+            };
+            await GetRequiredService<IDataTypeService>().CreateAsync(listType, Constants.Security.SuperUserKey);
+
+            var pageType = new ContentTypeBuilder()
+                .WithAlias("notePage")
+                .WithName("Note page")
+                .AddPropertyType()
+                .WithAlias("notes")
+                .WithName("Notes")
+                .WithDataTypeId(listType.Id)
+                .Done()
+                .Build();
+            await ContentTypeService.CreateAsync(pageType, Constants.Security.SuperUserKey);
+            var page = new ContentBuilder().WithContentType(pageType).WithName("Notes").Build();
+            ContentService.Save(page);
+
+            var notes = new JsonObject
+            {
+                ["layout"] = new JsonObject
+                {
+                    [Constants.PropertyEditors.Aliases.BlockList] = new JsonArray(new JsonObject { ["contentKey"] = _noteKey }),
+                },
+                ["contentData"] = new JsonArray(new JsonObject
+                {
+                    ["key"] = _noteKey,
+                    ["contentTypeKey"] = noteType.Key,
+                    ["values"] = new JsonArray(
+                        new JsonObject { ["alias"] = "heading", ["value"] = "Hi", ["culture"] = null, ["segment"] = null },
+                        new JsonObject
+                        {
+                            ["alias"] = "body",
+                            ["value"] = new JsonObject { ["markup"] = "<p>Hello <strong>world</strong></p>", ["blocks"] = null },
+                            ["culture"] = null,
+                            ["segment"] = null,
+                        }),
+                }),
+                ["settingsData"] = new JsonArray(),
+                ["expose"] = new JsonArray(new JsonObject { ["contentKey"] = _noteKey, ["culture"] = null, ["segment"] = null }),
+            }.ToJsonString();
+
+            _result = await Locator.FindFieldAsync(page, "heading", [Step("notes", _noteKey)], notes, null, null);
+        }
+
+        [Test]
+        public void ItsTextHasNoMarkupOrJson()
+            => Assert.That(_result.Field!.OtherFields!.Select(f => (f.Key, f.Value)), Is.EqualTo(new[] { ("Body", "Hello world") }));
+    }
+
+    [TestFixture]
     private class GivenAnFaqAnswerTwoBlocksDeep : LocatorScenario
     {
         private static readonly Guid _faqKey = Guid.Parse("00000000-0000-0000-0000-0000000000f1");

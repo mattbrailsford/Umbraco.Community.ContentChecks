@@ -83,6 +83,7 @@ public class FindingAFieldsOpenProblemsTests
             string? rootValue,
             IReadOnlyList<ContentCheckLocationStep> path,
             string fieldAlias,
+            string editorAlias,
             string value,
             string? culture,
             string? segment,
@@ -106,6 +107,7 @@ public class FindingAFieldsOpenProblemsTests
             GetRequiredService<ILanguageService>());
 
         private ContentCheckOpenProblemFinder Finder => new(
+            GetRequiredService<IContentCheckResolutionService>(),
             ResolutionService,
             GetRequiredService<IContentCheckRunner>(),
             GetRequiredService<IContentCheckResultService>());
@@ -233,11 +235,8 @@ public class FindingAFieldsOpenProblemsTests
         }
 
         [Test]
-        public void OnlyProblemsTargetingThatFieldCultureAndSegmentAreReturned()
-        {
-            Assert.That(_problems, Is.Not.Empty);
-            Assert.That(_problems, Has.All.Matches<ContentCheckOpenProblem>(p => p.PropertyAlias == "title" && p.Culture == null && p.Segment == null));
-        }
+        public void OnlyTheProblemOfThatFieldIsReturned()
+            => Assert.That(_problems.Select(p => p.PropertyAlias), Is.EqualTo(new[] { "title" }));
 
         [Test]
         public void TheOtherFieldsProblemIsLeftOut() => Assert.That(_problems, Has.Count.EqualTo(1));

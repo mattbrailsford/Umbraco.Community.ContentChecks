@@ -230,7 +230,8 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
                 CanSuggest = suggest.CanSuggest(
                     described.EditorAlias,
                     target.PropertyAlias,
-                    described.VariesByCulture ? target.Culture : null,
+                    described.VariesByCulture,
+                    target.Culture,
                     described.VariesBySegment ? target.Segment : null,
                     fieldPath),
                 Element = element,
