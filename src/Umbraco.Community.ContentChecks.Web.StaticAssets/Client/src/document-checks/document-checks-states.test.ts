@@ -1103,6 +1103,75 @@ describe("VIEW-5: Suggest a fix and Undo on the Checks tab", () => {
         });
     });
 
+    describe("Scenario: the pending note beside the failure count", () => {
+        const otherPlace: CheckSummaryPlace = { propertyAlias: "title", path: [], canSuggest: true };
+        const pendingOf = (view: CcDocumentChecksWorkspaceViewElement) =>
+            cardOf(view).shadowRoot!.querySelector("[data-mark='applied-pending']");
+        const pendingText = (view: CcDocumentChecksWorkspaceViewElement) => pendingOf(view)?.textContent?.trim();
+
+        it("shows no note before anything is applied", async () => {
+            const { view } = await openSuggestable();
+            expectNone(pendingOf(view));
+        });
+
+        it("says '1 applied, save to keep' after one Apply", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            expect(pendingText(view)).to.equal("1 applied, save to keep");
+        });
+
+        it("counts places, not rows", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            badge.markApplied(otherPlace, "old", "new");
+            await waitUntil(() => pendingText(view) === "2 applied, save to keep");
+        });
+
+        it("leaves the failure count as it was", async () => {
+            const { view, badge } = await openSuggestable();
+            const before = text(cardOf(view), ".headline");
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            const headline = cardOf(view).shadowRoot!.querySelector(".headline")!.cloneNode(true) as Element;
+            headline.querySelector(".pending")!.remove();
+            expect(headline.textContent!.replace(/\s+/g, " ").trim()).to.equal(before);
+        });
+
+        it("goes down to 1 when one place is undone", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            badge.markApplied(otherPlace, "old", "new");
+            await waitUntil(() => pendingText(view) === "2 applied, save to keep");
+            badge.clearApplied(otherPlace);
+            await waitUntil(() => pendingText(view) === "1 applied, save to keep");
+        });
+
+        it("goes away when the last place is undone", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            badge.clearApplied(suggestablePlace);
+            await waitUntil(() => !pendingOf(view));
+        });
+
+        it("goes away when the page is saved", async () => {
+            const { view, badge, document } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            document.touch();
+            await waitUntil(() => !pendingOf(view));
+        });
+
+        it("goes away when the checks run again", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            void badge.startRun();
+            await waitUntil(() => !pendingOf(view));
+        });
+    });
+
     describe("Scenario: Undo is clicked twice while the first is still putting the value back", () => {
         it("puts the value back once", async () => {
             const { view, badge, calls, release } = await openSuggestable();

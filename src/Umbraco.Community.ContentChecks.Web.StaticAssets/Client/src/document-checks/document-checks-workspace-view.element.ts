@@ -268,6 +268,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                     .checkedAtUtc=${summary?.checkedAtUtc}
                     .now=${this._now}
                     .progress=${this._progress}
+                    .appliedCount=${this._applied.size}
                     ?hasUnsavedChanges=${this._hasUnsavedChanges}
                     .canRun=${this._canRun}
                     @check-again=${this.#onRun}

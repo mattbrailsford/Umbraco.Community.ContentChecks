@@ -112,6 +112,10 @@ Each row or place that names one text or rich text field gets a **Suggest a fix*
   in the positive colour, and an Undo button takes the Suggest button's place. The row keeps
   its usual height and spacing. This lasts until the editor saves the page, leaves it, or runs the
   checks again; it is not marked fixed.
+- The failure count above the rows stays as it is, because it describes the saved page. Beside
+  it a pending note reads "N applied, save to keep" (N counts places, not rows), in the
+  positive colour. It follows the Applied state exactly: Undo lowers it, and a save, leaving the
+  page or a new run clears it. The Checks tab badge is left alone.
 - Undo puts the old value back. It works until the editor saves, leaves the page, or runs the
   checks again; then the Undo button goes away.
 - Readers without Update on the page don't see the button.

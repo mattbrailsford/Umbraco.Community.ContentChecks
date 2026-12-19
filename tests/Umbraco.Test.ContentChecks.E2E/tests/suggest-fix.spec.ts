@@ -26,11 +26,20 @@ test("suggests and applies a Meta description and a two-level FAQ answer on Home
 
     const view = page.locator("cc-document-checks-workspace-view");
     const rows = view.locator("cc-checks-row");
+    const headline = view.locator("cc-checks-status-card .headline");
+    const pending = view.locator("cc-checks-status-card [data-mark='applied-pending']");
+    const failureCount = await headline.innerText();
     const metaDescription = await suggestAndApply(page, rows.filter({ hasText: "Add a meta description" }));
+
+    // The fix is pending, not fixed: the failure count describes the saved page, so it stays, with a note beside it.
+    await expect(pending).toHaveText("1 applied, save to keep");
+    await expect(headline).toContainText(failureCount);
 
     // The unanswered FAQ items are grouped into one row; open it to reach the item (a place sits inside the group row).
     await view.getByRole("button", { name: /Add an answer to \d+ FAQ items/ }).click();
     const faqAnswer = await suggestAndApply(page, rows.getByTestId("check-place").filter({ hasText: FAQ_QUESTION }));
+
+    await expect(pending).toHaveText("2 applied, save to keep");
 
     // The applied values show in their editors on the Content tab.
     await page.getByTestId(CONTENT_TAB).click();

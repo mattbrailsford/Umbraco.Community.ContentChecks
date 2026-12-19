@@ -21,6 +21,8 @@ export default {
         checked: "Checked",
         empty: "Empty",
         places: (count: number) => `${count} places`,
+        // One place or many reads the same in English; a function key keeps room for other languages' plurals.
+        appliedPending: (count: number) => (count === 1 ? "1 applied, save to keep" : `${count} applied, save to keep`),
         whatsChecked: "What's checked",
     },
     contentChecksSuggest: {

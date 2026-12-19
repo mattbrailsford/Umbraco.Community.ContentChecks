@@ -50,6 +50,10 @@ export class CcChecksStatusCardElement extends UmbLitElement {
     @property({ type: Boolean })
     hasUnsavedChanges = false;
 
+    /** How many places have a suggestion applied and not saved yet. The counts above still describe the saved page. */
+    @property({ type: Number })
+    appliedCount = 0;
+
     /** The user may start a run. Without it (no Update on the page) there is no Check now / Check again button. */
     @property({ type: Boolean })
     canRun = true;
@@ -182,7 +186,16 @@ export class CcChecksStatusCardElement extends UmbLitElement {
                 <div class="status">
                     ${this.#renderMark(content.mark)}
                     <div class="text">
-                        <div class="headline">${content.headline}</div>
+                        <div class="headline">
+                            ${content.headline}
+                            ${
+                                this.appliedCount > 0
+                                    ? html`<span class="pending" data-mark="applied-pending"
+                                          >${this.localize.term("contentChecksLabels_appliedPending", this.appliedCount)}</span
+                                      >`
+                                    : nothing
+                            }
+                        </div>
                         <div class="meta">${meta}</div>
                     </div>
                     ${
@@ -249,6 +262,13 @@ export class CcChecksStatusCardElement extends UmbLitElement {
             font-weight: 700;
             font-size: var(--uui-type-h5-size);
             line-height: 1.3;
+        }
+        .pending {
+            margin-left: var(--uui-size-space-2);
+            font-weight: 400;
+            font-size: var(--uui-type-small-size);
+            color: var(--uui-color-positive-standalone);
+            white-space: nowrap;
         }
         .meta {
             color: var(--uui-color-text-alt);
