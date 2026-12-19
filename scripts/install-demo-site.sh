@@ -180,6 +180,9 @@ cp "$SCRIPT_DIR/templates/ContentChecksMainWrapSeed.cs" "$DEMO_SITE_DIR/ContentC
 # Step 3.9.2: A second Home page with a meta description (Recommended), so its property checks pass and the AI rubric check can fail it.
 cp "$SCRIPT_DIR/templates/ContentChecksPricingPageSeed.cs" "$DEMO_SITE_DIR/ContentChecksPricingPageSeed.cs"
 
+# Step 3.9.3: A Danish language and a culture-variant FAQ page, to try a nested Apply on a variant field.
+cp "$SCRIPT_DIR/templates/ContentChecksMultilingualSeed.cs" "$DEMO_SITE_DIR/ContentChecksMultilingualSeed.cs"
+
 # Step 4: Reference the local Content Checks projects
 CC_PROJECTS=(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj"

@@ -4,10 +4,9 @@ import { UmbLocalizationController } from "@umbraco-cms/backoffice/localization-
 import { umbConfirmModal } from "@umbraco-cms/backoffice/modal";
 import { escapeHTML } from "@umbraco-cms/backoffice/utils";
 import { tryExecute } from "@umbraco-cms/backoffice/resources";
-import { UmbVariantId } from "@umbraco-cms/backoffice/variant";
 import type { PropertyValueOperationRequestModel } from "@umbraco-ai/core";
 import type { CheckSummaryPlace } from "../document-checks-summary.types.js";
-import { isEmptyValue, sameValue, valueAt } from "./suggest-fix-value.js";
+import { isEmptyValue, sameValue, topVariantOf, valueAt } from "./suggest-fix-value.js";
 
 /** The page Apply and Undo work on. */
 type DocumentContext = typeof UMB_DOCUMENT_WORKSPACE_CONTEXT.TYPE;
@@ -76,7 +75,6 @@ const umbracoAiModule = "@umbraco-ai/core";
 interface WorkspaceMetadata {
     getContentTypeUnique?: () => string | undefined;
     getName?: () => string | undefined;
-    splitView?: { getActiveVariants?: () => Array<{ culture: string | null; segment: string | null }> | undefined };
 }
 
 /** The endpoint's path: property aliases at even places, `{ blockKey }` for each block between them. */
@@ -87,33 +85,38 @@ function operationPath(request: PlaceValueRequest) {
     return path;
 }
 
-async function placeWithUmbracoAi(request: PlaceValueRequest): Promise<unknown> {
-    const { PropertyValueOperationsService } = (await import(
-        /* @vite-ignore */ umbracoAiModule
-    )) as typeof import("@umbraco-ai/core");
+/**
+ * The value endpoint's request body. The variant is the field's own, and the document's variants list names
+ * only that one: Umbraco.AI reads the first variant as the one being edited, so a split view with both
+ * languages open must not make the two disagree.
+ */
+export function placeValueRequestBody(request: PlaceValueRequest) {
     const workspace = request.workspace as unknown as WorkspaceMetadata;
     const culture = request.place.culture ?? null;
     const segment = request.place.segment ?? null;
-    const active = workspace.splitView?.getActiveVariants?.() ?? [];
     const empty = request.value === null || request.value === undefined;
 
-    const body = {
+    return {
         path: operationPath(request),
         operation: empty ? "ClearValue" : "SetValue",
         args: empty ? undefined : { value: request.value },
         rootValue: request.rootValue,
         documentMetadata: {
             contentTypeKey: workspace.getContentTypeUnique?.() ?? "",
-            variants:
-                active.length > 0
-                    ? active.map((v) => ({ culture: v.culture, segment: v.segment }))
-                    : [{ culture, segment }],
+            variants: [{ culture, segment }],
             isVariant: culture !== null,
             isSegmented: segment !== null,
             name: workspace.getName?.(),
         },
         variant: { culture, segment, isInvariant: culture === null && segment === null },
     };
+}
+
+async function placeWithUmbracoAi(request: PlaceValueRequest): Promise<unknown> {
+    const { PropertyValueOperationsService } = (await import(
+        /* @vite-ignore */ umbracoAiModule
+    )) as typeof import("@umbraco-ai/core");
+    const body = placeValueRequestBody(request);
     // The generated request can't model the path's mixed segments, so the body is cast, as the Copilot does.
     const { data, error } = await tryExecute(
         request.host,
@@ -153,14 +156,11 @@ function topAliasOf(place: CheckSummaryPlace) {
     return place.path[0]?.propertyAlias ?? place.propertyAlias;
 }
 
-function variantOf(place: CheckSummaryPlace) {
-    return new UmbVariantId(place.culture ?? null, place.segment ?? null);
-}
-
 /** The top-level value and the field's own value in the open page, read now. */
 function readField(workspace: DocumentContext, place: CheckSummaryPlace) {
-    const rootValue = workspace.getPropertyValue(topAliasOf(place), variantOf(place));
-    return { rootValue, fieldValue: valueAt(rootValue, place.path, place.propertyAlias) };
+    const variantId = topVariantOf(workspace, place);
+    const rootValue = workspace.getPropertyValue(topAliasOf(place), variantId);
+    return { rootValue, variantId, fieldValue: valueAt(rootValue, place.path, place.propertyAlias) };
 }
 
 type WriteResult = { ok: true; previousValue: unknown; appliedValue: unknown } | { ok: false; message: string };
@@ -177,7 +177,7 @@ async function writeField(
         const workspace = await host.getContext(UMB_DOCUMENT_WORKSPACE_CONTEXT);
         if (!workspace) return { ok: false, message: localize.term("contentChecksSuggest_applyFailed") };
 
-        const { rootValue, fieldValue } = readField(workspace, place);
+        const { rootValue, variantId, fieldValue } = readField(workspace, place);
         const newRoot = await tools.placeValue({
             host,
             workspace,
@@ -190,8 +190,8 @@ async function writeField(
         const staged = await tools.applyValueChange(workspace, {
             path: topAliasOf(place),
             value: newRoot,
-            culture: place.culture ?? undefined,
-            segment: place.segment ?? undefined,
+            culture: variantId.culture ?? undefined,
+            segment: variantId.segment ?? undefined,
         });
         if (!staged.success) {
             return { ok: false, message: staged.error || localize.term("contentChecksSuggest_applyFailed") };

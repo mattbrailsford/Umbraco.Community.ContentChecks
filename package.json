@@ -14,8 +14,8 @@
         "build": "npm run build -w @umbraco-community/content-checks",
         "watch": "npm run watch -w @umbraco-community/content-checks",
         "generate-client": "npm run generate-client -w @umbraco-community/content-checks",
-        "lint": "npm run lint -w @umbraco-community/content-checks",
-        "lint:fix": "npm run lint:fix -w @umbraco-community/content-checks",
+        "lint": "npm run lint -w @umbraco-community/content-checks && npm run lint --prefix tests/Umbraco.Test.ContentChecks.E2E",
+        "lint:fix": "npm run lint:fix -w @umbraco-community/content-checks && npm run lint:fix --prefix tests/Umbraco.Test.ContentChecks.E2E",
         "format": "npm run format -w @umbraco-community/content-checks && npm run format --prefix tests/Umbraco.Test.ContentChecks.E2E",
         "format:fix": "npm run format:fix -w @umbraco-community/content-checks && npm run format:fix --prefix tests/Umbraco.Test.ContentChecks.E2E",
         "test": "npm run test -w @umbraco-community/content-checks"

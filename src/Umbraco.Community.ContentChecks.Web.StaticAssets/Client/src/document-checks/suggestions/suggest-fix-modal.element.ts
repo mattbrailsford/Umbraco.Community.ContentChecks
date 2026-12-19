@@ -3,10 +3,9 @@ import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document
 import { UmbModalBaseElement } from "@umbraco-cms/backoffice/modal";
 import { UmbTextStyles } from "@umbraco-cms/backoffice/style";
 import { sanitizeHTML } from "@umbraco-cms/backoffice/utils";
-import { UmbVariantId } from "@umbraco-cms/backoffice/variant";
 import { applySuggestion, umbracoAiApplyTools, type SuggestionApplyTools } from "./apply-suggestion.js";
 import type { CcSuggestFixModalData, CcSuggestFixModalValue } from "./suggest-fix.modal-token.js";
-import { isEmptyValue, isRichText, sameValue, valueAt } from "./suggest-fix-value.js";
+import { isEmptyValue, isRichText, sameValue, topVariantOf, valueAt } from "./suggest-fix-value.js";
 import {
     CcSuggestionRepository,
     type SuggestFixError,
@@ -103,15 +102,15 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
 
         const { place } = data;
         const topAlias = place.path[0]?.propertyAlias ?? place.propertyAlias;
-        const variantId = new UmbVariantId(place.culture ?? null, place.segment ?? null);
+        const variantId = topVariantOf(context, place);
         const rootValue = context.getPropertyValue(topAlias, variantId);
         const saved = context
             .getPersistedData()
             ?.values?.find(
                 (value) =>
                     value.alias === topAlias &&
-                    (value.culture ?? null) === (place.culture ?? null) &&
-                    (value.segment ?? null) === (place.segment ?? null),
+                    (value.culture ?? null) === variantId.culture &&
+                    (value.segment ?? null) === variantId.segment,
             );
         this._current = valueAt(rootValue, place.path, place.propertyAlias);
         // Only this field's value counts: other edits to the page, or the same block list, don't.

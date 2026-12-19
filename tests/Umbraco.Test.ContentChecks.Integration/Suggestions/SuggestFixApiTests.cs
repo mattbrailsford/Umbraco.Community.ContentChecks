@@ -503,7 +503,8 @@ public class SuggestFixApiTests
             await AuthenticateUpdaterAsync();
             for (var i = 0; i < 10; i++)
             {
-                await PostSuggestionAsync();
+                var response = await PostSuggestionAsync();
+                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"Request {i + 1} of 10 was refused.");
             }
         }
 

@@ -508,3 +508,85 @@ describe("Feature: apply and undo a suggestion", () => {
         });
     });
 });
+
+describe("Feature: apply to a language's field inside a shared block list", () => {
+    before(loadTranslations);
+
+    // The Content Rows property doesn't vary by language, so the page holds it on the invariant variant;
+    // the answer inside the block is a Danish one.
+    const danishAnswer: SuggestablePlace = { ...faqAnswer, culture: "da" };
+
+    describe("Scenario: the Danish answer is applied", () => {
+        let page: FakeDocumentWorkspace;
+        let tools: FakeSuggestionApplyTools;
+        let result: ApplySuggestionModule.ApplyResult;
+
+        beforeEach(async () => {
+            const opened = await openPage([["contentRows", contentRows("Nej.")]]);
+            opened.page.storeOn("contentRows", null);
+            page = opened.page;
+            tools = opened.tools;
+            const { applySuggestion } = await loadApply();
+            result = await applySuggestion(
+                opened.host,
+                { place: danishAnswer, value: "Ja, det er open source.", basedOn: "Nej." },
+                tools,
+            );
+        });
+
+        it("the shared block list is sent as the top-level value", () => {
+            expect(tools.rootValues[0]).to.deep.equal(contentRows("Nej."));
+        });
+
+        it("the change is staged on the invariant property, not on Danish", () => {
+            expect(tools.changes[0].culture).to.equal(undefined);
+        });
+
+        it("the Danish answer in the open page holds the suggested value", () => {
+            expect(valueAt(page.getPropertyValue("contentRows"), danishAnswer.path, "answer")).to.equal(
+                "Ja, det er open source.",
+            );
+        });
+
+        it("Apply reports it applied", () => {
+            expect(result.applied).to.equal(true);
+        });
+    });
+});
+
+describe("Feature: the value request names the field's own language", () => {
+    describe("Scenario: a split view has both languages open and the field is Danish", () => {
+        let body: ReturnType<typeof ApplySuggestionModule.placeValueRequestBody>;
+
+        beforeEach(async () => {
+            const { placeValueRequestBody } = await loadApply();
+            const workspace = {
+                getContentTypeUnique: () => "type-1",
+                getName: () => "Page",
+                splitView: {
+                    getActiveVariants: () => [
+                        { culture: "en-US", segment: null },
+                        { culture: "da", segment: null },
+                    ],
+                },
+            };
+            body = placeValueRequestBody({
+                host: document.createElement("div") as never,
+                workspace: workspace as never,
+                place: { ...faqAnswer, culture: "da" },
+                rootValue: {},
+                path: [{ propertyAlias: "contentRows", elementKey: "faq-block" }],
+                propertyAlias: "answer",
+                value: "Ja.",
+            });
+        });
+
+        it("the request's variant is Danish", () => {
+            expect(body.variant.culture).to.equal("da");
+        });
+
+        it("the document's variants list holds Danish only", () => {
+            expect(body.documentMetadata.variants).to.deep.equal([{ culture: "da", segment: null }]);
+        });
+    });
+});

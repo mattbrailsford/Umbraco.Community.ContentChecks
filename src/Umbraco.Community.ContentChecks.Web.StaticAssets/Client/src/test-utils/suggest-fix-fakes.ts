@@ -143,6 +143,10 @@ export class FakeSuggestionApplyTools {
     /** When set, placing waits for it: a spec holds Apply (or Undo) in flight. */
     hold?: Promise<void>;
     placeCalls = 0;
+    /** Every change staged in the page, in order. */
+    changes: Array<{ path: string; value: unknown; culture?: string; segment?: string }> = [];
+    /** Every top-level value placeValue was given. */
+    rootValues: unknown[] = [];
 
     async placeValue(request: {
         rootValue: unknown;
@@ -151,6 +155,7 @@ export class FakeSuggestionApplyTools {
         value: unknown;
     }): Promise<unknown> {
         this.placeCalls++;
+        this.rootValues.push(request.rootValue);
         await this.hold;
         if (request.path.length === 0) return request.value;
         const root = structuredClone(request.rootValue);
@@ -164,6 +169,7 @@ export class FakeSuggestionApplyTools {
         workspaceContext: unknown,
         change: { path: string; value: unknown; culture?: string; segment?: string },
     ): Promise<{ success: boolean; error?: string }> {
+        this.changes.push(change);
         if (this.refuseWith) return { success: false, error: this.refuseWith };
         await (workspaceContext as FakeDocumentWorkspace).setPropertyValue(change.path, change.value);
         return { success: true };
@@ -172,12 +178,13 @@ export class FakeSuggestionApplyTools {
 
 /**
  * The open page, as the document workspace context: each property's value in the editor and the
- * value last saved. Invariant only; the variant id is ignored.
+ * value last saved. The variant id is ignored unless a property is given a language with `storeOn`.
  */
 export class FakeDocumentWorkspace extends UmbContextBase {
     #open = new Map<string, unknown>();
     #saved = new Map<string, unknown>();
     #unique: string;
+    #storedFor = new Map<string, string | null>();
 
     constructor(host: UmbControllerHost, unique = "doc-1") {
         super(host, UMB_DOCUMENT_WORKSPACE_CONTEXT);
@@ -196,7 +203,16 @@ export class FakeDocumentWorkspace extends UmbContextBase {
         this.#saved.set(alias, structuredClone(saved));
     }
 
-    getPropertyValue<ReturnType = unknown>(alias: string): ReturnType | undefined {
+    /** Stores a property on one language only (null: the invariant variant), as the CMS does; others read undefined. */
+    storeOn(alias: string, culture: string | null) {
+        this.#storedFor.set(alias, culture);
+    }
+
+    getPropertyValue<ReturnType = unknown>(
+        alias: string,
+        variantId?: { culture: string | null },
+    ): ReturnType | undefined {
+        if (this.#storedFor.has(alias) && this.#storedFor.get(alias) !== (variantId?.culture ?? null)) return undefined;
         return this.#open.get(alias) as ReturnType | undefined;
     }
 

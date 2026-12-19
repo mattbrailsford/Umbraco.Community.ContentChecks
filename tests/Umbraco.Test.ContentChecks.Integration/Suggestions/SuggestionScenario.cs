@@ -312,6 +312,128 @@ public abstract class SuggestionScenario : UmbracoIntegrationTest
         Page = content;
     }
 
+    /// <summary>The variant FAQ block's key in <see cref="VariantBlocksValue"/>.</summary>
+    protected Guid VariantBlockKey { get; } = Guid.Parse("00000000-0000-0000-0000-0000000000a1");
+
+    /// <summary>
+    /// A saved culture-variant page (en-US and da-DK) whose invariant <c>faqBlocks</c> Block List holds one
+    /// block of a culture-variant element type (variant <c>heading</c> and <c>answer</c>), with a required-answer
+    /// check on that element type's policy. Both languages have an empty answer. Sets <see cref="Page"/>.
+    /// </summary>
+    protected async Task CreateVariantBlockPageAsync()
+    {
+        var created = await GetRequiredService<ILanguageService>()
+            .CreateAsync(new LanguageBuilder().WithCultureInfo("da-DK").Build(), Constants.Security.SuperUserKey);
+        Assert.That(created.Success, Is.True, "Setup failed: the language wasn't created.");
+
+        var dataTypeService = GetRequiredService<IDataTypeService>();
+        var elementType = new ContentTypeBuilder()
+            .WithAlias("faqVariant")
+            .WithName("FAQ variant")
+            .WithIsElement(true)
+            .AddPropertyType()
+            .WithAlias("heading")
+            .WithName("Heading")
+            .WithDataTypeId(Constants.DataTypes.Textbox)
+            .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
+            .WithValueStorageType(ValueStorageType.Nvarchar)
+            .Done()
+            .AddPropertyType()
+            .WithAlias("answer")
+            .WithName("Answer")
+            .WithDataTypeId(Constants.DataTypes.Textbox)
+            .WithPropertyEditorAlias(Constants.PropertyEditors.Aliases.TextBox)
+            .WithValueStorageType(ValueStorageType.Nvarchar)
+            .Done()
+            .Build();
+        elementType.Variations = ContentVariation.Culture;
+        foreach (var propertyType in elementType.PropertyTypes)
+        {
+            propertyType.Variations = ContentVariation.Culture;
+        }
+
+        Assert.That((await ContentTypeService.CreateAsync(elementType, Constants.Security.SuperUserKey)).Success, Is.True, "Setup failed: the element type wasn't created.");
+        VariantBlockTypeKey = elementType.Key;
+
+        var blockList = new DataType(GetRequiredService<PropertyEditorCollection>()[Constants.PropertyEditors.Aliases.BlockList], GetRequiredService<IConfigurationEditorJsonSerializer>())
+        {
+            ConfigurationData = new Dictionary<string, object>
+            {
+                ["blocks"] = new BlockListConfiguration.BlockConfiguration[] { new() { ContentElementTypeKey = elementType.Key } },
+            },
+            Name = "Variant FAQ blocks",
+            DatabaseType = ValueStorageType.Ntext,
+            ParentId = Constants.System.Root,
+            CreateDate = DateTime.UtcNow,
+        };
+        await dataTypeService.CreateAsync(blockList, Constants.Security.SuperUserKey);
+
+        var pageType = new ContentTypeBuilder()
+            .WithAlias("variantFaqPage")
+            .WithName("Variant FAQ page")
+            .AddPropertyType()
+            .WithAlias("faqBlocks")
+            .WithName("FAQ blocks")
+            .WithDataTypeId(blockList.Id)
+            .Done()
+            .Build();
+        pageType.Variations = ContentVariation.Culture;
+        Assert.That((await ContentTypeService.CreateAsync(pageType, Constants.Security.SuperUserKey)).Success, Is.True, "Setup failed: the page type wasn't created.");
+
+        await PolicyService.SavePolicyAsync(new ContentCheckPolicy
+        {
+            Alias = "variant-faq-policy",
+            Name = "Variant FAQ policy",
+            ContentTypeKey = elementType.Key,
+            Checks = [RequiredProperty("answer")],
+        });
+
+        var content = new ContentBuilder().WithContentType(pageType).WithName("FAQ").Build();
+        content.SetCultureName("FAQ", "en-US");
+        content.SetCultureName("FAQ da", "da-DK");
+        content.SetValue("faqBlocks", VariantBlocksValue);
+        ContentService.Save(content);
+        Page = content;
+    }
+
+    /// <summary>The variant FAQ element type's key.</summary>
+    protected Guid VariantBlockTypeKey { get; private set; }
+
+    /// <summary>
+    /// The <c>faqBlocks</c> value: one block whose heading and answer are stored once per language, with an
+    /// expose entry per language. The answers are empty.
+    /// </summary>
+    protected string VariantBlocksValue
+    {
+        get
+        {
+            static JsonObject Value(string alias, string culture, string text)
+                => new() { ["alias"] = alias, ["value"] = text, ["culture"] = culture, ["segment"] = null };
+
+            return new JsonObject
+            {
+                ["layout"] = new JsonObject
+                {
+                    [Constants.PropertyEditors.Aliases.BlockList] = new JsonArray(new JsonObject { ["contentKey"] = VariantBlockKey }),
+                },
+                ["contentData"] = new JsonArray(new JsonObject
+                {
+                    ["key"] = VariantBlockKey,
+                    ["contentTypeKey"] = VariantBlockTypeKey,
+                    ["values"] = new JsonArray(
+                        Value("heading", "en-US", "Is Umbraco open source?"),
+                        Value("answer", "en-US", string.Empty),
+                        Value("heading", "da-DK", "Er Umbraco open source?"),
+                        Value("answer", "da-DK", string.Empty)),
+                }),
+                ["settingsData"] = new JsonArray(),
+                ["expose"] = new JsonArray(
+                    new JsonObject { ["contentKey"] = VariantBlockKey, ["culture"] = "en-US", ["segment"] = null },
+                    new JsonObject { ["contentKey"] = VariantBlockKey, ["culture"] = "da-DK", ["segment"] = null }),
+            }.ToJsonString();
+        }
+    }
+
     /// <summary>The key of the FAQ item block in every value <see cref="ContentRowsWithAnAnswer"/> builds.</summary>
     protected Guid FaqItemKey { get; } = Guid.NewGuid();
 

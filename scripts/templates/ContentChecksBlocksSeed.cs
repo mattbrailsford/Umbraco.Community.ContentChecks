@@ -43,6 +43,8 @@ public class ContentChecksBlocksSeedHandler(
     : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
     private const string DoneKey = "ContentChecks.Demo.BlocksSeeded";
+    private const string OldUnansweredQuestion = "Where can I get help?";
+    private const string NewUnansweredQuestion = "Is Umbraco open source?";
     private const string HomeAlias = "home";
     private const string BlocksPropertyAlias = "contentRows";
     private const string BlockListEditorAlias = "Umbraco.BlockList";
@@ -65,6 +67,8 @@ public class ContentChecksBlocksSeedHandler(
         {
             if (keyValueService.GetValue(DoneKey) is not null)
             {
+                // Older demo databases were seeded with another unanswered question; fix it in place.
+                PatchOlderUnansweredQuestion();
                 return;
             }
 
@@ -110,6 +114,78 @@ public class ContentChecksBlocksSeedHandler(
             // Demo convenience only: never stop the site from starting.
             logger.LogWarning(ex, "Could not seed the demo Home page blocks.");
         }
+    }
+
+    // Older seeds left "Where can I get help?" unanswered, which the AI can't answer from general
+    // knowledge. Rewrites that one empty item to the current question. Does nothing when the item
+    // isn't there (already patched, answered or deleted by hand). Never throws.
+    private void PatchOlderUnansweredQuestion()
+    {
+        try
+        {
+            var home = contentService.GetRootContent().FirstOrDefault(c => c.ContentType.Alias == HomeAlias);
+            if (home is null || home.GetValue<string>(BlocksPropertyAlias) is not { Length: > 0 } json
+                || JsonNode.Parse(json) is not JsonObject rows)
+            {
+                return;
+            }
+
+            var patched = false;
+            foreach (var faqBlock in (rows["contentData"] as JsonArray ?? []).OfType<JsonObject>())
+            {
+                var itemsValue = (faqBlock["values"] as JsonArray ?? []).OfType<JsonObject>()
+                    .FirstOrDefault(v => v["alias"]?.GetValue<string>() == "items");
+                var items = itemsValue?["value"];
+                var storedAsText = items is JsonValue text && text.TryGetValue<string>(out _);
+                var inner = storedAsText ? JsonNode.Parse(items!.GetValue<string>()) : items;
+                if (inner is null || !PatchItems(inner))
+                {
+                    continue;
+                }
+
+                // Keep the shape it was stored in (JSON text or object).
+                itemsValue!["value"] = storedAsText ? inner.ToJsonString() : inner;
+                patched = true;
+            }
+
+            if (!patched)
+            {
+                return;
+            }
+
+            var wasPublished = home.Published;
+            home.SetValue(BlocksPropertyAlias, rows.ToJsonString());
+            contentService.Save(home);
+            if (wasPublished)
+            {
+                contentService.Publish(home, ["*"]);
+            }
+
+            logger.LogInformation("Updated the unanswered demo FAQ question to '{Question}'.", NewUnansweredQuestion);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not update the older demo FAQ question.");
+        }
+    }
+
+    private static bool PatchItems(JsonNode innerBlockList)
+    {
+        var changed = false;
+        foreach (var item in (innerBlockList["contentData"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var values = (item["values"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+            var question = values.FirstOrDefault(v => v["alias"]?.GetValue<string>() == "question");
+            var answer = values.FirstOrDefault(v => v["alias"]?.GetValue<string>() == "answer");
+            if (question?["value"] is JsonValue q && q.TryGetValue<string>(out var text) && text == OldUnansweredQuestion
+                && (answer is null || string.IsNullOrWhiteSpace(answer["value"]?.ToString())))
+            {
+                question["value"] = NewUnansweredQuestion;
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     private async Task<IContentType> EnsureElementTypeAsync(

@@ -1,3 +1,5 @@
+import { UmbVariantId } from "@umbraco-cms/backoffice/variant";
+import type { CheckSummaryPlace } from "../document-checks-summary.types.js";
 import type { SuggestFixPathStep } from "./suggestion.repository.js";
 
 /** A block's property entry, as the document holds it. */
@@ -61,4 +63,20 @@ function normalize(value: unknown): unknown {
 /** Two values are the same when their JSON is the same, whatever order the keys are in. */
 export function sameValue(a: unknown, b: unknown): boolean {
     return JSON.stringify(normalize(a ?? null)) === JSON.stringify(normalize(b ?? null));
+}
+
+/**
+ * The variant the page holds the place's top-level property on. A field inside a block can be a Danish one
+ * while the Block List that holds it is shared by every language, which the page stores on the invariant
+ * variant; asking for it by the field's language reads nothing. Only a field inside a block can tell: its
+ * block list must have a value, so a missing one means the property doesn't vary the way the field does.
+ */
+export function topVariantOf(
+    workspace: { getPropertyValue(alias: string, variantId?: UmbVariantId): unknown },
+    place: CheckSummaryPlace,
+): UmbVariantId {
+    const wanted = new UmbVariantId(place.culture ?? null, place.segment ?? null);
+    const topAlias = place.path[0]?.propertyAlias;
+    if (!topAlias || workspace.getPropertyValue(topAlias, wanted) !== undefined) return wanted;
+    return UmbVariantId.CreateInvariant();
 }

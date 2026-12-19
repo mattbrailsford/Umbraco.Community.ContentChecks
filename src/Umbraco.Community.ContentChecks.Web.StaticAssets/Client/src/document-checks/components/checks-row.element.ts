@@ -240,7 +240,7 @@ export class CcChecksRowElement extends UmbLitElement {
                         ? html`<div class="places">
                               ${item.places.map(
                                   (place) =>
-                                      html`<div class="place">
+                                      html`<div class="place" data-mark="check-place">
                                           <div>
                                               <div>${this.#renderPlaceName(item, place)}</div>
                                               ${this.#renderQuote(place)}
