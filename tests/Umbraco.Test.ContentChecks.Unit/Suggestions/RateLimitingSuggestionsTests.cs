@@ -67,6 +67,17 @@ public class RateLimitingSuggestionsTests
     }
 
     [Test]
+    public void ARetryTimeIsNeverLongerThanTheWindowWhenTheClockJumpsBack()
+    {
+        Burst("a", 10);
+        _clock.Advance(TimeSpan.FromMinutes(-10));
+
+        _limiter.TryAcquire("a", out var retryAfter);
+
+        Assert.That(retryAfter, Is.EqualTo(60));
+    }
+
+    [Test]
     public void AnAllowedRequestHasNoRetryTime()
     {
         _limiter.TryAcquire("a", out var retryAfter);
@@ -140,14 +151,5 @@ public class RateLimitingSuggestionsTests
         {
             _limiter.TryAcquire(user, out _);
         }
-    }
-
-    private sealed class ManualTimeProvider : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan by) => _now += by;
     }
 }

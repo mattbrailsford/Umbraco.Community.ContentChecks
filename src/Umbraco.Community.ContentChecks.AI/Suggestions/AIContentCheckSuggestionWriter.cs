@@ -26,6 +26,9 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
     /// </summary>
     public const string ChatAlias = "content-check-suggest-fix";
 
+    // The first call, plus one retry when the reply can't be read.
+    private const int MaxChatCalls = 2;
+
     private readonly IAIChatService _chatService;
     private readonly SuggestionProfileResolver _profileResolver;
     private readonly SuggestionPromptBuilder _promptBuilder;
@@ -74,38 +77,51 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
         }
 
         var prompt = _promptBuilder.Build(request);
-        ChatResponse response;
-        try
+
+        // A reply that isn't the agreed shape is retried once: a model sometimes answers in plain
+        // text and then gets it right. The retry is here, not in the caller, so it costs the
+        // editor one slot of the rate limit, not two.
+        SuggestionReply? reply = null;
+        for (var attempt = 0; attempt < MaxChatCalls && reply is null; attempt++)
         {
-            // The profile's own system prompt is added ahead of ours by Umbraco.AI's profile middleware.
-            response = await _chatService.GetChatResponseAsync(
-                chat =>
-                {
-                    chat.WithAlias(ChatAlias).WithOutputSchema(AIOutputSchema.FromType<SuggestionReply>());
-                    if (profile.Result is not null)
+            ChatResponse response;
+            try
+            {
+                // The profile's own system prompt is added ahead of ours by Umbraco.AI's profile middleware.
+                response = await _chatService.GetChatResponseAsync(
+                    chat =>
                     {
-                        chat.WithProfile(profile.Result);
-                    }
-                },
-                [new ChatMessage(ChatRole.System, prompt.SystemMessage), new ChatMessage(ChatRole.User, prompt.UserMessage)],
-                cancellationToken);
-        }
-        catch (AIProviderException ex)
-        {
-            return ContentCheckSuggestionWriteResult.Failed(CategoryOf(ex.Category), ex.ToString());
-        }
-        catch (AIGuardrailBlockedException ex)
-        {
-            return ContentCheckSuggestionWriteResult.Failed(ContentCheckSuggestionFailureCategory.Blocked, ex.ToString());
+                        chat.WithAlias(ChatAlias).WithOutputSchema(AIOutputSchema.FromType<SuggestionReply>());
+                        if (profile.Result is not null)
+                        {
+                            chat.WithProfile(profile.Result);
+                        }
+                    },
+                    [new ChatMessage(ChatRole.System, prompt.SystemMessage), new ChatMessage(ChatRole.User, prompt.UserMessage)],
+                    cancellationToken);
+            }
+            catch (AIProviderException ex)
+            {
+                return ContentCheckSuggestionWriteResult.Failed(CategoryOf(ex.Category), ex.ToString());
+            }
+            catch (AIGuardrailBlockedException ex)
+            {
+                return ContentCheckSuggestionWriteResult.Failed(ContentCheckSuggestionFailureCategory.Blocked, ex.ToString());
+            }
+
+            if (response.FinishReason == ChatFinishReason.ContentFilter)
+            {
+                return ContentCheckSuggestionWriteResult.Failed(
+                    ContentCheckSuggestionFailureCategory.Unknown, "The reply was stopped by the provider's content filter.");
+            }
+
+            if (response.TryGetResult<SuggestionReply>(out var parsed) && parsed is not null)
+            {
+                reply = parsed;
+            }
         }
 
-        if (response.FinishReason == ChatFinishReason.ContentFilter)
-        {
-            return ContentCheckSuggestionWriteResult.Failed(
-                ContentCheckSuggestionFailureCategory.Unknown, "The reply was stopped by the provider's content filter.");
-        }
-
-        if (!response.TryGetResult<SuggestionReply>(out var reply) || reply is null)
+        if (reply is null)
         {
             return ContentCheckSuggestionWriteResult.Failed(
                 ContentCheckSuggestionFailureCategory.Unknown, "The reply could not be read as a suggestion.");
@@ -205,6 +221,8 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
         }
         catch (System.Text.Json.JsonException)
         {
+            // Not JSON (a plain text value, or a stored value that is not yet JSON): the caller
+            // treats null as "nothing to build on", so no exception is needed.
             return null;
         }
     }

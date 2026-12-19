@@ -70,6 +70,18 @@ internal sealed class SuggestionWriters
     public SuggestionWriters Replying(string text, ChatFinishReason? finishReason = null)
         => Setup(() => Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, text)) { FinishReason = finishReason }));
 
+    /// <summary>Makes the chat calls answer with these reply texts in turn, the last one for any call after.</summary>
+    public SuggestionWriters ReplyingInTurn(params string[] texts)
+    {
+        var remaining = new Queue<string>(texts);
+        var last = texts[^1];
+        return Setup(() => Task.FromResult(
+            new ChatResponse(new ChatMessage(ChatRole.Assistant, remaining.Count > 0 ? remaining.Dequeue() : last))));
+    }
+
+    /// <summary>Gets how many times the chat service was called.</summary>
+    public int ChatCalls { get; private set; }
+
     /// <summary>Makes the chat call throw.</summary>
     public SuggestionWriters Throwing(Exception exception)
         => Setup(() => throw exception);
@@ -86,6 +98,7 @@ internal sealed class SuggestionWriters
                 It.IsAny<Action<AIChatBuilder>>(), It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<CancellationToken>()))
             .Returns((Action<AIChatBuilder> configure, IEnumerable<ChatMessage> _, CancellationToken _) =>
             {
+                ChatCalls++;
                 Builder = new AIChatBuilder();
                 configure(Builder);
                 return respond();

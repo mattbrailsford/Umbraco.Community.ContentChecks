@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using Umbraco.AI.Core.Chat;
 using Umbraco.AI.Core.Guardrails;
 using Umbraco.AI.Core.Guardrails.Evaluators;
 using Umbraco.AI.Core.Models;
@@ -20,14 +21,13 @@ using Umbraco.Community.ContentChecks.Core.Suggestions;
 namespace Umbraco.Community.ContentChecks.Tests.Unit.Suggestions;
 
 /// <summary>
-/// <c>AIContentCheckSuggestionWriter</c> and <c>SuggestionPromptBuilder</c>, built with their real
-/// collaborators (AC8 uses Umbraco.AI's real property value dispatcher) and Moq for
-/// <c>IAIChatService</c> and <c>IAIProfileService</c>. T8 specs (AC1, AC2, AC9, AC10) run against <c>SuggestionProfileResolver</c>, which the writer uses for
-/// <c>IsAvailableAsync</c> and the chat call's profile; the prompt specs (AC6 and the prompt rules) run against <c>SuggestionPromptBuilder</c>; the rest are pending.
+/// <c>AIContentCheckSuggestionWriter</c>, <c>SuggestionProfileResolver</c> and <c>SuggestionPromptBuilder</c>,
+/// built with their real collaborators (the placement specs use Umbraco.AI's real property value
+/// dispatcher) and Moq for <c>IAIChatService</c> and <c>IAIProfileService</c>.
 /// </summary>
 /// <remarks>
 /// The writer is the entry point here: the integration test project doesn't reference the AI
-/// project, and T12 checks the DI wiring on the demo site. Specs that still await their task keep their act and assert as a comment and fail as pending.
+/// project, and the demo site checks the DI wiring.
 /// </remarks>
 public class WritingAValueWithAITests
 {
@@ -136,8 +136,12 @@ public class WritingAValueWithAITests
             => Assert.That(_writers.AliasOfCall, Is.EqualTo("content-check-suggest-fix"));
 
         [Test]
-        public void TheCallAsksForAStructuredReply()
-            => Assert.That(_writers.OutputSchemaOfCall, Is.Not.Null);
+        public void TheCallAsksForAJsonReplyShapedLikeTheSuggestionReply()
+        {
+            var format = ((AIOutputSchema)_writers.OutputSchemaOfCall!).ResponseFormat as ChatResponseFormatJson;
+            var schema = format?.Schema?.GetRawText();
+            Assert.That(schema, Does.Contain("\"value\"").And.Contain("\"declined\"").And.Contain("\"reason\""));
+        }
     }
 
     // AC1 (writer level)
@@ -596,6 +600,162 @@ public class WritingAValueWithAITests
             var writers = SuggestionWriters.WithDefaultProfile().Throwing(new OperationCanceledException());
             Assert.ThrowsAsync<OperationCanceledException>(
                 () => writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None));
+        }
+    }
+
+    // Cancelled provider errors are retryable for the editor
+    [TestFixture]
+    public class GivenTheProviderReportsCancelled
+    {
+        [Test]
+        public async Task TheFailureIsTransient()
+        {
+            var result = await Failing(new AIProviderException(new AIProviderErrorInfo(AIProviderErrorCategory.Cancelled, "msg", null, "raw")));
+            Assert.That(result.FailureCategory, Is.EqualTo(ContentCheckSuggestionFailureCategory.Transient));
+        }
+    }
+
+    // No chat profile at write time
+    [TestFixture]
+    public class GivenNoChatProfileWhenWriting
+    {
+        [Test]
+        public async Task TheFailureIsUnknownAndTheChatServiceIsNotCalled()
+        {
+            var writers = SuggestionWriters.WithoutAnyProfile().Replying("{\"value\":\"New\",\"declined\":false}");
+            var result = await writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+            Assert.That(
+                (result.Status, result.FailureCategory, writers.ChatCalls),
+                Is.EqualTo((ContentCheckSuggestionWriteStatus.Failed, ContentCheckSuggestionFailureCategory.Unknown, 0)));
+        }
+    }
+
+    // A reply that neither holds a value nor declines
+    [TestFixture]
+    public class GivenAnEmptyReply
+    {
+        [Test]
+        public async Task TheFailureIsUnknown()
+        {
+            var writers = SuggestionWriters.WithDefaultProfile().Replying("{\"value\":\"  \",\"declined\":false}");
+            var result = await writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+            Assert.That((result.Status, result.FailureCategory), Is.EqualTo((ContentCheckSuggestionWriteStatus.Failed, ContentCheckSuggestionFailureCategory.Unknown)));
+        }
+    }
+
+    // Rich Text whose stored value is not JSON, or is not there
+    [TestFixture]
+    public class GivenARichTextFieldWhoseValueIsNotJson
+    {
+        [Test]
+        public async Task TheReplyIsStillWrappedIntoAValue()
+        {
+            var request = SuggestionPrompts.Request(editorAlias: "Umbraco.RichText", value: "<p>Plain old html</p>");
+            var result = await SuggestionWriters.WithDefaultProfile().Replying("{\"value\":\"<p>New</p>\",\"declined\":false}").Writer
+                .WriteAsync(request, CancellationToken.None);
+            Assert.That(
+                System.Text.Json.Nodes.JsonNode.Parse(result.Value!)!["markup"]!.GetValue<string>(),
+                Does.StartWith("<p>New</p>"));
+        }
+    }
+
+    [TestFixture]
+    public class GivenARichTextFieldWithNoValue
+    {
+        [Test]
+        public async Task TheReplyIsStillWrappedIntoAValue()
+        {
+            var request = SuggestionPrompts.Request(editorAlias: "Umbraco.RichText", value: null!);
+            var result = await SuggestionWriters.WithDefaultProfile().Replying("{\"value\":\"<p>New</p>\",\"declined\":false}").Writer
+                .WriteAsync(request, CancellationToken.None);
+            Assert.That(
+                System.Text.Json.Nodes.JsonNode.Parse(result.Value!)!["markup"]!.GetValue<string>(),
+                Does.StartWith("<p>New</p>"));
+        }
+    }
+
+    // An unreadable reply is retried once, inside the one write
+    [TestFixture]
+    public class GivenTheFirstReplyIsUnreadableAndTheSecondIsGood
+    {
+        private SuggestionWriters _writers = null!;
+        private ContentCheckSuggestionWriteResult _result = null!;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            _writers = SuggestionWriters.WithDefaultProfile().ReplyingInTurn("Sure! Here you go.", "{\"value\":\"New\",\"declined\":false}");
+            _result = await _writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+        }
+
+        [Test]
+        public void TheResultIsTheGoodValue()
+            => Assert.That((_result.Status, _result.Value), Is.EqualTo((ContentCheckSuggestionWriteStatus.Written, "New")));
+
+        [Test]
+        public void TheChatServiceWasCalledTwice()
+            => Assert.That(_writers.ChatCalls, Is.EqualTo(2));
+    }
+
+    [TestFixture]
+    public class GivenTwoUnreadableReplies
+    {
+        private SuggestionWriters _writers = null!;
+        private ContentCheckSuggestionWriteResult _result = null!;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            _writers = SuggestionWriters.WithDefaultProfile().ReplyingInTurn("Sure! Here you go.", "Here is another go.");
+            _result = await _writers.Writer.WriteAsync(SuggestionPrompts.Request(), CancellationToken.None);
+        }
+
+        [Test]
+        public void TheFailureIsUnknown()
+            => Assert.That((_result.Status, _result.FailureCategory), Is.EqualTo((ContentCheckSuggestionWriteStatus.Failed, ContentCheckSuggestionFailureCategory.Unknown)));
+
+        [Test]
+        public void TheChatServiceWasCalledOnlyTwice()
+            => Assert.That(_writers.ChatCalls, Is.EqualTo(2));
+    }
+
+    // The profile answer is kept for a minute
+    [TestFixture]
+    public class GivenAMissingProfileAskedForTwiceInAMinute
+    {
+        private Mock<IAIProfileService> _profiles = null!;
+        private Mock<ILogger<SuggestionProfileResolver>> _logger = null!;
+        private ManualTimeProvider _clock = null!;
+        private SuggestionProfileResolver _resolver = null!;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            _profiles = SuggestionProfiles.With();
+            _logger = new Mock<ILogger<SuggestionProfileResolver>>();
+            _clock = new ManualTimeProvider();
+            _resolver = SuggestionProfiles.Resolver(_profiles, "missing", _logger, _clock);
+            await _resolver.ResolveProfileAliasAsync(CancellationToken.None);
+            _clock.Advance(TimeSpan.FromSeconds(30));
+            await _resolver.ResolveProfileAliasAsync(CancellationToken.None);
+        }
+
+        [Test]
+        public void TheProfileIsLookedUpOnce()
+            => _profiles.Verify(p => p.GetProfileByAliasAsync("missing", It.IsAny<CancellationToken>()), Times.Once);
+
+        [Test]
+        public void TheWarningIsLoggedOnce()
+            => SuggestionProfiles.VerifyWarning(_logger, "missing");
+
+        [Test]
+        public async Task AfterAMinuteTheProfileIsLookedUpAgainButNotWarnedAboutAgain()
+        {
+            _clock.Advance(TimeSpan.FromSeconds(31));
+            await _resolver.ResolveProfileAliasAsync(CancellationToken.None);
+
+            _profiles.Verify(p => p.GetProfileByAliasAsync("missing", It.IsAny<CancellationToken>()), Times.Exactly(2));
+            SuggestionProfiles.VerifyWarning(_logger, "missing");
         }
     }
 

@@ -45,8 +45,10 @@ internal sealed class ContentCheckSuggestionRateLimiter
 
             if (slots.Count >= MaxRequests)
             {
+                // Rounded up, so a wait of half a second says 1. Never more than the window, which a
+                // clock that jumped back would otherwise exceed.
                 var wait = slots.Peek() + Window - now;
-                retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
+                retryAfterSeconds = (int)Math.Ceiling((wait < Window ? wait : Window).TotalSeconds);
                 return false;
             }
 

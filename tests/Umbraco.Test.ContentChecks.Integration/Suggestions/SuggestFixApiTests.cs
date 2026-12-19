@@ -91,7 +91,8 @@ public class SuggestFixApiTests
             Guid contentKey,
             string propertyAlias = "title",
             object[]? path = null,
-            object? rootValue = null)
+            object? rootValue = null,
+            string[]? earlierSuggestions = null)
             => new
             {
                 contentKey,
@@ -100,7 +101,7 @@ public class SuggestFixApiTests
                 propertyAlias,
                 path = path ?? [],
                 rootValue = rootValue ?? string.Empty,
-                earlierSuggestions = Array.Empty<string>(),
+                earlierSuggestions = earlierSuggestions ?? [],
             };
 
         protected Task<HttpResponseMessage> PostSuggestionAsync(object? request = null)
@@ -555,6 +556,93 @@ public class SuggestFixApiTests
         {
             await PostSuggestionAsync();
             Assert.That(_logs.Messages, Has.Some.Contains("invalid api key"));
+        }
+    }
+
+    // Size limits: the request drives paid AI calls
+    [TestFixture]
+    public class GivenARequestOverTheSizeLimits : SuggestFixTestServer
+    {
+        private readonly ScriptedSuggestionWriter _writer = ScriptedSuggestionWriter.Writing("A real title");
+
+        protected override void RegisterSuggestionServices(IServiceCollection services)
+            => services.AddSingleton<IContentCheckSuggestionWriter>(_writer);
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            EmptyTheTitle();
+            await AuthenticateUpdaterAsync();
+        }
+
+        [Test]
+        public async Task ARootValueOver512KbIs400()
+        {
+            var response = await PostSuggestionAsync(RequestFor(Document.Key, rootValue: new string('x', (512 * 1024) + 1)));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await response.Content.ReadAsStringAsync());
+        }
+
+        [Test]
+        public async Task SixEarlierSuggestionsIs400()
+        {
+            var response = await PostSuggestionAsync(RequestFor(Document.Key, earlierSuggestions: ["1", "2", "3", "4", "5", "6"]));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await response.Content.ReadAsStringAsync());
+        }
+
+        [Test]
+        public async Task AnEarlierSuggestionOver20000CharactersIs400()
+        {
+            var response = await PostSuggestionAsync(RequestFor(Document.Key, earlierSuggestions: [new string('x', 20_001)]));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await response.Content.ReadAsStringAsync());
+        }
+
+        [Test]
+        public async Task ARequestOnTheLimitsIs200()
+        {
+            var response = await PostSuggestionAsync(RequestFor(
+                Document.Key,
+                rootValue: new string('x', 512 * 1024),
+                earlierSuggestions: [new string('x', 20_000), "2", "3", "4", "5"]));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
+        }
+
+        [Test]
+        public async Task ARefusedRequestDoesNotReachTheWriter()
+        {
+            await PostSuggestionAsync(RequestFor(Document.Key, earlierSuggestions: ["1", "2", "3", "4", "5", "6"]));
+            Assert.That(_writer.WriteCalls, Is.EqualTo(0));
+        }
+    }
+
+    // An Unknown failure also needs an administrator
+    [TestFixture]
+    public class GivenTheWriterFailsWithCategoryUnknown : SuggestFixTestServer
+    {
+        private readonly ScriptedSuggestionWriter _writer = ScriptedSuggestionWriter.Answering(
+            ContentCheckSuggestionWriteResult.Failed(ContentCheckSuggestionFailureCategory.Unknown, "no usable reply"));
+
+        private readonly CapturedLogs _logs = new();
+
+        protected override void RegisterSuggestionServices(IServiceCollection services)
+        {
+            services.AddSingleton<IContentCheckSuggestionWriter>(_writer);
+            services.AddSingleton<ILogger<SuggestFixController>>(new CapturingLogger<SuggestFixController>(_logs.Messages));
+        }
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            await CreateCheckedDocumentTypeAndDocumentAsync();
+            EmptyTheTitle();
+            await AuthenticateUpdaterAsync();
+        }
+
+        [Test]
+        public async Task TheErrorsDetailsAreLogged()
+        {
+            await PostSuggestionAsync();
+            Assert.That(_logs.Messages, Has.Some.Contains("no usable reply"));
         }
     }
 

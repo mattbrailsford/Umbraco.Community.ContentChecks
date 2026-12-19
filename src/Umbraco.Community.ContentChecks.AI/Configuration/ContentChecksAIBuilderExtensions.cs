@@ -33,6 +33,7 @@ public static class ContentChecksAIBuilderExtensions
         builder.Services.TryAddSingleton<RichTextSimplifiedPropertyValueTransformer>();
         builder.Services.AddOptions<ContentChecksSuggestionOptions>()
             .BindConfiguration(ContentChecksSuggestionOptions.SectionName);
+        builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<SuggestionProfileResolver>();
         builder.Services.AddSingleton<SuggestionPromptBuilder>();
         builder.Services.AddSingleton<IContentCheckSuggestionWriter, AIContentCheckSuggestionWriter>();

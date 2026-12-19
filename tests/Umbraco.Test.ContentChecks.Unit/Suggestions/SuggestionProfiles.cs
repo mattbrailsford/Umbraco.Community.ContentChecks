@@ -28,11 +28,14 @@ internal static class SuggestionProfiles
     }
 
     public static SuggestionProfileResolver Resolver(
-        Mock<IAIProfileService> profiles, string? profileAlias, Mock<ILogger<SuggestionProfileResolver>> logger)
+        Mock<IAIProfileService> profiles,
+        string? profileAlias,
+        Mock<ILogger<SuggestionProfileResolver>> logger,
+        TimeProvider? timeProvider = null)
     {
         var options = new Mock<IOptionsMonitor<ContentChecksSuggestionOptions>>();
         options.Setup(o => o.CurrentValue).Returns(new ContentChecksSuggestionOptions { Profile = profileAlias });
-        return new SuggestionProfileResolver(profiles.Object, options.Object, logger.Object);
+        return new SuggestionProfileResolver(profiles.Object, options.Object, timeProvider ?? TimeProvider.System, logger.Object);
     }
 
     public static void VerifyWarning(Mock<ILogger<SuggestionProfileResolver>> logger, string alias)

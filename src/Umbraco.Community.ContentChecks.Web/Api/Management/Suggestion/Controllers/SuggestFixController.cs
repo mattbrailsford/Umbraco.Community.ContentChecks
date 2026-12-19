@@ -89,6 +89,12 @@ public class SuggestFixController : ContentChecksApiControllerBase
             return NotFound(CreateProblemDetails("Content not found", "The specified content item could not be found."));
         }
 
+        var rootValueText = RootValueText(requestModel.RootValue);
+        if (TooLarge(rootValueText, requestModel.EarlierSuggestions) is { } tooLarge)
+        {
+            return BadRequest(CreateProblemDetails("Request too large", tooLarge));
+        }
+
         var userKey = _backOfficeSecurityAccessor.BackOfficeSecurity?.CurrentUser?.Key ?? Guid.Empty;
         if (!_serviceProvider.GetRequiredService<ContentCheckSuggestionRateLimiter>().TryAcquire(userKey.ToString(), out var retryAfterSeconds))
         {
@@ -116,7 +122,7 @@ public class SuggestFixController : ContentChecksApiControllerBase
                 page,
                 requestModel.PropertyAlias,
                 path,
-                RootValueText(requestModel.RootValue),
+                rootValueText,
                 requestModel.Culture,
                 requestModel.Segment,
                 requestModel.EarlierSuggestions,
@@ -146,7 +152,15 @@ public class SuggestFixController : ContentChecksApiControllerBase
 
     private static SuggestFixResponseModel ToResponse(ContentCheckSuggestionOutcome outcome) => new()
     {
-        Status = Enum.Parse<SuggestFixStatus>(outcome.Status.ToString()),
+        Status = outcome.Status switch
+        {
+            ContentCheckSuggestionStatus.Suggested => SuggestFixStatus.Suggested,
+            ContentCheckSuggestionStatus.Declined => SuggestFixStatus.Declined,
+            ContentCheckSuggestionStatus.NoPassingValue => SuggestFixStatus.NoPassingValue,
+            ContentCheckSuggestionStatus.NothingToFix => SuggestFixStatus.NothingToFix,
+            ContentCheckSuggestionStatus.NotReCheckable => SuggestFixStatus.NotReCheckable,
+            _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome.Status, "The outcome status has no API status."),
+        },
         Value = ToJsonValue(outcome.Value),
         BasedOn = ToJsonValue(outcome.BasedOn),
         DisplayValue = outcome.DisplayValue,
@@ -155,6 +169,28 @@ public class SuggestFixController : ContentChecksApiControllerBase
         NotReChecked = outcome.NotReChecked,
         Reason = outcome.Reason,
     };
+
+    // The reason the request is too big for a paid AI call, or null when it is within the limits.
+    private static string? TooLarge(string? rootValueText, IReadOnlyList<string> earlierSuggestions)
+    {
+        var maxBytes = Constants.ManagementApi.Feature.Suggestion.MaxRootValueBytes;
+        if (rootValueText is not null && System.Text.Encoding.UTF8.GetByteCount(rootValueText) > maxBytes)
+        {
+            return $"The value sent is larger than {maxBytes / 1024} KB.";
+        }
+
+        if (earlierSuggestions.Count > Constants.ManagementApi.Feature.Suggestion.MaxEarlierSuggestions)
+        {
+            return $"More than {Constants.ManagementApi.Feature.Suggestion.MaxEarlierSuggestions} earlier suggestions were sent.";
+        }
+
+        if (earlierSuggestions.Any(s => s?.Length > Constants.ManagementApi.Feature.Suggestion.MaxEarlierSuggestionLength))
+        {
+            return $"An earlier suggestion is longer than {Constants.ManagementApi.Feature.Suggestion.MaxEarlierSuggestionLength} characters.";
+        }
+
+        return null;
+    }
 
     // The page value as the service takes it: a string as is, anything else as its JSON text.
     private static string? RootValueText(object? rootValue) => rootValue switch
