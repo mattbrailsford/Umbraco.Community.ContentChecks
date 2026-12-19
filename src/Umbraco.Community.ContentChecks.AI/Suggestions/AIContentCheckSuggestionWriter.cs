@@ -144,7 +144,7 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
         }
 
         // The field's existing blocks are kept: the transformer reads them from the current stored value.
-        var current = ContentCheckRichTextValue.ParseOrNull(request.Field.Value) ?? new JsonObject();
+        var current = ContentCheckRichTextValue.ParseJsonOrNull(request.Field.Value) ?? new JsonObject();
         var wrapped = await _richTextTransformer.TransformToWriteValueAsync(
             JsonValue.Create(reply.Value), current, request.Field.DataTypeKey, cancellationToken);
         return wrapped is null
@@ -186,7 +186,7 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
             segments,
             AIPropertyOperation.SetValue,
             new JsonObject { ["value"] = StoredValueToNode(editorAlias, value) },
-            ContentCheckRichTextValue.ParseOrNull(rootValue),
+            ContentCheckRichTextValue.ParseJsonOrNull(rootValue),
             new AIDocumentMetadata(page.ContentType.Key, [variant], variations.VariesByCulture(), variations.VariesBySegment(), page.Name))
         {
             Variant = variant,
@@ -210,7 +210,7 @@ internal sealed class AIContentCheckSuggestionWriter : IContentCheckSuggestionWr
     // A Rich Text stored value is JSON text with a "markup" property and goes in as that object;
     // any other field's value (plain text, which may itself look like JSON) goes in as a string.
     private static JsonNode? StoredValueToNode(string editorAlias, string value)
-        => ContentCheckRichTextValue.IsRichText(editorAlias) && ContentCheckRichTextValue.ParseOrNull(value) is JsonObject obj
+        => ContentCheckRichTextValue.IsRichText(editorAlias) && ContentCheckRichTextValue.ParseJsonOrNull(value) is JsonObject obj
             ? obj
             : JsonValue.Create(value);
 

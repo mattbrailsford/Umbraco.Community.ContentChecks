@@ -286,7 +286,7 @@ describe("VIEW-3: the document checks context behind the Checks view", () => {
             await waitUntil(() => source.pending.length === 1);
             source.pending[0](summary(1));
             await waitUntil(async () => (await statusOf(context)) === "loaded");
-            context.markApplied(place, "An old description");
+            context.markApplied(place, "An old description", "A new description");
             expect(await appliedCount(context)).to.equal(1);
             return { context, document, source };
         }
@@ -294,6 +294,11 @@ describe("VIEW-3: the document checks context behind the Checks view", () => {
         it("is remembered with the value from before", async () => {
             const { context } = await openWithApplied();
             expect(context.getApplied(place)?.previousValue).to.equal("An old description");
+        });
+
+        it("is remembered with the value Apply left", async () => {
+            const { context } = await openWithApplied();
+            expect(context.getApplied(place)?.appliedValue).to.equal("A new description");
         });
 
         it("is forgotten when the page is saved", async () => {

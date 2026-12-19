@@ -34,6 +34,16 @@ public sealed class CheckSummaryPlace
     public string? TabAlias { get; init; }
 
     /// <summary>
+    /// Gets the name of the tab holding the top-level property, if it has one.
+    /// </summary>
+    public string? TabName { get; init; }
+
+    /// <summary>
+    /// Gets the name of the property as the editor sees it (the property type's name), or <c>null</c> when it is not known.
+    /// </summary>
+    public string? FieldName { get; init; }
+
+    /// <summary>
     /// Gets the blocks to open to reach the property, outermost first. Empty for a top-level property.
     /// </summary>
     public IReadOnlyList<CheckSummaryPathStep> Path { get; init; } = [];
@@ -69,6 +79,11 @@ public sealed class CheckSummaryPathStep
     /// Gets the key of the block's element.
     /// </summary>
     public required Guid ElementKey { get; init; }
+
+    /// <summary>
+    /// Gets the block property's name as the editor sees it.
+    /// </summary>
+    public required string PropertyName { get; init; }
 
     /// <summary>
     /// Gets the block's label template from its configuration. Null: the location step does not carry it.

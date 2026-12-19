@@ -150,7 +150,12 @@ public class SuggestFixController : ContentChecksApiControllerBase
         };
     }
 
-    private static SuggestFixResponseModel ToResponse(ContentCheckSuggestionOutcome outcome) => new()
+    /// <summary>
+    /// Maps a suggestion outcome to the response, field by field, so nothing internal reaches a 200 body.
+    /// </summary>
+    /// <param name="outcome">The service's outcome.</param>
+    /// <returns>The response model.</returns>
+    internal static SuggestFixResponseModel ToResponse(ContentCheckSuggestionOutcome outcome) => new()
     {
         Status = outcome.Status switch
         {
@@ -204,7 +209,7 @@ public class SuggestFixController : ContentChecksApiControllerBase
 
     // A Rich Text value is stored as JSON text and goes out as JSON; any other field's value goes out as the string it is.
     private static object? ToResponseValue(string? stored, bool isJson)
-        => isJson ? ContentCheckRichTextValue.ParseOrNull(stored) ?? stored : stored;
+        => isJson ? ContentCheckRichTextValue.ParseJsonOrNull(stored) ?? stored : stored;
 
     private IActionResult ProviderFailed(ContentCheckSuggestionFailureCategory category, string? details = null)
     {

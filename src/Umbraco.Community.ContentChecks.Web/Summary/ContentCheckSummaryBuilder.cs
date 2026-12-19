@@ -236,11 +236,14 @@ internal sealed class ContentCheckSummaryBuilder : IContentCheckSummaryBuilder
                     fieldPath),
                 Element = element,
                 TabAlias = described.TabAlias,
+                TabName = described.TabName,
+                FieldName = described.FieldName,
                 Path = described.Steps
                     .Select(step => new CheckSummaryPathStep
                     {
                         PropertyAlias = step.PropertyAlias,
                         ElementKey = step.ElementKey,
+                        PropertyName = step.PropertyName,
                         LabelTemplate = step.LabelTemplate,
                         FallbackLabel = step.FallbackLabel,
                     })

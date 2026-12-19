@@ -35,6 +35,16 @@ public class CheckSummaryPlaceResponseModel
     public string? TabAlias { get; set; }
 
     /// <summary>
+    /// The name of the tab holding the top-level property, if it has one.
+    /// </summary>
+    public string? TabName { get; set; }
+
+    /// <summary>
+    /// The property's name as the editor sees it, if known.
+    /// </summary>
+    public string? FieldName { get; set; }
+
+    /// <summary>
     /// The blocks to open to reach the property, outermost first. Empty for a top-level property.
     /// </summary>
     [Required]

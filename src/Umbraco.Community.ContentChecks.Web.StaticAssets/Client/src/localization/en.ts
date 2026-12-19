@@ -20,6 +20,8 @@ export default {
         suggested: "Suggested",
         checked: "Checked",
         empty: "Empty",
+        places: (count: number) => `${count} places`,
+        whatsChecked: "What's checked",
     },
     contentChecksSuggest: {
         writing: "Writing a suggestion and checking it. This can take up to 20 seconds.",
@@ -45,9 +47,15 @@ export default {
         undoFailed: "Couldn't undo the suggestion.",
         replaceHeadline: "Replace your changes?",
         replaceBody: (field: string) =>
-            `You changed ${field} after this suggestion was written. Applying it replaces what you typed.`,
+            `You changed <strong>${field}</strong> after this suggestion was written. Applying it replaces what you typed.`,
         replaceBodyUnnamed:
             "You changed this field after this suggestion was written. Applying it replaces what you typed.",
+        undoReplaceBody: (field: string) =>
+            `You changed <strong>${field}</strong> after this suggestion was applied. Undoing it replaces what you typed.`,
+        undoReplaceBodyUnnamed:
+            "You changed this field after this suggestion was applied. Undoing it replaces what you typed.",
+        notCheckableWithoutLanguage:
+            "This field is different in each language, and no language was given to check a suggestion in. Open the page in a language and try again.",
         failureTransient: "The AI service is busy.",
         failureRateLimited: "The AI service is limiting requests. Try again in a moment.",
         failureAuthentication: "The AI service isn't set up correctly. Ask an administrator to check it.",

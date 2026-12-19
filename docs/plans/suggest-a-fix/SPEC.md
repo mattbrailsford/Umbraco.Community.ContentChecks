@@ -178,6 +178,10 @@ Shown on Apply when the field changed after the suggestion was written.
 
 - Replace applies; Cancel leaves the field and keeps the modal open.
 - Uses the CMS's own confirm modal (`umbConfirmModal`), not a new one.
+- The field's name is in bold in the message.
+- Undo asks the same question when the field changed after Apply: "You changed **Search
+  description** after this suggestion was applied. Undoing it replaces what you typed." Replace
+  puts the old value back; Cancel leaves the field and keeps the Undo button.
 
 ## Targets
 

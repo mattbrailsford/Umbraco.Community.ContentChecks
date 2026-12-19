@@ -113,7 +113,7 @@ export class CcChecksRowElement extends UmbLitElement {
         if (place.path.length === 0) {
             const sharesField = item.places.every((p) => p.propertyAlias === place.propertyAlias);
             return html`<strong
-                >${(sharesField ? item.where[item.where.length - 1] : undefined) ?? place.propertyAlias}</strong
+                >${place.fieldName ?? (sharesField ? item.where[item.where.length - 1] : undefined) ?? place.propertyAlias}</strong
             >`;
         }
         return html`${place.path.map(
@@ -217,7 +217,7 @@ export class CcChecksRowElement extends UmbLitElement {
                     ${
                         expandable
                             ? html`<span class="meta toggle"
-                                  >${item.places.length} places
+                                  >${this.localize.term("contentChecksLabels_places", item.places.length)}
                                   <uui-symbol-expand ?open=${this._open}></uui-symbol-expand
                               ></span>`
                             : nothing
@@ -230,7 +230,7 @@ export class CcChecksRowElement extends UmbLitElement {
                               class="guidance-toggle"
                               aria-expanded=${String(this._showGuidance)}
                               @click=${this.#toggleGuidance}>
-                              What's checked
+                              ${this.localize.term("contentChecksLabels_whatsChecked")}
                           </button>`
                         : nothing
                 }

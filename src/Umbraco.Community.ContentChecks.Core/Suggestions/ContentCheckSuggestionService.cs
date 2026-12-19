@@ -58,7 +58,7 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
         {
             return Attempt.SucceedWithStatus(
                 ContentCheckSuggestionOperationStatus.Success,
-                new ContentCheckSuggestionOutcome(ContentCheckSuggestionStatus.NotReCheckable, null, located.Field.Value, null, [], [], [], null, ValueIsJson: ContentCheckRichTextValue.IsRichText(located.Field.EditorAlias)));
+                ContentCheckSuggestionOutcome.ForField(located.Field.EditorAlias, ContentCheckSuggestionStatus.NotReCheckable, null, located.Field.Value, null, [], [], [], null));
         }
 
         var problems = await FindOpenProblemsAsync(page, located.Field, path, topLevelValue, culture, segment, cancellationToken);
@@ -75,7 +75,8 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
         {
             return Attempt.SucceedWithStatus(
                 ContentCheckSuggestionOperationStatus.Success,
-                new ContentCheckSuggestionOutcome(
+                ContentCheckSuggestionOutcome.ForField(
+                    located.Field.EditorAlias,
                     ContentCheckSuggestionStatus.NotReCheckable,
                     null,
                     located.Field.Value,
@@ -83,8 +84,7 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
                     [],
                     [],
                     problems.Select(p => p.Instruction).Distinct().ToList(),
-                    null,
-                    ValueIsJson: ContentCheckRichTextValue.IsRichText(located.Field.EditorAlias)));
+                    null));
         }
 
         if (_writer is null || !await _writer.IsAvailableAsync(cancellationToken))
@@ -183,8 +183,8 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
             {
                 return Attempt.SucceedWithStatus(
                     ContentCheckSuggestionOperationStatus.Success,
-                    new ContentCheckSuggestionOutcome(
-                        ContentCheckSuggestionStatus.Declined, null, field.Value, null, [], stillOpen, notReChecked, written.Reason, ValueIsJson: ContentCheckRichTextValue.IsRichText(field.EditorAlias)));
+                    ContentCheckSuggestionOutcome.ForField(
+                        field.EditorAlias, ContentCheckSuggestionStatus.Declined, null, field.Value, null, [], stillOpen, notReChecked, written.Reason));
             }
 
             if (written.Status == ContentCheckSuggestionWriteStatus.Failed)
@@ -205,7 +205,8 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
             {
                 return Attempt.SucceedWithStatus(
                     ContentCheckSuggestionOperationStatus.Success,
-                    new ContentCheckSuggestionOutcome(
+                    ContentCheckSuggestionOutcome.ForField(
+                        field.EditorAlias,
                         ContentCheckSuggestionStatus.Suggested,
                         value,
                         field.Value,
@@ -213,8 +214,7 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
                         Instructions(review.Fixed),
                         Instructions(review.StillOpen),
                         notReChecked,
-                        null,
-                        ValueIsJson: ContentCheckRichTextValue.IsRichText(field.EditorAlias)));
+                        null));
             }
 
             // One more try: what is still open, what this value broke, and what it must keep to.
@@ -230,8 +230,8 @@ internal sealed class ContentCheckSuggestionService : IContentCheckSuggestionSer
 
         return Attempt.SucceedWithStatus(
             ContentCheckSuggestionOperationStatus.Success,
-            new ContentCheckSuggestionOutcome(
-                ContentCheckSuggestionStatus.NoPassingValue, null, field.Value, null, [], stillOpen, notReChecked, null, ValueIsJson: ContentCheckRichTextValue.IsRichText(field.EditorAlias)));
+            ContentCheckSuggestionOutcome.ForField(
+                field.EditorAlias, ContentCheckSuggestionStatus.NoPassingValue, null, field.Value, null, [], stillOpen, notReChecked, null));
     }
 
     // Re-checks one written value in memory: what it fixes, what is still open, what it newly breaks,

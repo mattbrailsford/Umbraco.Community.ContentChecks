@@ -140,6 +140,9 @@ export function valueAt(root: unknown, path: FakePathStep[], propertyAlias: stri
  */
 export class FakeSuggestionApplyTools {
     refuseWith?: string;
+    /** When set, placing waits for it: a spec holds Apply (or Undo) in flight. */
+    hold?: Promise<void>;
+    placeCalls = 0;
 
     async placeValue(request: {
         rootValue: unknown;
@@ -147,6 +150,8 @@ export class FakeSuggestionApplyTools {
         propertyAlias: string;
         value: unknown;
     }): Promise<unknown> {
+        this.placeCalls++;
+        await this.hold;
         if (request.path.length === 0) return request.value;
         const root = structuredClone(request.rootValue);
         const block = blockAt(root, request.path);

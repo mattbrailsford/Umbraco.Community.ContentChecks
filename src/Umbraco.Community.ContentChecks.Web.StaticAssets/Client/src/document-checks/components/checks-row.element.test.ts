@@ -1,9 +1,8 @@
 // SF7: See a Suggest button on a failing field
-import { expect, fixture, html, waitUntil } from "@open-wc/testing";
+import { expect, fixture, html } from "@open-wc/testing";
 import "./checks-row.element.js";
 import type { CcChecksRowElement } from "./checks-row.element.js";
 import type { CheckSummaryItem, CheckSummaryPlace } from "../document-checks-summary.types.js";
-import { umbLocalizationManager } from "@umbraco-cms/backoffice/localization-api";
 import { findButtons } from "../../test-utils/find-button.js";
 import { loadTranslations } from "../../test-utils/load-translations.js";
 
@@ -29,8 +28,6 @@ const suggestButtons = (element: CcChecksRowElement) => findButtons(element.shad
 describe("Feature: a Suggest button on a failing field", () => {
     before(async () => {
         await loadTranslations();
-        // The strings reach the localization manager a moment after loadLanguage resolves.
-        await waitUntil(() => umbLocalizationManager.localizations.get("en")?.["contentChecksActions_suggestAFix"]);
     });
 
     describe("Scenario: a one-place row whose place can be suggested", () => {

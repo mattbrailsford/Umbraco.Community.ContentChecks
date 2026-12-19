@@ -64,6 +64,7 @@ export type CheckSummaryItemResponseModel = {
 export type CheckSummaryPathStepResponseModel = {
     propertyAlias: string;
     elementKey: string;
+    propertyName: string;
     labelTemplate?: null | string;
     fallbackLabel: string;
 };
@@ -79,6 +80,8 @@ export type CheckSummaryPlaceResponseModel = {
     segment?: null | string;
     canSuggest: boolean;
     tabAlias?: null | string;
+    tabName?: null | string;
+    fieldName?: null | string;
     path: Array<CheckSummaryPathStepResponseModel>;
     advice?: null | string;
     quote?: null | string;

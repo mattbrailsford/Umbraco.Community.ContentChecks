@@ -14,7 +14,8 @@ import { CcCheckSummaryServerDataSource } from "./document-checks-summary.server
 import type { CheckSummary } from "./document-checks-summary.types.js";
 import { badgeFromSummary } from "./document-checks-badge.js";
 import { CC_DOCUMENT_CHECKS_CONTEXT } from "./document-checks.context-token.js";
-import { placeKey, type CheckSummaryPlace } from "./document-checks-summary.types.js";
+import { placeKey } from "./place-key.js";
+import type { CheckSummaryPlace } from "./document-checks-summary.types.js";
 import { CONTENT_CHECKS_DOCUMENT_CHECKS_WORKSPACE_VIEW_ALIAS } from "./constants.js";
 
 /**
@@ -28,6 +29,8 @@ const FAILURE_HINT_UNIQUE = "content-checks-failures";
 /** A suggestion applied to the open page: what the field held before, for Undo. */
 export interface AppliedSuggestion {
     previousValue: unknown;
+    /** What the field held right after Apply. */
+    appliedValue: unknown;
 }
 
 export type CheckSummaryStatus = "loading" | "loaded" | "failed";
@@ -152,9 +155,9 @@ export class CcDocumentChecksWorkspaceContext extends UmbContextBase {
         await run.start(contentKey);
     }
 
-    /** Remembers that a suggestion was applied to the place, with the field's value from before. */
-    markApplied(place: CheckSummaryPlace, previousValue: unknown) {
-        this.#applied.setValue(new Map(this.#applied.getValue()).set(placeKey(place), { previousValue }));
+    /** Remembers that a suggestion was applied to the place, with the field's value from before and after. */
+    markApplied(place: CheckSummaryPlace, previousValue: unknown, appliedValue: unknown) {
+        this.#applied.setValue(new Map(this.#applied.getValue()).set(placeKey(place), { previousValue, appliedValue }));
     }
 
     getApplied(place: CheckSummaryPlace): AppliedSuggestion | undefined {

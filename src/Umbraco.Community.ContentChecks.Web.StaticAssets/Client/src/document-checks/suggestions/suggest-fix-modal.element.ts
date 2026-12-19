@@ -174,7 +174,11 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
                 this.applyTools,
             );
             if (result.applied) {
-                this.modalContext?.setValue({ suggestion: state.outcome, previousValue: result.previousValue });
+                this.modalContext?.setValue({
+                    suggestion: state.outcome,
+                    previousValue: result.previousValue,
+                    appliedValue: result.appliedValue,
+                });
                 this.modalContext?.submit();
             } else if (result.reason === "refused") {
                 this._applyError = result.message;
@@ -244,6 +248,13 @@ export class CcSuggestFixModalElement extends UmbModalBaseElement<CcSuggestFixMo
             case "NothingToFix":
                 return this.#statusLine("icon-info", this.localize.term("contentChecksSuggest_nothingToFix"));
             default:
+                // Nothing waits for Save: the field varies by language and none was given to check it in.
+                if (outcome.notReChecked.length === 0) {
+                    return this.#statusLine(
+                        "icon-info",
+                        this.localize.term("contentChecksSuggest_notCheckableWithoutLanguage"),
+                    );
+                }
                 return this.#statusLine(
                     "icon-info",
                     this.localize.term("contentChecksSuggest_checkedAfterSave", outcome.notReChecked.join(", ")),

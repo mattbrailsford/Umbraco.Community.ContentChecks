@@ -29,6 +29,32 @@ internal sealed record ContentCheckSuggestionOutcome(
     bool ValueIsJson = false)
 {
     /// <summary>
+    /// Creates the outcome for one field, so <see cref="ValueIsJson"/> is decided in one place: by the
+    /// field's editor, never by the shape of its value.
+    /// </summary>
+    /// <param name="editorAlias">The field's property editor alias.</param>
+    /// <param name="status">How the request ended.</param>
+    /// <param name="value">The new value, in its stored form.</param>
+    /// <param name="basedOn">The value the suggestion was written from, in its stored form.</param>
+    /// <param name="displayValue">The new value as plain text, or as HTML for Rich Text.</param>
+    /// <param name="fixes">The instructions the new value fixes.</param>
+    /// <param name="stillOpen">The instructions the new value doesn't fix.</param>
+    /// <param name="notReChecked">Problems only checked after Save.</param>
+    /// <param name="reason">What the writer needs to know, for a declined request.</param>
+    /// <returns>The outcome.</returns>
+    internal static ContentCheckSuggestionOutcome ForField(
+        string? editorAlias,
+        ContentCheckSuggestionStatus status,
+        string? value,
+        string? basedOn,
+        string? displayValue,
+        IReadOnlyList<string> fixes,
+        IReadOnlyList<string> stillOpen,
+        IReadOnlyList<string> notReChecked,
+        string? reason)
+        => new(status, value, basedOn, displayValue, fixes, stillOpen, notReChecked, reason, ValueIsJson: ContentCheckRichTextValue.IsRichText(editorAlias));
+
+    /// <summary>
     /// Creates the outcome of an attempt whose writer failed. It has no suggestion to report.
     /// </summary>
     /// <param name="category">Why the writer failed.</param>

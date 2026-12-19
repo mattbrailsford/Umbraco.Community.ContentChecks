@@ -10,11 +10,13 @@ import { CC_DOCUMENT_CHECKS_CONTEXT } from "./document-checks.context-token.js";
 import type { CcDocumentChecksWorkspaceContext, CheckSummaryStatus } from "./document-checks.workspace-context.js";
 import { cardStateOf, showsLastResults } from "./document-checks-card-state.js";
 import type { RunProgress } from "./document-checks-run.js";
-import { placeKey, type CheckSummary, type CheckSummaryPlace } from "./document-checks-summary.types.js";
+import { placeKey } from "./place-key.js";
+import type { CheckSummary, CheckSummaryPlace } from "./document-checks-summary.types.js";
 import { countPlaces } from "./summary-counts.js";
 import type { CcSuggestFixRequest, CcUndoSuggestionRequest } from "./components/checks-row.element.js";
-import { undoSuggestion } from "./suggestions/apply-suggestion.js";
+import { umbracoAiApplyTools, undoSuggestion, type SuggestionApplyTools } from "./suggestions/apply-suggestion.js";
 import { openSuggestFixModal } from "./suggestions/open-suggest-fix-modal.js";
+import { suggestFixModalData } from "./suggestions/suggest-fix-modal-data.js";
 import "./components/checks-details.element.js";
 import "./components/checks-foot.element.js";
 import "./components/checks-ghost.element.js";
@@ -192,25 +194,37 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     async #openSuggestFix(request: CcSuggestFixRequest, level?: "danger" | "warning") {
         const chosen = await openSuggestFixModal(this, request, level);
         // The modal placed the value; the Checks context remembers it so the row can show Applied and Undo.
-        if (chosen) this.#checksContext?.markApplied(request.place, chosen.previousValue);
+        if (chosen) this.#checksContext?.markApplied(request.place, chosen.previousValue, chosen.appliedValue);
     }
+
+    /** Umbraco.AI's tools for putting a value back. Replaceable so a spec can stand in for them. */
+    applyTools: SuggestionApplyTools = umbracoAiApplyTools;
 
     /** Places whose Undo is running, so a second click doesn't write twice. */
     #undoing = new Set<string>();
 
     async #onUndoSuggestion(event: CustomEvent<CcUndoSuggestionRequest>) {
-        const { place } = event.detail;
+        const { item, place } = event.detail;
         const applied = this.#checksContext?.getApplied(place);
         const key = placeKey(place);
         if (!applied || this.#undoing.has(key)) return;
         this.#undoing.add(key);
-        const result = await undoSuggestion(this, { place, previousValue: applied.previousValue }).finally(() =>
-            this.#undoing.delete(key),
-        );
+        const result = await undoSuggestion(
+            this,
+            {
+                place,
+                previousValue: applied.previousValue,
+                appliedValue: applied.appliedValue,
+                fieldName: suggestFixModalData(item, place).fieldName,
+            },
+            this.applyTools,
+        ).finally(() => this.#undoing.delete(key));
         if (result.undone) {
             this.#checksContext?.clearApplied(place);
             return;
         }
+        // The editor cancelled the "Replace your changes?" question: the field and the Undo button stay.
+        if (result.reason === "cancelled") return;
         const notifications = await this.getContext(UMB_NOTIFICATION_CONTEXT);
         notifications?.peek("danger", {
             data: { headline: this.localize.term("contentChecksSuggest_undoFailed"), message: result.message },

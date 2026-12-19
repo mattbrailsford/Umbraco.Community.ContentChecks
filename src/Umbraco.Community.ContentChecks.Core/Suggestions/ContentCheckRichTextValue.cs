@@ -24,7 +24,7 @@ internal static partial class ContentCheckRichTextValue
     /// </summary>
     /// <param name="stored">The stored value.</param>
     /// <returns>The parsed node, or null when the value is null or isn't JSON.</returns>
-    public static JsonNode? ParseOrNull(string? stored)
+    public static JsonNode? ParseJsonOrNull(string? stored)
     {
         if (stored is null)
         {
@@ -51,7 +51,7 @@ internal static partial class ContentCheckRichTextValue
     public static string? MarkupOf(string? stored)
         => stored is null
             ? null
-            : ParseOrNull(stored) is JsonObject value && value["markup"] is JsonValue markup && markup.TryGetValue<string>(out var text)
+            : ParseJsonOrNull(stored) is JsonObject value && value["markup"] is JsonValue markup && markup.TryGetValue<string>(out var text)
                 ? text
                 : stored;
 

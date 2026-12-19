@@ -37,7 +37,7 @@ public class ReadingARichTextValueTests
     {
         [Test]
         public void NothingIsParsed()
-            => Assert.That(ContentCheckRichTextValue.ParseOrNull("<p>Hello</p>"), Is.Null);
+            => Assert.That(ContentCheckRichTextValue.ParseJsonOrNull("<p>Hello</p>"), Is.Null);
     }
 
     [TestFixture]
@@ -45,7 +45,7 @@ public class ReadingARichTextValueTests
     {
         [Test]
         public void ItIsParsed()
-            => Assert.That(ContentCheckRichTextValue.ParseOrNull("{\"markup\":\"x\"}"), Is.Not.Null);
+            => Assert.That(ContentCheckRichTextValue.ParseJsonOrNull("{\"markup\":\"x\"}"), Is.Not.Null);
     }
 
     [TestFixture]

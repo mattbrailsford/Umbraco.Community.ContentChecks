@@ -160,6 +160,26 @@ public class CheckSummaryPlainWordsTests
                 Summary.Suggestions.Single().Where,
                 Is.EqualTo(new[] { "Content", "Sections", "Section", "Cards", "Card" }));
         }
+
+        [Test]
+        public void ThePlaceNamesTheFieldInsideTheBlockByItsPropertyName()
+        {
+            Assert.That(Summary.Suggestions.Single().Places.Single().FieldName, Is.EqualTo("Text"));
+        }
+
+        [Test]
+        public void ThePlaceNamesItsTab()
+        {
+            Assert.That(Summary.Suggestions.Single().Places.Single().TabName, Is.EqualTo("Content"));
+        }
+
+        [Test]
+        public void EachBlockStepNamesItsBlockProperty()
+        {
+            Assert.That(
+                Summary.Suggestions.Single().Places.Single().Path.Select(step => step.PropertyName),
+                Is.EqualTo(new[] { "Sections", "Cards" }));
+        }
     }
 
     [TestFixture]

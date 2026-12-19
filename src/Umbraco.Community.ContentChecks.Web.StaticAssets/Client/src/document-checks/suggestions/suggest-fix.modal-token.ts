@@ -20,6 +20,8 @@ export interface CcSuggestFixModalValue {
     suggestion: SuggestFixOutcome;
     /** The field's value before Apply, so Undo can put it back. */
     previousValue: unknown;
+    /** What the field held right after Apply, so Undo can tell a later edit from it. */
+    appliedValue: unknown;
 }
 
 export const CC_SUGGEST_FIX_MODAL = new UmbModalToken<CcSuggestFixModalData, CcSuggestFixModalValue>(

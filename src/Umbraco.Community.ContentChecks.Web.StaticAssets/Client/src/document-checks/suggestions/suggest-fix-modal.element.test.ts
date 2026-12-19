@@ -1,6 +1,5 @@
 // SF8: Read a suggestion in a modal
-import { expect, fixture, html, waitUntil } from "@open-wc/testing";
-import { umbLocalizationManager } from "@umbraco-cms/backoffice/localization-api";
+import { expect, fixture, html } from "@open-wc/testing";
 import { umbExtensionsRegistry } from "@umbraco-cms/backoffice/extension-registry";
 import { UmbModalManagerContext } from "@umbraco-cms/backoffice/modal";
 import "../components/checks-row.element.js";
@@ -72,6 +71,8 @@ async function openModal(
         place?: SuggestablePlace;
         where?: string[];
         fieldName?: string;
+        instruction?: string;
+        level?: "danger" | "warning";
         unique?: string;
         values?: Array<[alias: string, open: unknown, saved?: unknown]>;
     } = {},
@@ -93,6 +94,8 @@ async function openModal(
             place: options.place ?? searchDescription,
             where: options.where ?? ["SEO"],
             fieldName: options.fieldName ?? "Search description",
+            instruction: options.instruction,
+            level: options.level,
         },
     });
     host.appendChild(modal);
@@ -116,8 +119,6 @@ const button = (opened: Opened, name: string) => findButton(opened.modal.shadowR
 describe("Feature: read a suggestion in a modal", () => {
     before(async () => {
         await loadTranslations();
-        // The strings reach the localization manager a moment after loadLanguage resolves.
-        await waitUntil(() => umbLocalizationManager.localizations.get("en")?.["contentChecksActions_suggestAFix"]);
     });
 
     describe("Scenario: opening sends the request", () => {
@@ -184,6 +185,30 @@ describe("Feature: read a suggestion in a modal", () => {
             it("the request carries the open page's whole Content Rows value", () => {
                 expect(opened.repository.requests[0]?.rootValue).to.deep.equal(contentRows("Yes, any time."));
             });
+        });
+    });
+
+    describe("Scenario: the To fix line has a dot in the row's colour", () => {
+        const dot = (opened: Opened) => opened.modal.shadowRoot!.querySelector(".fixline .dot")!;
+        const instruction = "Shorten the search description to 160 characters";
+
+        it("a Must fix row's dot is danger", async () => {
+            expect(dot(await openModal({ instruction, level: "danger" })).classList.contains("danger")).to.equal(true);
+        });
+
+        it("a Suggestions row's dot is warning", async () => {
+            expect(dot(await openModal({ instruction, level: "warning" })).classList.contains("warning")).to.equal(
+                true,
+            );
+        });
+
+        it("a dot with no level says neither", async () => {
+            const { classList } = dot(await openModal({ instruction }));
+            expect(classList.contains("danger") || classList.contains("warning")).to.equal(false);
+        });
+
+        it("no instruction means no To fix line", async () => {
+            expect((await openModal({ level: "danger" })).modal.shadowRoot!.querySelector(".fixline")).to.equal(null);
         });
     });
 
@@ -435,6 +460,25 @@ describe("Feature: read a suggestion in a modal", () => {
 
             it("only Close shows", () => {
                 expect(opened.modal.shadowRoot!.querySelectorAll('uui-button[slot="actions"]')).to.have.length(1);
+            });
+        });
+
+        describe("Scenario: a variant field with no language to check it in (NotReCheckable, nothing waits for Save)", () => {
+            let opened: Opened;
+
+            beforeEach(async () => {
+                opened = await openModal();
+                await answer(opened, {
+                    data: suggested({ status: "NotReCheckable", value: null, displayValue: null, fixed: [] }),
+                });
+            });
+
+            it("Suggested says a language is needed", () => {
+                expect(text(opened)).to.contain("no language was given to check a suggestion in");
+            });
+
+            it('it does not say "Checked after you save"', () => {
+                expect(text(opened)).to.not.contain("Checked after you save");
             });
         });
 

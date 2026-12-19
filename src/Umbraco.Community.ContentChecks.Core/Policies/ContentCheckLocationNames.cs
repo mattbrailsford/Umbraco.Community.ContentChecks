@@ -96,11 +96,13 @@ internal sealed class ContentCheckLocationNames
             order.Add(blockProperty?.SortOrder ?? int.MaxValue);
             order.Add(step.Index);
 
-            where.Add(PropertyName(blockProperty, step.PropertyAlias));
+            var blockPropertyName = PropertyName(blockProperty, step.PropertyAlias);
+            where.Add(blockPropertyName);
             where.Add(label);
             steps.Add(new ContentCheckLocationDescriptionStep
             {
                 PropertyAlias = step.PropertyAlias,
+                PropertyName = blockPropertyName,
                 ElementKey = step.ElementKey,
                 LabelTemplate = instance is null ? null : await LabelTemplateOfAsync(blockProperty, instance.ContentTypeKey),
                 FallbackLabel = label,
@@ -128,7 +130,9 @@ internal sealed class ContentCheckLocationNames
             blockTypeName,
             targetProperty?.PropertyEditorAlias,
             targetProperty?.VariesByCulture() ?? true,
-            targetProperty?.VariesBySegment() ?? true);
+            targetProperty?.VariesBySegment() ?? true,
+            tab?.Name,
+            targetProperty is null ? null : PropertyName(targetProperty, target.PropertyAlias!));
     }
 
     private async Task<IContentType?> ElementTypeAsync(Guid key)
@@ -318,6 +322,8 @@ internal sealed class ContentCheckLocationNames
 /// <param name="EditorAlias">The target property's editor alias, or <c>null</c> when the target names no property or it is unknown.</param>
 /// <param name="VariesByCulture">Whether the target property varies by culture (<c>true</c> when unknown).</param>
 /// <param name="VariesBySegment">Whether the target property varies by segment (<c>true</c> when unknown).</param>
+/// <param name="TabName">The name of the top-level property's tab, or <c>null</c> when it is on no tab.</param>
+/// <param name="FieldName">The target property's name as the editor sees it, or <c>null</c> when the target names no property or it is unknown.</param>
 internal sealed record ContentCheckLocationDescription(
     string? TabAlias,
     IReadOnlyList<ContentCheckLocationDescriptionStep> Steps,
@@ -326,7 +332,9 @@ internal sealed record ContentCheckLocationDescription(
     string? BlockTypeName,
     string? EditorAlias = null,
     bool VariesByCulture = true,
-    bool VariesBySegment = true);
+    bool VariesBySegment = true,
+    string? TabName = null,
+    string? FieldName = null);
 
 /// <summary>
 /// One block on the way to a described place.
@@ -342,6 +350,11 @@ internal sealed class ContentCheckLocationDescriptionStep
     /// Gets the block's key.
     /// </summary>
     public required Guid ElementKey { get; init; }
+
+    /// <summary>
+    /// Gets the block property's name as the editor sees it (its alias when the property type is unknown).
+    /// </summary>
+    public required string PropertyName { get; init; }
 
     /// <summary>
     /// Gets the block's label template from its configuration, if any.

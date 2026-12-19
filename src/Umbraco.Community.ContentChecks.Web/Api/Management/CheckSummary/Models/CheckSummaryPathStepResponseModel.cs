@@ -19,6 +19,12 @@ public class CheckSummaryPathStepResponseModel
     public Guid ElementKey { get; set; }
 
     /// <summary>
+    /// The block property's name as the editor sees it.
+    /// </summary>
+    [Required]
+    public string PropertyName { get; set; } = string.Empty;
+
+    /// <summary>
     /// The block's label template from its configuration, if it has one.
     /// </summary>
     public string? LabelTemplate { get; set; }

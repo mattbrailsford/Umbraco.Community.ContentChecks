@@ -307,6 +307,8 @@ describe("VIEW-1: the Checks view shows what to fix", () => {
 });
 
 describe("VIEW-2: merged rows expand to list their places", () => {
+    before(loadTranslations);
+
     const merged = (overrides: Partial<CheckSummaryItem> = {}) =>
         row({
             key: `merged-${Math.random()}`,
@@ -476,6 +478,11 @@ describe("VIEW-2: merged rows expand to list their places", () => {
         it("has no toggle on a row without guidance", async () => {
             const element = await draw(merged());
             expectNone(element.shadowRoot!.querySelector(".guidance-toggle"));
+        });
+
+        it("is labelled What's checked", async () => {
+            const element = await draw(withGuidance());
+            expect(guidanceButton(element).textContent!.trim()).to.equal("What's checked");
         });
 
         it("starts collapsed", async () => {
