@@ -20,9 +20,29 @@ public class CheckSummaryPlaceResponseModel
     public string? Culture { get; set; }
 
     /// <summary>
+    /// The segment the result was for, if any.
+    /// </summary>
+    public string? Segment { get; set; }
+
+    /// <summary>
+    /// Whether a fix can be suggested for this place.
+    /// </summary>
+    public bool CanSuggest { get; set; }
+
+    /// <summary>
     /// The alias of the tab holding the top-level property, if it has one.
     /// </summary>
     public string? TabAlias { get; set; }
+
+    /// <summary>
+    /// The name of the tab holding the top-level property, if it has one.
+    /// </summary>
+    public string? TabName { get; set; }
+
+    /// <summary>
+    /// The property's name as the editor sees it, if known.
+    /// </summary>
+    public string? FieldName { get; set; }
 
     /// <summary>
     /// The blocks to open to reach the property, outermost first. Empty for a top-level property.

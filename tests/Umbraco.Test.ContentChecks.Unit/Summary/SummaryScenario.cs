@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
 using Umbraco.Community.ContentChecks.Tests.Unit.Policies;
 using Umbraco.Community.ContentChecks.Web.Summary;
 
@@ -62,6 +63,12 @@ public abstract class SummaryScenario
     /// The block value reader: answers a block property's raw value with the blocks set by <see cref="BlockValue"/>.
     /// </summary>
     protected Mock<IContentCheckElementSource> BlockSource { get; private set; } = null!;
+
+    /// <summary>
+    /// The suggestion writer the summary is given, or null (the AI project isn't installed) until
+    /// <see cref="WriterIsAvailable"/> adds one.
+    /// </summary>
+    internal Mock<IContentCheckSuggestionWriter>? Writer { get; private set; }
 
     /// <summary>
     /// The summary <see cref="Arrange"/> built.
@@ -125,6 +132,16 @@ public abstract class SummaryScenario
     }
 
     /// <summary>
+    /// Gives the summary a suggestion writer that says whether a chat profile is found. Call it after
+    /// <see cref="NewDocument"/> and before <see cref="Arrange"/>.
+    /// </summary>
+    protected void WriterIsAvailable(bool profileFound = true)
+    {
+        Writer = new Mock<IContentCheckSuggestionWriter>();
+        Writer.Setup(w => w.IsAvailableAsync(It.IsAny<CancellationToken>())).ReturnsAsync(profileFound);
+    }
+
+    /// <summary>
     /// Makes the guard answer <paramref name="response"/> for every level and user. Call it after
     /// <see cref="NewDocument"/> and before <see cref="Arrange"/>, which builds the summary.
     /// </summary>
@@ -145,7 +162,8 @@ public abstract class SummaryScenario
                 GuardService.Object,
                 ContentTypeService.Object,
                 DataTypeService.Object,
-                new ContentCheckElementSourceCollection(() => [BlockSource.Object]))
+                new ContentCheckElementSourceCollection(() => [BlockSource.Object]),
+                new ContentCheckSuggestibility(Writer?.Object))
             .BuildAsync(Content.Object, culture: null, segment: null, currentUserKey: null, CancellationToken.None)
             .GetAwaiter()
             .GetResult();

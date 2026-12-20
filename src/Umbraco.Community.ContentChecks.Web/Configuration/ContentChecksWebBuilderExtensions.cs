@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Umbraco.Cms.Api.Common.DependencyInjection;
 using Umbraco.Cms.Api.Common.OpenApi;
@@ -23,6 +24,7 @@ using Umbraco.Community.ContentChecks.Web.Api.Management.Guards.Mapping;
 using Umbraco.Community.ContentChecks.Web.Api.Management.Policies.Mapping;
 using Umbraco.Community.ContentChecks.Web.Authorization;
 using Umbraco.Community.ContentChecks.Web.Runs;
+using Umbraco.Community.ContentChecks.Web.Suggestions;
 using Umbraco.Community.ContentChecks.Web.Summary;
 using Umbraco.Community.ContentChecks.Web.Triggers;
 
@@ -116,6 +118,11 @@ public static class ContentChecksWebBuilderExtensions
         // The check summary a page's results screen reads: one place that turns live checks and stored
         // results into Must fix / Suggestions / counts.
         builder.Services.AddSingleton<IContentCheckSummaryBuilder, ContentCheckSummaryBuilder>();
+
+        // Suggest a fix: 10 requests a minute per user, counted in memory. The request's timeout runs on
+        // the same clock; the host's own TimeProvider wins when it registers one.
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<ContentCheckSuggestionRateLimiter>();
 
         builder.WithCollectionBuilder<MapDefinitionCollectionBuilder>()
             .Add<PolicyMapDefinition>()

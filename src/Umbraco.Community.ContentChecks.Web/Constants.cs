@@ -205,6 +205,47 @@ public static class Constants
                 /// </summary>
                 public const string GroupName = "Check Summary";
             }
+
+            /// <summary>
+            /// Defines constants for the suggest-a-fix feature: one endpoint that returns a checked value
+            /// for a text field.
+            /// </summary>
+            public static class Suggestion
+            {
+                /// <summary>
+                /// The route segment for suggestion features.
+                /// </summary>
+                public const string RouteSegment = "suggestion";
+
+                /// <summary>
+                /// The Swagger group name for suggestion features.
+                /// </summary>
+                public const string GroupName = "Suggestion";
+
+                // The request drives paid AI calls, so its size is capped. 512 KB covers a large
+                // block list; 5 earlier values is more than an editor asks for in a row; 20,000
+                // characters is longer than any field value the writer is asked to rewrite.
+
+                /// <summary>
+                /// The most UTF-8 bytes the request's root value may hold once serialized.
+                /// </summary>
+                public const int MaxRootValueBytes = 512 * 1024;
+
+                /// <summary>
+                /// The most earlier suggestions a request may carry.
+                /// </summary>
+                public const int MaxEarlierSuggestions = 5;
+
+                /// <summary>
+                /// The most characters one earlier suggestion may hold.
+                /// </summary>
+                public const int MaxEarlierSuggestionLength = 20_000;
+
+                /// <summary>
+                /// How long a request waits for the AI provider before it gives up as a transient failure.
+                /// </summary>
+                public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60);
+            }
         }
     }
 }

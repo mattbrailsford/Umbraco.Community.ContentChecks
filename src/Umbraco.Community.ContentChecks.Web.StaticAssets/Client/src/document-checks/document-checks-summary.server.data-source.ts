@@ -15,10 +15,16 @@ function toItem(item: CheckSummaryItemResponseModel): CheckSummaryItem {
         places: item.places.map((place) => ({
             propertyAlias: place.propertyAlias,
             tabAlias: place.tabAlias ?? undefined,
+            tabName: place.tabName ?? undefined,
+            fieldName: place.fieldName ?? undefined,
             advice: place.advice ?? undefined,
             quote: place.quote ?? undefined,
+            culture: place.culture ?? undefined,
+            segment: place.segment ?? undefined,
+            canSuggest: place.canSuggest,
             path: place.path.map((step) => ({
                 propertyAlias: step.propertyAlias,
+                propertyName: step.propertyName,
                 elementKey: step.elementKey,
                 labelTemplate: step.labelTemplate ?? undefined,
                 fallbackLabel: step.fallbackLabel,

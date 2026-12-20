@@ -1,0 +1,171 @@
+/* Styling for the Checks view's own new parts: the status card, dot headings and rows.
+   These are new components, so nothing in the product to copy from. Each rule uses only UUI
+   tokens, and the spacing matches uui-ref-node rows and the property layout (layout-1 gaps). */
+
+.cc-view { /* mockup-ok: new component, column of boxes with the same gap as stacked property groups */
+	display: flex;
+	flex-direction: column;
+	gap: var(--uui-size-layout-1);
+	max-width: 1000px;
+}
+
+.cc-status { /* mockup-ok: new component, status card row, UUI tokens only */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-5);
+}
+
+.cc-mark { /* mockup-ok: new component, round status mark beside the headline */
+	flex: none;
+	width: 42px;
+	height: 42px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	font-weight: 700;
+	font-size: var(--uui-type-h5-size);
+	color: var(--uui-color-surface);
+}
+
+.cc-mark.danger { /* mockup-ok: new component, mark colours from UUI status tokens */ background: var(--uui-color-danger); }
+.cc-mark.positive { /* mockup-ok: new component */ background: var(--uui-color-positive); }
+.cc-mark.ring { /* mockup-ok: new component, hollow ring for "nothing yet" and "last time" states */ border: 3px solid var(--uui-color-border-emphasis); }
+.cc-mark.ring.positive { /* mockup-ok: new component */ background: none; border-color: var(--uui-color-positive); }
+.cc-mark.ring.danger { /* mockup-ok: new component */ background: none; border-color: var(--uui-color-danger); color: var(--uui-color-danger); }
+
+.cc-status-text { /* mockup-ok: new component, headline sized like a box headline */
+	flex-grow: 1;
+}
+
+.cc-headline { /* mockup-ok: new component */
+	font-weight: 700;
+	font-size: var(--uui-type-h5-size);
+	line-height: 1.3;
+}
+
+.cc-meta { /* mockup-ok: new component, secondary line in the text-alt colour used by property descriptions */
+	color: var(--uui-color-text-alt);
+	font-size: var(--uui-type-small-size);
+}
+
+.cc-dot { /* mockup-ok: new component, coloured dot in a box headline */
+	display: inline-block;
+	flex: none;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	margin-right: var(--uui-size-space-3);
+	vertical-align: middle;
+}
+
+.cc-dot.danger { /* mockup-ok: new component */ background: var(--uui-color-danger); }
+.cc-dot.warning { /* mockup-ok: new component */ background: var(--uui-color-warning); }
+.cc-dot.positive { /* mockup-ok: new component */ background: var(--uui-color-positive); }
+.cc-dot.none { /* mockup-ok: new component */ border: 2px solid var(--uui-color-border-emphasis); box-sizing: border-box; }
+
+.cc-list { /* mockup-ok: new component, rows sit edge to edge in the box like a ref list */
+	--uui-box-default-padding: 0;
+}
+
+.cc-row { /* mockup-ok: new component, one to-do row: text left, one button right */
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--uui-size-space-5);
+	padding: var(--uui-size-space-4) var(--uui-size-space-5);
+	border-top: 1px solid var(--uui-color-divider);
+}
+
+.cc-row:first-child { /* mockup-ok: new component */
+	border-top: none;
+}
+
+.cc-group { /* mockup-ok: new component, a merged row: summary line, places underneath when open */
+	display: block;
+}
+
+.cc-group summary { /* mockup-ok: new component, same grid as a plain row, whole line toggles */
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--uui-size-space-5);
+	cursor: pointer;
+	list-style: none;
+}
+
+.cc-group summary::-webkit-details-marker { /* mockup-ok: new component */
+	display: none;
+}
+
+.cc-toggle { /* mockup-ok: new component, place count and expand chevron, in the text-alt colour */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-2);
+	color: var(--uui-color-text-alt);
+	font-size: var(--uui-type-small-size);
+}
+
+.cc-places { /* mockup-ok: new component, one line per place, indented under the merged row */
+	box-sizing: border-box;
+	list-style: none;
+	margin: var(--uui-size-space-3) 0 0;
+	padding: 0 0 0 var(--uui-size-space-5);
+	border-left: 2px solid var(--uui-color-divider);
+	display: grid;
+	gap: var(--uui-size-space-3);
+}
+
+.cc-line { /* mockup-ok: new component, the summary line at the foot of the page */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-3);
+	padding: var(--uui-size-space-4) var(--uui-size-space-5);
+	border-top: 1px solid var(--uui-color-divider);
+}
+
+.cc-line:first-child { /* mockup-ok: new component */
+	border-top: none;
+}
+
+.cc-line .cc-dot { /* mockup-ok: new component */
+	margin-right: 0;
+}
+
+.cc-grow { /* mockup-ok: new component, pushes trailing actions right */
+	flex-grow: 1;
+}
+
+.cc-variant { /* mockup-ok: new component, a small caption between stacked state variants on one sheet */
+	color: var(--uui-color-text-alt);
+	font-size: var(--uui-type-small-size);
+	font-weight: 700;
+	margin-top: var(--uui-size-space-5);
+}
+
+.cc-details { /* mockup-ok: the details table sits on the page, no box round it, like a collection view */
+	border-radius: var(--uui-border-radius);
+}
+
+.cc-details uui-table-cell { /* mockup-ok: new component, the technical table under Show details */
+	vertical-align: top;
+}
+
+.cc-checklist { /* mockup-ok: new component, compact two-column summary of what passed */
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--uui-size-space-3) var(--uui-size-layout-2);
+	padding: var(--uui-size-space-4) var(--uui-size-space-5);
+}
+
+.cc-check { /* mockup-ok: new component, one passed check type: tick, name, count */
+	display: flex;
+	align-items: center;
+	gap: var(--uui-size-space-3);
+}
+
+.cc-check uui-icon { /* mockup-ok: new component, tick in the positive colour */
+	color: var(--uui-color-positive);
+	flex: none;
+}

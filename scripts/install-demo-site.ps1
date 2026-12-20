@@ -138,6 +138,9 @@ Copy-Item "$ScriptDir/templates/ContentChecksMainWrapSeed.cs" "$demoSiteDir/Cont
 # A second Home page with a meta description (Recommended), so its property checks pass and the AI rubric check can fail it.
 Copy-Item "$ScriptDir/templates/ContentChecksPricingPageSeed.cs" "$demoSiteDir/ContentChecksPricingPageSeed.cs"
 
+# A Danish language and a culture-variant FAQ page, to try a nested Apply on a variant field.
+Copy-Item "$ScriptDir/templates/ContentChecksMultilingualSeed.cs" "$demoSiteDir/ContentChecksMultilingualSeed.cs"
+
 $ccProjects = @(
     "src/Umbraco.Community.ContentChecks.Core/Umbraco.Community.ContentChecks.Core.csproj",
     "src/Umbraco.Community.ContentChecks.Web/Umbraco.Community.ContentChecks.Web.csproj",

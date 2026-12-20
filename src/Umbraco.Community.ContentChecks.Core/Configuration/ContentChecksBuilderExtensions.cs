@@ -9,6 +9,7 @@ using Umbraco.Community.ContentChecks.Core.Markup;
 using Umbraco.Community.ContentChecks.Core.PhraseLists;
 using Umbraco.Community.ContentChecks.Core.Policies;
 using Umbraco.Community.ContentChecks.Core.Policies.Elements;
+using Umbraco.Community.ContentChecks.Core.Suggestions;
 using Umbraco.Community.ContentChecks.Core.Topics.Headings;
 using Umbraco.Community.ContentChecks.Core.Topics.Images;
 using Umbraco.Community.ContentChecks.Core.Topics.Links;
@@ -112,9 +113,18 @@ public static class ContentChecksBuilderExtensions
         builder.Services.AddSingleton<IGuardCoverage>(sp => sp.GetRequiredService<ContentCheckGuardResolutionService>());
         builder.Services.AddSingleton<IContentCheckPublishGateService, ContentCheckPublishGateService>();
 
-        builder.Services.AddSingleton<IContentCheckResolutionService, ContentCheckResolutionService>();
+        builder.Services.AddSingleton<ContentCheckResolutionService>();
+        builder.Services.AddSingleton<IContentCheckResolutionService>(sp => sp.GetRequiredService<ContentCheckResolutionService>());
+        builder.Services.AddSingleton<IContentCheckOverrideResolutionService>(sp => sp.GetRequiredService<ContentCheckResolutionService>());
         builder.Services.AddSingleton<IContentCheckEffectiveChecksService, ContentCheckEffectiveChecksService>();
         builder.Services.AddSingleton<IContentCheckEvaluationService, ContentCheckEvaluationService>();
+
+        // Suggest a fix. Core registers no IContentCheckSuggestionWriter: the service takes one when a
+        // site's own package adds it, and answers WriterUnavailable when none is.
+        builder.Services.AddSingleton<ContentCheckFieldLocator>();
+        builder.Services.AddSingleton<ContentCheckOpenProblemFinder>();
+        builder.Services.AddSingleton<IContentCheckSuggestionService, ContentCheckSuggestionService>();
+        builder.Services.AddSingleton<ContentCheckSuggestibility>();
 
         // Groundwork for markup-based checks -- the
         // IContentCheck/IMarkupContentCheck contract split itself isn't built yet, but the

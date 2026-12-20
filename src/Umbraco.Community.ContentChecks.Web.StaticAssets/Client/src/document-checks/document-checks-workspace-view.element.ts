@@ -3,14 +3,20 @@ import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { UmbTextStyles } from "@umbraco-cms/backoffice/style";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
 import { UMB_ENTITY_CONTEXT } from "@umbraco-cms/backoffice/entity";
+import { UMB_NOTIFICATION_CONTEXT } from "@umbraco-cms/backoffice/notification";
 import { UMB_CURRENT_USER_CONTEXT } from "@umbraco-cms/backoffice/current-user";
 import { CONTENT_CHECKS_SECTION_ALIAS } from "../section/constants.js";
 import { CC_DOCUMENT_CHECKS_CONTEXT } from "./document-checks.context-token.js";
 import type { CcDocumentChecksWorkspaceContext, CheckSummaryStatus } from "./document-checks.workspace-context.js";
 import { cardStateOf, showsLastResults } from "./document-checks-card-state.js";
 import type { RunProgress } from "./document-checks-run.js";
-import type { CheckSummary } from "./document-checks-summary.types.js";
+import { placeKey } from "./place-key.js";
+import type { CheckSummary, CheckSummaryPlace } from "./document-checks-summary.types.js";
 import { countPlaces } from "./summary-counts.js";
+import type { CcSuggestFixRequest, CcUndoSuggestionRequest } from "./components/checks-row.element.js";
+import { umbracoAiApplyTools, undoSuggestion, type SuggestionApplyTools } from "./suggestions/apply-suggestion.js";
+import { openSuggestFixModal } from "./suggestions/open-suggest-fix-modal.js";
+import { suggestFixModalData } from "./suggestions/suggest-fix-modal-data.js";
 import "./components/checks-details.element.js";
 import "./components/checks-foot.element.js";
 import "./components/checks-ghost.element.js";
@@ -54,6 +60,10 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
     /** The user has the Content Checks section, so they can open the technical details. */
     @state()
     private _canShowDetails = false;
+
+    /** The places with a suggestion applied and not saved yet. Owned by the document checks context. */
+    @state()
+    private _applied: ReadonlyMap<string, unknown> = new Map();
 
     @state()
     private _detailsOpen = false;
@@ -135,6 +145,13 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                 "_observeProgress",
             );
             this.observe(
+                context?.applied,
+                (applied) => {
+                    this._applied = applied ?? new Map();
+                },
+                "_observeApplied",
+            );
+            this.observe(
                 context?.status,
                 (status) => {
                     this._summaryStatus = status ?? "loading";
@@ -164,6 +181,56 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         void this.#checksContext?.refresh();
     }
 
+    #onSuggestFix(event: CustomEvent<CcSuggestFixRequest>) {
+        const { item } = event.detail;
+        const level = this._summary?.mustFix.includes(item)
+            ? "danger"
+            : this._summary?.suggestions.includes(item)
+              ? "warning"
+              : undefined;
+        void this.#openSuggestFix(event.detail, level);
+    }
+
+    async #openSuggestFix(request: CcSuggestFixRequest, level?: "danger" | "warning") {
+        const chosen = await openSuggestFixModal(this, request, level);
+        // The modal placed the value; the Checks context remembers it so the row can show Applied and Undo.
+        if (chosen) this.#checksContext?.markApplied(request.place, chosen.previousValue, chosen.appliedValue);
+    }
+
+    /** Umbraco.AI's tools for putting a value back. Replaceable so a spec can stand in for them. */
+    applyTools: SuggestionApplyTools = umbracoAiApplyTools;
+
+    /** Places whose Undo is running, so a second click doesn't write twice. */
+    #undoing = new Set<string>();
+
+    async #onUndoSuggestion(event: CustomEvent<CcUndoSuggestionRequest>) {
+        const { item, place } = event.detail;
+        const applied = this.#checksContext?.getApplied(place);
+        const key = placeKey(place);
+        if (!applied || this.#undoing.has(key)) return;
+        this.#undoing.add(key);
+        const result = await undoSuggestion(
+            this,
+            {
+                place,
+                previousValue: applied.previousValue,
+                appliedValue: applied.appliedValue,
+                fieldName: suggestFixModalData(item, place).fieldName,
+            },
+            this.applyTools,
+        ).finally(() => this.#undoing.delete(key));
+        if (result.undone) {
+            this.#checksContext?.clearApplied(place);
+            return;
+        }
+        // The editor cancelled the "Replace your changes?" question: the field and the Undo button stay.
+        if (result.reason === "cancelled") return;
+        const notifications = await this.getContext(UMB_NOTIFICATION_CONTEXT);
+        notifications?.peek("danger", {
+            data: { headline: this.localize.term("contentChecksSuggest_undoFailed"), message: result.message },
+        });
+    }
+
     #onToggleDetails() {
         this._detailsOpen = !this._detailsOpen;
     }
@@ -185,13 +252,14 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
         });
         if (cardState === "loading") return html`<uui-loader-bar></uui-loader-bar>`;
 
+        const isApplied = (place: CheckSummaryPlace) => this._applied.has(placeKey(place));
         const lastResults = summary && showsLastResults(cardState, summary) ? summary : undefined;
         // All passed is the card alone, except an admin also gets the passed line to open details from.
         const passedOnly = cardState === "allPassed" && this._canShowDetails ? summary : undefined;
         const foot = lastResults ?? passedOnly;
 
         return html`
-            <div class="checked">
+            <div class="checked" @cc-suggest-fix=${this.#onSuggestFix} @cc-undo-suggestion=${this.#onUndoSuggestion}>
                 <cc-checks-status-card
                     .state=${cardState}
                     .mustFixCount=${summary ? countPlaces(summary.mustFix) : 0}
@@ -200,6 +268,7 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                     .checkedAtUtc=${summary?.checkedAtUtc}
                     .now=${this._now}
                     .progress=${this._progress}
+                    .appliedCount=${this._applied.size}
                     ?hasUnsavedChanges=${this._hasUnsavedChanges}
                     .canRun=${this._canRun}
                     @check-again=${this.#onRun}
@@ -219,7 +288,8 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                                             tone="danger"
                                             .items=${lastResults.mustFix}
                                             .openScope=${this._contentKey ?? ""}
-                                            .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>`
+                                            .getPropertyValue=${this.#getPropertyValue}
+                                            .isApplied=${isApplied}></cc-checks-panel>`
                                       : nothing
                               }
                               ${
@@ -229,7 +299,8 @@ export class CcDocumentChecksWorkspaceViewElement extends UmbLitElement {
                                             tone="warning"
                                             .items=${lastResults.suggestions}
                                             .openScope=${this._contentKey ?? ""}
-                                            .getPropertyValue=${this.#getPropertyValue}></cc-checks-panel>`
+                                            .getPropertyValue=${this.#getPropertyValue}
+                                            .isApplied=${isApplied}></cc-checks-panel>`
                                       : nothing
                               }
                           `

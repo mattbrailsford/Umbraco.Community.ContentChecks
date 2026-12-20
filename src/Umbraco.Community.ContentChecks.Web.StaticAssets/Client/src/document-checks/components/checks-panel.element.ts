@@ -1,6 +1,6 @@
 import { css, customElement, html, nothing, property } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
-import type { CheckSummaryItem } from "../document-checks-summary.types.js";
+import type { CheckSummaryItem, CheckSummaryPlace } from "../document-checks-summary.types.js";
 import "./checks-row.element.js";
 
 /** A box of rows under a coloured dot heading ("Must fix", "Suggestions"). Draws nothing when empty. */
@@ -19,6 +19,10 @@ export class CcChecksPanelElement extends UmbLitElement {
     @property({ attribute: false })
     getPropertyValue?: (alias: string) => unknown;
 
+    /** Whether a suggestion was applied to a place and not saved yet. */
+    @property({ attribute: false })
+    isApplied?: (place: CheckSummaryPlace) => boolean;
+
     /** What the rows remember their open state under: the document they belong to. */
     @property()
     openScope = "";
@@ -29,7 +33,7 @@ export class CcChecksPanelElement extends UmbLitElement {
         return html`
             <uui-box>
                 <div slot="headline"><span class="dot ${this.tone}"></span>${this.heading}</div>
-                ${this.items.map((item) => html`<cc-checks-row .item=${item} .openScope=${this.openScope} .getPropertyValue=${this.getPropertyValue}></cc-checks-row>`)}
+                ${this.items.map((item) => html`<cc-checks-row .item=${item} .openScope=${this.openScope} .getPropertyValue=${this.getPropertyValue} .isApplied=${this.isApplied}></cc-checks-row>`)}
             </uui-box>
         `;
     }

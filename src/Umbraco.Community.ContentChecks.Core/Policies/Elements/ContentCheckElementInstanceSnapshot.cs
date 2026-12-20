@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Community.ContentChecks.Core.Checks;
 using Umbraco.Extensions;
@@ -15,6 +17,7 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
 {
     private readonly ContentCheckElementInstance _instance;
     private readonly string? _defaultCulture;
+    private readonly bool _isTrial;
     private readonly Lazy<IReadOnlyDictionary<string, IPropertyType>> _propertyTypes;
 
     /// <summary>
@@ -26,12 +29,16 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// loaded once per type by the resolution pass, so it is never fetched per block.</param>
     /// <param name="defaultCulture">The default language's ISO code, read for a culture-variant property
     /// when no culture is requested.</param>
+    /// <param name="isTrial">True when the instance comes from an in-memory trial value: the snapshot
+    /// then reports no <see cref="ContentStamp"/>, so no result for it is cached.</param>
     public ContentCheckElementInstanceSnapshot(
         ContentCheckElementInstance instance,
         int? rootVersionId,
         IContentTypeComposition? elementType = null,
-        string? defaultCulture = null)
+        string? defaultCulture = null,
+        bool isTrial = false)
     {
+        _isTrial = isTrial;
         _instance = instance;
         _defaultCulture = defaultCulture;
         _propertyTypes = new Lazy<IReadOnlyDictionary<string, IPropertyType>>(() => IndexPropertyTypes(elementType));
@@ -56,8 +63,9 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
     /// matters most for exactly the case it's most expensive to get wrong: a Metered check on a
     /// component that appears many times (see the overview's cascading-cost open question).
     /// </remarks>
-    public string? ContentStamp => ContentCheckValueStamp.Compute(
-        _instance.Values.Select(v => (v.Alias, v.Culture, v.Segment, v.Value)));
+    public string? ContentStamp => _isTrial
+        ? null
+        : ContentCheckValueStamp.Compute(_instance.Values.Select(v => (v.Alias, v.Culture, v.Segment, v.Value)));
 
     /// <inheritdoc />
     public bool HasProperty(string alias)
@@ -106,7 +114,23 @@ internal sealed class ContentCheckElementInstanceSnapshot : IContentCheckSnapsho
             segment,
             _defaultCulture);
 
-        return match?.Value is TValue typed ? typed : default;
+        return match?.Value is TValue typed ? typed : AsText<TValue>(match?.Value);
+    }
+
+    // Umbraco reads a block's Rich Text (and other JSON) value as a JSON node or element, where the saved
+    // page gives its text. Text is asked for as its JSON text, or the string it holds.
+    private static TValue? AsText<TValue>(object? value)
+    {
+        var text = value switch
+        {
+            JsonValue node when node.TryGetValue<string>(out var inner) => inner,
+            JsonNode node => node.ToJsonString(),
+            JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+            JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined } => null,
+            JsonElement element => element.GetRawText(),
+            _ => null,
+        };
+        return text is TValue converted ? converted : default;
     }
 
     /// <summary>

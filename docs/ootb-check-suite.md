@@ -1,6 +1,6 @@
 # Content Checks — Out-of-the-Box Check Suite (Proposal)
 
-**Status:** Proposal, 14-12-2026. Nothing here is built or decided yet. This is the research and a first cut at the standard suite of checks the package should ship. It exists so we design the whole suite at once, instead of adding markup checks one at a time and settling scope, settings and "who fixes it" separately for each.
+**Status:** Proposal, 14-12-2026. Nothing here is decided yet, and the checks are not built. Only Suggest a fix (§2.1) is. This is the research and a first cut at the standard suite of checks the package should ship. It exists so we design the whole suite at once, instead of adding markup checks one at a time and settling scope, settings and "who fixes it" separately for each.
 
 **Part of:** [Overview](overview.md). Builds on [Market & Ecosystem Research](research.md) and [Markup-Based Checking](markup-checks-exploration.md). Three research passes ran in parallel (accessibility, SEO and metadata, editorial quality and competitor suites); their sources are listed in §9.
 
@@ -36,7 +36,7 @@ These map almost one-to-one onto features we have or plan:
 | B.3.1.1 Checking assistance | Checks for any WCAG criterion authors can break | This suite |
 | B.3.1.2 Help authors decide | Explain how to judge a flagged issue | `Warn` results and their messages |
 | B.3.1.3 Help authors locate | Point at the content that caused it | The field/block deep link (open in [Management API & UI](management-api-ui-spec.md)) |
-| B.3.2.1 Repair assistance | Suggest a fix | The planned suggest-a-fix feature |
+| B.3.2.1 Repair assistance | Suggest a fix | **Built.** Suggest a fix: an AI-written value for a field's open problems, re-checked, then applied to the open page only (unsaved, with Undo) |
 | B.2.3.2 Automated text alternatives | Never use filenames or generic text; the author must accept, edit or reject | AI-suggested alt text must never be applied without the editor's OK |
 | B.4.1.1 On by default | Checking is on out of the box | Ship a default policy that is active on install |
 | B.4.1.3 Warn when turned off | Tell admins when accessibility checks are disabled | Small UI note when a policy drops them |

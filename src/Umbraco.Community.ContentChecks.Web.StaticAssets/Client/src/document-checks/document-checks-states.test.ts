@@ -11,12 +11,19 @@ import { UmbBasicState } from "@umbraco-cms/backoffice/observable-api";
 import { CcDocumentChecksWorkspaceContext, type CheckSummaryStatus } from "./document-checks.workspace-context.js";
 import type { CcCheckSummaryServerDataSource } from "./document-checks-summary.server.data-source.js";
 import { CcCheckRun, type RunDeps, type RunHub } from "./document-checks-run.js";
-import type { CheckSummary, CheckSummaryItem } from "./document-checks-summary.types.js";
+import type { CheckSummary, CheckSummaryItem, CheckSummaryPlace } from "./document-checks-summary.types.js";
 import "./document-checks-workspace-view.element.js";
 import type { CcDocumentChecksWorkspaceViewElement } from "./document-checks-workspace-view.element.js";
 import type { CcChecksFootElement } from "./components/checks-foot.element.js";
 import type { CcChecksStatusCardElement } from "./components/checks-status-card.element.js";
+import { UmbModalManagerContext } from "@umbraco-cms/backoffice/modal";
+import { umbExtensionsRegistry } from "@umbraco-cms/backoffice/extension-registry";
+import { documentChecksManifests } from "./manifests.js";
+import type { SuggestionApplyTools } from "./suggestions/apply-suggestion.js";
 import { expectNone } from "../test-utils/expect-none.js";
+import { findButton } from "../test-utils/find-button.js";
+import { loadTranslations } from "../test-utils/load-translations.js";
+import { openModals } from "../test-utils/suggest-fix-fakes.js";
 
 @customElement("cc-test-states-host")
 class TestHostElement extends UmbLitElement {}
@@ -1031,5 +1038,195 @@ describe("VIEW-3: a user who can't update the page can't start a run", () => {
         await settle(view);
         const foot = view.shadowRoot!.querySelector("cc-checks-foot")!;
         expectNone(foot.shadowRoot!.querySelector("uui-button[label='Try again']"));
+    });
+});
+
+describe("VIEW-5: Suggest a fix and Undo on the Checks tab", () => {
+    before(loadTranslations);
+
+    const suggestablePlace: CheckSummaryPlace = { propertyAlias: "metaDescription", path: [], canSuggest: true };
+    const suggestableItem = (key: string): CheckSummaryItem => ({ ...item(key), places: [suggestablePlace] });
+    const rowOf = (view: CcDocumentChecksWorkspaceViewElement, key: string) =>
+        panelsOf(view)
+            .flatMap((panel) => [...panel.shadowRoot!.querySelectorAll("cc-checks-row")])
+            .find((row) => row.item?.key === key)!;
+    const clickIn = (row: Element, name: string) => (findButton(row.shadowRoot!, name) as HTMLElement).click();
+
+    /** The open Checks tab with a modal manager, and Umbraco.AI's tools replaced by ones the spec holds. */
+    async function openSuggestable() {
+        const opened = await open(
+            withFailures({ mustFix: [suggestableItem("must")], suggestions: [suggestableItem("nice")] }),
+        );
+        await settle(opened.view);
+        const modals = new UmbModalManagerContext(opened.host);
+        umbExtensionsRegistry.registerMany(
+            documentChecksManifests.filter((m) => m.type === "modal" && !umbExtensionsRegistry.isRegistered(m.alias)),
+        );
+        let release!: () => void;
+        const hold = new Promise<void>((resolve) => (release = resolve));
+        const calls = { placed: 0 };
+        let refuseWith: string | undefined;
+        const tools: SuggestionApplyTools = {
+            placeValue: async () => {
+                calls.placed++;
+                await hold;
+                return "old";
+            },
+            applyValueChange: async () => (refuseWith ? { success: false, error: refuseWith } : { success: true }),
+        };
+        opened.view.applyTools = tools;
+        return {
+            ...opened,
+            modals,
+            calls,
+            release,
+            refuse: (message: string) => (refuseWith = message),
+        };
+    }
+
+    describe("Scenario: the Suggest a fix button on a Must fix row", () => {
+        it("opens the modal for the row's place, with the danger level", async () => {
+            const { view, modals } = await openSuggestable();
+            clickIn(rowOf(view, "must"), "Suggest a fix");
+            await waitUntil(() => openModals(modals).length > 0);
+            const data = openModals(modals)[0]?.data as { place?: unknown; level?: string } | undefined;
+            expect([data?.place, data?.level]).to.deep.equal([suggestablePlace, "danger"]);
+        });
+    });
+
+    describe("Scenario: the Suggest a fix button on a Suggestions row", () => {
+        it("opens the modal with the warning level", async () => {
+            const { view, modals } = await openSuggestable();
+            clickIn(rowOf(view, "nice"), "Suggest a fix");
+            await waitUntil(() => openModals(modals).length > 0);
+            expect((openModals(modals)[0]?.data as { level?: string } | undefined)?.level).to.equal("warning");
+        });
+    });
+
+    describe("Scenario: the pending note beside the failure count", () => {
+        const otherPlace: CheckSummaryPlace = { propertyAlias: "title", path: [], canSuggest: true };
+        const pendingOf = (view: CcDocumentChecksWorkspaceViewElement) =>
+            cardOf(view).shadowRoot!.querySelector("[data-mark='applied-pending']");
+        const pendingText = (view: CcDocumentChecksWorkspaceViewElement) => pendingOf(view)?.textContent?.trim();
+
+        it("shows no note before anything is applied", async () => {
+            const { view } = await openSuggestable();
+            expectNone(pendingOf(view));
+        });
+
+        it("says '1 applied, save to keep' after one Apply", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            expect(pendingText(view)).to.equal("1 applied, save to keep");
+        });
+
+        it("counts places, not rows", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            badge.markApplied(otherPlace, "old", "new");
+            await waitUntil(() => pendingText(view) === "2 applied, save to keep");
+        });
+
+        it("leaves the failure count as it was", async () => {
+            const { view, badge } = await openSuggestable();
+            const before = text(cardOf(view), ".headline");
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            const headline = cardOf(view).shadowRoot!.querySelector(".headline")!.cloneNode(true) as Element;
+            headline.querySelector(".pending")!.remove();
+            expect(headline.textContent!.replace(/\s+/g, " ").trim()).to.equal(before);
+        });
+
+        it("goes down to 1 when one place is undone", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            badge.markApplied(otherPlace, "old", "new");
+            await waitUntil(() => pendingText(view) === "2 applied, save to keep");
+            badge.clearApplied(otherPlace);
+            await waitUntil(() => pendingText(view) === "1 applied, save to keep");
+        });
+
+        it("goes away when the last place is undone", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            badge.clearApplied(suggestablePlace);
+            await waitUntil(() => !pendingOf(view));
+        });
+
+        it("goes away when the page is saved", async () => {
+            const { view, badge, document } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            document.touch();
+            await waitUntil(() => !pendingOf(view));
+        });
+
+        it("goes away when the checks run again", async () => {
+            const { view, badge } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", "new");
+            await waitUntil(() => pendingOf(view));
+            void badge.startRun();
+            await waitUntil(() => !pendingOf(view));
+        });
+    });
+
+    describe("Scenario: Undo is clicked twice while the first is still putting the value back", () => {
+        it("puts the value back once", async () => {
+            const { view, badge, calls, release } = await openSuggestable();
+            badge.markApplied(suggestablePlace, "old", undefined);
+            await settle(view);
+            const row = rowOf(view, "must");
+            await waitUntil(() => findButton(row.shadowRoot!, "Undo"));
+            clickIn(row, "Undo");
+            clickIn(row, "Undo");
+            release();
+            await waitUntil(() => badge.getApplied(suggestablePlace) === undefined);
+            expect(calls.placed).to.equal(1);
+        });
+    });
+
+    describe("Scenario: Undo can't put the value back", () => {
+        it("shows the reason and keeps the Undo button", async () => {
+            const { view, badge, notifications, release, refuse } = await openSuggestable();
+            refuse("You can't edit this field in English.");
+            release();
+            badge.markApplied(suggestablePlace, "old", undefined);
+            await settle(view);
+            const row = rowOf(view, "must");
+            await waitUntil(() => findButton(row.shadowRoot!, "Undo"));
+            clickIn(row, "Undo");
+            await waitUntil(() => notifications.toasts.length === 1);
+            expect([notifications.toasts[0].message, badge.getApplied(suggestablePlace) !== undefined]).to.deep.equal([
+                "You can't edit this field in English.",
+                true,
+            ]);
+        });
+    });
+
+    describe("Scenario: the editor cancels the Replace your changes? question on Undo", () => {
+        it("keeps the Undo button and shows no error", async () => {
+            const { view, badge, notifications, modals, release } = await openSuggestable();
+            release();
+            // The page holds nothing, so a different applied value reads as the editor's later edit.
+            badge.markApplied(suggestablePlace, "old", "What Apply left");
+            await settle(view);
+            const row = rowOf(view, "must");
+            await waitUntil(() => findButton(row.shadowRoot!, "Undo"));
+            clickIn(row, "Undo");
+            await waitUntil(() => openModals(modals).length > 0);
+            openModals(modals)[0].reject();
+            const asked = openModals(modals).length;
+            // A click is ignored until the cancelled Undo has finished, so a new question means nothing is still to come.
+            await waitUntil(() => {
+                clickIn(row, "Undo");
+                return openModals(modals).length > asked;
+            });
+            expect([notifications.toasts.length, badge.getApplied(suggestablePlace) !== undefined]).to.deep.equal([
+                0,
+                true,
+            ]);
+        });
     });
 });

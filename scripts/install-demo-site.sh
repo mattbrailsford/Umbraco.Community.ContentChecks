@@ -149,6 +149,18 @@ with open(path, 'w', encoding='utf-8') as f:
     f.write('\n')
 PY
 
+# Step 3.7.1: Add the Suggest a fix settings. An empty Profile uses Umbraco.AI's default chat profile.
+python3 - "$DEMO_SITE_DIR/appsettings.Development.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+with open(path, encoding='utf-8-sig') as f:
+    s = json.load(f)
+s.setdefault('ContentChecks', {}).setdefault('Suggestions', {}).setdefault('Profile', '')
+with open(path, 'w', encoding='utf-8') as f:
+    json.dump(s, f, indent=2)
+    f.write('\n')
+PY
+
 # Step 3.8: Give the Administrators group the Content Checks section on first startup.
 cp "$SCRIPT_DIR/templates/ContentChecksAdminSectionSeed.cs" "$DEMO_SITE_DIR/ContentChecksAdminSectionSeed.cs"
 
@@ -167,6 +179,9 @@ cp "$SCRIPT_DIR/templates/ContentChecksMainWrapSeed.cs" "$DEMO_SITE_DIR/ContentC
 
 # Step 3.9.2: A second Home page with a meta description (Recommended), so its property checks pass and the AI rubric check can fail it.
 cp "$SCRIPT_DIR/templates/ContentChecksPricingPageSeed.cs" "$DEMO_SITE_DIR/ContentChecksPricingPageSeed.cs"
+
+# Step 3.9.3: A Danish language and a culture-variant FAQ page, to try a nested Apply on a variant field.
+cp "$SCRIPT_DIR/templates/ContentChecksMultilingualSeed.cs" "$DEMO_SITE_DIR/ContentChecksMultilingualSeed.cs"
 
 # Step 4: Reference the local Content Checks projects
 CC_PROJECTS=(

@@ -1,6 +1,8 @@
 /** One block on the way to a place: the block property it sits in and the block's name. */
 export interface CheckSummaryStep {
     propertyAlias: string;
+    /** The block property's name as the editor sees it. */
+    propertyName?: string;
     elementKey: string;
     labelTemplate?: string;
     fallbackLabel: string;
@@ -9,10 +11,20 @@ export interface CheckSummaryStep {
 export interface CheckSummaryPlace {
     propertyAlias: string;
     tabAlias?: string;
+    /** The name of the tab holding the top-level property. */
+    tabName?: string;
+    /** The property's name as the editor sees it (for a block field, the block's property). */
+    fieldName?: string;
     path: CheckSummaryStep[];
     advice?: string;
     /** Plain text naming the item the place is about (a heading's text, a link, an image's file name). */
     quote?: string;
+    /** The culture the place's value is in; undefined for an invariant field. */
+    culture?: string;
+    /** The segment the place's value is in; undefined for a field with no segment. */
+    segment?: string;
+    /** AI can suggest a fix for this place (the Suggest a fix button shows). */
+    canSuggest: boolean;
 }
 
 /**

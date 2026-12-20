@@ -60,7 +60,11 @@ public class CheckSummaryMapDefinition : IMapDefinition
     {
         target.PropertyAlias = source.PropertyAlias;
         target.Culture = source.Culture;
+        target.Segment = source.Segment;
+        target.CanSuggest = source.CanSuggest;
         target.TabAlias = source.TabAlias;
+        target.TabName = source.TabName;
+        target.FieldName = source.FieldName;
         target.Path = context.MapEnumerable<CheckSummaryPathStep, CheckSummaryPathStepResponseModel>(source.Path);
         target.Advice = source.Advice;
         target.Quote = source.Quote;
@@ -74,6 +78,7 @@ public class CheckSummaryMapDefinition : IMapDefinition
     {
         target.PropertyAlias = source.PropertyAlias;
         target.ElementKey = source.ElementKey;
+        target.PropertyName = source.PropertyName;
         target.LabelTemplate = source.LabelTemplate;
         target.FallbackLabel = source.FallbackLabel;
     }
